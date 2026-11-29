@@ -24,7 +24,7 @@ export function ChartTypeMenu(): JSX.Element {
     <Menu.Root>
       <Tip label={`Chart type: ${info.label}`}>
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover" aria-label={`Chart type: ${info.label}`} data-testid="chart-type-menu">
+          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" aria-label={`Chart type: ${info.label}`} data-testid="chart-type-menu">
             <ChartTypeIcon type={chart.style} />
           </button>
         </Menu.Trigger>
@@ -41,7 +41,7 @@ export function ChartTypeMenu(): JSX.Element {
                 <Menu.Item key={id} className="nv-item group" onSelect={() => s.updateChart({ style: id })} data-testid={`chart-type-${id}`}>
                   <ChartTypeIcon type={id} />
                   <span className={cn('flex-1', chart.style === id && 'text-accent')}>{st.label}</span>
-                  {st.requires && <span className="text-[10px] text-muted">needs trades</span>}
+                  {st.requires && <span className="text-[11px] text-muted">needs trades</span>}
                   <button
                     type="button"
                     aria-label={fav ? `Remove ${st.label} from favourites` : `Add ${st.label} to favourites`}
@@ -55,7 +55,7 @@ export function ChartTypeMenu(): JSX.Element {
                     }}
                     className={cn('rounded-sm p-0.5', fav ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100 group-data-[highlighted]:opacity-100')}
                   >
-                    <IconStar size={14} fill={fav ? 'currentColor' : 'none'} />
+                    <IconStar size={16} fill={fav ? 'currentColor' : 'none'} />
                   </button>
                 </Menu.Item>
               );

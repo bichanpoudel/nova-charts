@@ -13,10 +13,14 @@
 | Docs for users and AI agents | done | `docs/` (getting started, data adapters, drawings, automation), `AGENTS.md`, `llms.txt`; examples checked by `packages/ui/src/docs-examples.test.ts` |
 | 6. Indicators: library, dialog, legends, settings | done: 157 indicators in `@nova-charts/indicators`, `IndicatorManager`, dialog (Ctrl+I), pane legends, settings, undo, saved in layouts | `indicators.test.ts`, `e2e/indicators.spec.ts`, `audit/visual-indicators.png` |
 | Papaya Script (compatible with Pine Script® syntax) | done: `@nova-charts/papaya` (lexer, parser, closure compiler, bar-by-bar series runtime, ~150 built-ins), docked editor (highlighting, autocomplete, signature help, live errors, examples, reference), scripts stored per user and inside layouts | `papaya.test.ts` (ta.* matches the indicator library bar for bar), `e2e/papaya.spec.ts`, `audit/visual-papaya*.png` |
-| UI polish and icons, more tools, alerts, replay | next | |
+| Product polish (round 1) | done: larger type and controls everywhere, wider left toolbar, clearer category icons; free crosshair (price follows the pointer); double-click the chart hides/shows indicators; chart settings dialog (candle colours, background, grid, text size, volume, price line, countdown, crosshair); in-app dialogs replace browser prompt/confirm; indicator favourites; fills (Ichimoku cloud, bands) and script visuals (plotshape, plotchar, bgcolor, fill, per-bar colours); value-label collision avoidance | `e2e/indicators.spec.ts`, `e2e/drawings.spec.ts`, `audit/ui-*.png` |
+| Alerts | done: price alerts (crosses / up / down / above / below, once or repeating), engine independent of open charts, in-app + sound + optional desktop notification, alert lines on the chart, create from top bar, Alt+A or right-click | `alerts.test.ts`, `e2e/alerts-replay.spec.ts` |
+| Bar replay | done: pick a start bar, play / pause (Space), step (Shift+→), 1–20 bars/s, indicators recompute, exit back to live | `e2e/alerts-replay.spec.ts`, `audit/visual-replay.png` |
+| Security hardening | done: layout sanitizer for imports, storage and deep links; inline-only images; script time/recursion limits; production CSP; docs/SECURITY.md | `sanitize.test.ts`, `papaya.test.ts` |
+| Next | indicator alerts, server-side alerts, order entry hooks, mobile layout pass | |
 | 5, 8–13 | pending | |
 
-Test counts: 121 unit, 35 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 129 unit, 40 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

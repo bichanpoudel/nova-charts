@@ -10,6 +10,24 @@ plot(ta.sma(close, length), "SMA", color=color.orange, linewidth=2)
 `,
   },
   {
+    id: 'signals',
+    name: 'EMA cross signals (fill, markers, colours)',
+    source: `//@version=5
+indicator("EMA cross signals", shorttitle="Signals", overlay=true)
+fastLen = input.int(9, "Fast EMA")
+slowLen = input.int(21, "Slow EMA")
+fast = ta.ema(close, fastLen)
+slow = ta.ema(close, slowLen)
+bull = fast > slow
+pf = plot(fast, "Fast", color=bull ? color.teal : color.red, linewidth=2)
+ps = plot(slow, "Slow", color=color.gray)
+fill(pf, ps, color=color.new(color.teal, 85))
+plotshape(ta.crossover(fast, slow), "Buy", style=shape.labelup, location=location.belowbar, color=color.teal, text="BUY")
+plotshape(ta.crossunder(fast, slow), "Sell", style=shape.labeldown, location=location.abovebar, color=color.red, text="SELL")
+bgcolor(ta.crossover(fast, slow) ? color.new(color.teal, 85) : na)
+`,
+  },
+  {
     id: 'rsi-ma',
     name: 'RSI with signal line',
     source: `//@version=5

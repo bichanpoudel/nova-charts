@@ -5,13 +5,14 @@ import { drawingRegistry } from '../chart/registry';
 import { IconCopy, IconEdit, IconLock, IconMore, IconSettings, IconTemplates, IconTrash } from '../icons';
 import { cn, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from '../primitives';
 import { useTerminal, useTerminalApi } from '../state/store';
+import { askText } from '../AppDialog';
 
 export const SWATCHES = ['#5B8CFF', '#8B7CFF', '#1FBF8F', '#EF4F6B', '#F2A541', '#F2B84B', '#3FB6D9', '#E26BD8', '#E6EAF2', '#929CAE', '#2B3344', '#000000'];
 
 function Btn({ label, onClick, children, active, testId }: { label: string; onClick?: () => void; children: React.ReactNode; active?: boolean; testId?: string }): JSX.Element {
   return (
     <Tip label={label} side="top">
-      <button type="button" aria-label={label} aria-pressed={active} onClick={onClick} data-testid={testId} className={cn('inline-flex h-7 min-w-7 items-center justify-center rounded-sm px-1 hover:bg-hover', active && 'text-accent')}>
+      <button type="button" aria-label={label} aria-pressed={active} onClick={onClick} data-testid={testId} className={cn('inline-flex h-8 min-w-7 items-center justify-center rounded-sm px-1 hover:bg-hover', active && 'text-accent')}>
         {children}
       </button>
     </Tip>
@@ -43,7 +44,7 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
       <Popover.Root>
         <Tip label="Colour" side="top">
           <Popover.Trigger asChild>
-            <button type="button" aria-label="Colour" className="inline-flex h-7 w-7 items-center justify-center rounded-sm hover:bg-hover" data-testid="dt-color">
+            <button type="button" aria-label="Colour" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover" data-testid="dt-color">
               <span className="h-4 w-4 rounded-sm border border-line" style={{ background: style.color }} />
             </button>
           </Popover.Trigger>
@@ -53,11 +54,11 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
             <div className="grid grid-cols-6 gap-1">
               {SWATCHES.map((c) => (
                 <Popover.Close asChild key={c}>
-                  <button type="button" aria-label={`Colour ${c}`} className={cn('h-6 w-6 rounded-sm border', c === style.color ? 'border-accent' : 'border-line')} style={{ background: c }} onClick={() => patchStyle({ color: c })} />
+                  <button type="button" aria-label={`Colour ${c}`} className={cn('h-7 w-7 rounded-sm border', c === style.color ? 'border-accent' : 'border-line')} style={{ background: c }} onClick={() => patchStyle({ color: c })} />
                 </Popover.Close>
               ))}
             </div>
-            <label className="mt-2 flex items-center gap-2 text-[12px] text-muted">
+            <label className="mt-2 flex items-center gap-2 text-[13px] text-muted">
               Custom
               <input type="color" value={/^#[0-9a-f]{6}$/i.test(style.color) ? style.color : '#5b8cff'} onChange={(e) => patchStyle({ color: e.target.value })} aria-label="Custom colour" />
             </label>
@@ -67,7 +68,7 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
       <Menu.Root>
         <Tip label="Line width" side="top">
           <Menu.Trigger asChild>
-            <button type="button" aria-label="Line width" className="inline-flex h-7 items-center gap-1 rounded-sm px-1.5 text-[12px] hover:bg-hover" data-testid="dt-width">
+            <button type="button" aria-label="Line width" className="inline-flex h-8 items-center gap-1 rounded-sm px-1.5 text-[13px] hover:bg-hover" data-testid="dt-width">
               <span className="inline-block w-4 rounded-full bg-current" style={{ height: Math.max(1, style.width) }} />
               {style.width}px
             </button>
@@ -84,7 +85,7 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
       <Menu.Root>
         <Tip label="Line style" side="top">
           <Menu.Trigger asChild>
-            <button type="button" aria-label="Line style" className="inline-flex h-7 w-8 items-center justify-center rounded-sm hover:bg-hover" data-testid="dt-dash">
+            <button type="button" aria-label="Line style" className="inline-flex h-8 w-9 items-center justify-center rounded-sm hover:bg-hover" data-testid="dt-dash">
               <svg width="18" height="6" aria-hidden="true">
                 <line x1="1" y1="3" x2="17" y2="3" stroke="currentColor" strokeWidth="1.5" strokeDasharray={style.dash === 'dashed' ? '4 3' : style.dash === 'dotted' ? '1 3' : undefined} />
               </svg>
@@ -101,20 +102,20 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
       </Menu.Root>
       {def?.textEditable && drawings.length === 1 && (
         <Btn label="Edit text" onClick={() => onEditText(first.id)} testId="dt-text">
-          <IconEdit size={15} />
+          <IconEdit size={17} />
         </Btn>
       )}
       <Menu.Root>
         <Tip label="Templates" side="top">
           <Menu.Trigger asChild>
-            <button type="button" aria-label="Drawing templates" className="inline-flex h-7 w-7 items-center justify-center rounded-sm hover:bg-hover">
-              <IconTemplates size={15} />
+            <button type="button" aria-label="Drawing templates" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover">
+              <IconTemplates size={17} />
             </button>
           </Menu.Trigger>
         </Tip>
         <MenuContent className="w-56">
           <MenuLabel>{def?.label ?? first.type} templates</MenuLabel>
-          {tpl.length === 0 && <div className="px-3 py-1 text-[12px] text-muted">No templates yet.</div>}
+          {tpl.length === 0 && <div className="px-3 py-1 text-[13px] text-muted">No templates yet.</div>}
           {tpl.map((t) => (
             <MenuItem key={t.name} onSelect={() => mgr.update(ids, (d) => ({ ...d, style: { ...d.style, ...t.style }, params: { ...d.params, ...t.params } }))}>
               {t.name}
@@ -122,8 +123,8 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
           ))}
           <MenuSep />
           <MenuItem
-            onSelect={() => {
-              const name = window.prompt('Template name', `${def?.label ?? 'Style'} ${tpl.length + 1}`);
+            onSelect={async () => {
+              const name = await askText('Save style as template', `${def?.label ?? 'Style'} ${tpl.length + 1}`);
               if (!name) return;
               s.setPrefs({ toolTemplates: { ...templates, [first.type]: [...tpl.filter((x) => x.name !== name), { name, style: { ...first.style }, params: { ...first.params } }] } });
               s.notify(`Template “${name}” saved`, 'success');
@@ -142,26 +143,26 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
         </MenuContent>
       </Menu.Root>
       <Btn label={locked ? 'Unlock' : 'Lock'} active={locked} onClick={() => mgr.setLocked(ids, !locked)} testId="dt-lock">
-        <IconLock size={15} />
+        <IconLock size={17} />
       </Btn>
       {drawings.length === 1 && (
         <Btn label="Settings" onClick={() => s.setUi({ drawingSettings: { chartId, drawingId: first.id } })} testId="dt-settings">
-          <IconSettings size={15} />
+          <IconSettings size={17} />
         </Btn>
       )}
       <Btn label="Delete" onClick={() => mgr.remove(ids)} testId="dt-delete">
-        <IconTrash size={15} />
+        <IconTrash size={17} />
       </Btn>
       <Menu.Root>
         <Tip label="More" side="top">
           <Menu.Trigger asChild>
-            <button type="button" aria-label="More drawing actions" className="inline-flex h-7 w-7 items-center justify-center rounded-sm hover:bg-hover" data-testid="dt-more">
-              <IconMore size={15} />
+            <button type="button" aria-label="More drawing actions" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover" data-testid="dt-more">
+              <IconMore size={17} />
             </button>
           </Menu.Trigger>
         </Tip>
         <MenuContent className="w-56">
-          <MenuItem icon={<IconCopy size={14} />} shortcut="Ctrl+D" onSelect={() => mgr.duplicate(ids)}>
+          <MenuItem icon={<IconCopy size={16} />} shortcut="Ctrl+D" onSelect={() => mgr.duplicate(ids)}>
             Clone
           </MenuItem>
           <MenuItem shortcut="Ctrl+C" onSelect={() => mgr.copy(ids)}>

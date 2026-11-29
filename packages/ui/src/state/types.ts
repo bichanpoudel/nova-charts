@@ -1,6 +1,7 @@
 import type { ChartStyle, PriceScaleMode, ThemeMode, ZoomAnchor } from '@nova-charts/core';
 import type { Drawing, DrawingStyle, MagnetMode, ParamValue } from '@nova-charts/drawings';
 import type { IndicatorInstance } from '@nova-charts/indicators';
+import type { PriceAlert } from '../alerts';
 
 /** One chart in a layout. Serialisable. */
 export interface ChartSlot {
@@ -73,6 +74,14 @@ export interface Prefs {
   toolShortcuts: Record<string, string>;
   objectTreeOpen: boolean;
   recentEmoji: string[];
+  /** Starred indicator types (shown first in the dialog). */
+  favoriteIndicators: string[];
+  /** Price alerts (watched while the terminal is open). */
+  alerts: PriceAlert[];
+  alertSound: boolean;
+  alertDesktop: boolean;
+  /** Chart appearance (settings dialog). */
+  chart: ChartAppearance;
   /** The user's Papaya scripts. */
   scripts: SavedScript[];
   /** Papaya editor panel height in px. */
@@ -95,3 +104,19 @@ export interface Notice {
 }
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved';
+
+export interface ChartAppearance {
+  /** Candle colours; null = theme default. */
+  upColor: string | null;
+  downColor: string | null;
+  background: string | null;
+  gridVertical: boolean;
+  gridHorizontal: boolean;
+  /** 'free': price follows the pointer; 'magnet': snaps to OHLC. */
+  crosshair: 'free' | 'magnet';
+  /** Axis and label text size in px. */
+  fontSize: number;
+  showVolume: boolean;
+  showPriceLine: boolean;
+  showCountdown: boolean;
+}

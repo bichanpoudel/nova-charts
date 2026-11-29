@@ -51,6 +51,44 @@ export interface IndicatorBars extends BarColumns {
   intervalMs: number;
 }
 
+/** Shade between two plots (by key) or a plot and a constant. `colorDown` is used where a < b. */
+export interface FillSpec {
+  a: string | number;
+  b: string | number;
+  color: string;
+  colorDown?: string;
+}
+
+export type MarkShape = 'triangleup' | 'triangledown' | 'arrowup' | 'arrowdown' | 'circle' | 'cross' | 'xcross' | 'diamond' | 'square' | 'flag' | 'labelup' | 'labeldown' | 'char';
+
+/** A marker on one bar (signals, pivots, script plotshape/plotchar). */
+export interface IndicatorMark {
+  index: number;
+  /** above/below the bar, at `price`, or pinned to the pane top/bottom. */
+  at: 'above' | 'below' | 'price' | 'top' | 'bottom';
+  price?: number;
+  shape: MarkShape;
+  color: string;
+  text?: string;
+  /** Glyph for shape 'char'. */
+  char?: string;
+  /** 'tiny' | 'small' | 'normal' | 'large' | 'huge' as px (default 8). */
+  size?: number;
+}
+
+/** Rich result: plots plus per-bar colours, markers, background and extra fills. */
+export interface IndicatorOutput {
+  plots: Float64Array[];
+  /** Per plot: a colour per bar (null = default colour), or null when the plot has one colour. */
+  colors?: Array<Array<string | null> | null>;
+  marks?: IndicatorMark[];
+  /** Pane background colour per bar. */
+  background?: Array<string | null> | null;
+  fills?: FillSpec[];
+  /** Level values known only after computing (script hlines). */
+  levels?: number[];
+}
+
 export interface IndicatorDefinition {
   id: string;
   name: string;
@@ -63,8 +101,9 @@ export interface IndicatorDefinition {
   inputs: InputSpec[];
   plots: PlotSpec[];
   levels?: LevelSpec[];
-  /** One array per plot (same order), each `bars.length` long, NaN where undefined. */
-  compute(bars: IndicatorBars, inputs: Inputs): Float64Array[];
+  fills?: FillSpec[];
+  /** One array per plot (same order), each `bars.length` long, NaN where undefined; or a rich IndicatorOutput. */
+  compute(bars: IndicatorBars, inputs: Inputs): Float64Array[] | IndicatorOutput;
 }
 
 /** An indicator placed on a chart. Plain data: stored in layouts. */

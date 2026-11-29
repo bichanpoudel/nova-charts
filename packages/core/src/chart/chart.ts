@@ -80,7 +80,8 @@ export type ChartOptionsInput = Partial<Omit<ChartOptions, 'crosshair' | 'grid' 
 export const DEFAULT_CHART_OPTIONS: ChartOptions = {
   theme: 'dark',
   timeZone: 'UTC',
-  crosshair: { mode: 'magnet' },
+  // Price follows the pointer; time snaps to the nearest bar.
+  crosshair: { mode: 'free' },
   grid: { vertical: true, horizontal: true },
   timeScale: {},
   rightPriceScale: {},
@@ -119,6 +120,8 @@ export interface ChartEvents {
   visibleRangeChange: LogicalRange;
   resize: { width: number; height: number };
   dataChange: { series: Series; kind: 'reset' | 'append' | 'replace' };
+  /** Double-click on a pane's plot area (not on an axis or a drawing). */
+  doubleClick: { paneIndex: number; x: number; y: number };
   /** Fired when the last bar scrolls on or off screen. */
   liveEdgeChange: { visible: boolean };
   /** A price scale's mode, range or auto-scale state changed. */
@@ -709,9 +712,10 @@ export class Chart implements InteractionHost {
     });
   }
 
-  onDoubleClick(region: HitRegion): void {
+  onDoubleClick(region: HitRegion, x = NaN, y = NaN): void {
     if (region.kind === 'price-axis') this.paneScale(region.paneIndex, region.side ?? 'right').reset();
     else if (region.kind === 'time-axis') this.ts.reset();
+    else if (region.kind === 'pane') this.emitter.emit('doubleClick', { paneIndex: region.paneIndex, x, y });
   }
 
   inertiaEnabled(pointerType: string): boolean {
@@ -1055,14 +1059,30 @@ export class Chart implements InteractionHost {
           if (taken.some((ty) => Math.abs(ty - y) < LABEL_H / 2 + 6)) continue;
           ctx.text(t.label, textX, y, { color: th.text, font, align, baseline: 'middle' });
         }
+        // Collect labels, then spread overlapping ones apart (sorted by price, stacked downwards,
+        // shifted back inside the pane). The main series is drawn last so it stays on top.
+        const labels: Array<{ s: Series; lv: NonNullable<ReturnType<Series['lastValue']>>; y: number; h: number; countdown: string | null }> = [];
         for (const s of pane.series) {
           if (!s.options.visible || !s.options.lastValueVisible || s.options.priceScaleId !== side) continue;
           const lv = s.lastValue();
-          if (!lv) continue;
-          let y = pane.top + scale.priceToY(lv.value);
+          if (!lv || !Number.isFinite(lv.value)) continue;
           const countdown = this.countdownText(s);
-          const h = countdown ? LABEL_H + 14 : LABEL_H;
-          y = Math.min(pane.top + pane.height - h + LABEL_H / 2, Math.max(pane.top + LABEL_H / 2, y));
+          labels.push({ s, lv, y: pane.top + scale.priceToY(lv.value), h: countdown ? LABEL_H + 14 : LABEL_H, countdown });
+        }
+        labels.sort((p, q) => p.y - q.y);
+        for (let i = 1; i < labels.length; i++) {
+          const prev = labels[i - 1]!;
+          const minY = prev.y - LABEL_H / 2 + prev.h + LABEL_H / 2 + 1;
+          if (labels[i]!.y < minY) labels[i]!.y = minY;
+        }
+        const lastL = labels[labels.length - 1];
+        if (lastL) {
+          const over = lastL.y - LABEL_H / 2 + lastL.h - (pane.top + pane.height);
+          if (over > 0) for (const l of labels) l.y -= over;
+        }
+        labels.sort((p, q) => (p.s === this.main ? 1 : 0) - (q.s === this.main ? 1 : 0));
+        for (const { s, lv, h, countdown, y: ly } of labels) {
+          const y = Math.min(pane.top + pane.height - h + LABEL_H / 2, Math.max(pane.top + LABEL_H / 2, ly));
           const bg = this.valueColor(s, lv.up);
           ctx.roundRect(ax + 1, y - LABEL_H / 2, axisW - 2, h, th.radius, bg);
           ctx.text(scale.formatValue(lv.value), textX, y + 0.5, { color: th.labelText, font, align, baseline: 'middle' });

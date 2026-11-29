@@ -146,10 +146,12 @@ test('object tree, hide all, remove all with undo', async ({ page }) => {
   await expect(page.getByTestId('tree-row')).toHaveCount(2);
   await page.getByRole('button', { name: /^Hide Horizontal line/ }).click();
   expect((await drawings(page)).find((d) => d.type === 'horizontal-line')!.hidden).toBe(true);
-  page.once('dialog', (dlg) => void dlg.accept());
   await page.getByTestId('action-remove').click();
   await page.getByTestId('remove-drawings').click();
-  expect(await drawings(page)).toHaveLength(0);
+  // in-app confirmation (no browser dialog)
+  await expect(page.getByRole('dialog')).toContainText('Remove 2 drawings?');
+  await page.getByTestId('app-dialog-ok').click();
+  await expect.poll(() => drawings(page)).toHaveLength(0);
   await page.keyboard.press('Control+z');
   expect(await drawings(page)).toHaveLength(2);
 });

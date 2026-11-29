@@ -129,9 +129,12 @@ export interface RenderDefaults {
 
 const imageCache = new Map<string, HTMLImageElement>();
 function getImage(src: string, onLoad: () => void): HTMLImageElement | null {
+  // Only inline images: remote URLs could track viewers or taint chart snapshots.
+  if (!/^(data:image\/(png|jpe?g|gif|webp);base64,|blob:)/.test(src)) return null;
   let img = imageCache.get(src);
   if (!img) {
     if (typeof Image === 'undefined') return null;
+    if (imageCache.size > 64) imageCache.clear();
     img = new Image();
     img.onload = onLoad;
     img.src = src;

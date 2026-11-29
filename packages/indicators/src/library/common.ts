@@ -18,6 +18,12 @@ export const C = {
   level: 'rgba(120,123,134,0.6)',
 };
 
+/** '#RRGGBB' with an alpha (0-1) as rgba(). */
+export function alpha(hex: string, a: number): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
+  return m ? `rgba(${parseInt(m[1]!, 16)},${parseInt(m[2]!, 16)},${parseInt(m[3]!, 16)},${a})` : hex;
+}
+
 export const len = (def = 14, key = 'length', label = 'Length'): InputSpec => ({ key, label, kind: 'int', default: def, min: 1, max: 5000 });
 export const num = (key: string, label: string, def: number, step = 0.1, min = 0): InputSpec => ({ key, label, kind: 'float', default: def, step, min });
 export const src = (def = 'close'): InputSpec => ({ key: 'source', label: 'Source', kind: 'source', default: def, options: SOURCES });

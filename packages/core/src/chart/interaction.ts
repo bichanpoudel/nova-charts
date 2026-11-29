@@ -58,7 +58,7 @@ export interface InteractionHost {
   resizeSeparator(index: number, dy: number): void;
   setHoverSeparator(index: number): void;
   onClick(x: number, y: number): void;
-  onDoubleClick(region: HitRegion): void;
+  onDoubleClick(region: HitRegion, x?: number, y?: number): void;
   /** Whether a fling with this pointer type should continue with inertia. */
   inertiaEnabled(pointerType: string): boolean;
   /** Default zoom anchor (wheel, keyboard, time-axis drag). */
@@ -122,7 +122,7 @@ export class InteractionController {
     on('dblclick', (e) => {
       const p = this.local(e);
       if (host.inputHandler()?.doubleClick?.(this.pointer(e))) return;
-      host.onDoubleClick(host.hitRegion(p.x, p.y));
+      host.onDoubleClick(host.hitRegion(p.x, p.y), p.x, p.y);
     });
     on('keydown', (e) => this.onKey(e));
   }

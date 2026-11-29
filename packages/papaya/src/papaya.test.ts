@@ -197,17 +197,62 @@ plot(ta.pivothigh(high, 3, 3))`);
   });
 
   it('unsupported visuals warn instead of failing', () => {
-    const s = compile('indicator("t", overlay=true)\nplotshape(close > open, "Up")\nbgcolor(color.new(color.red, 90))\nplot(close)');
-    expect(s.meta.warnings.join(' ')).toMatch(/plotshape/);
+    const s = compile('indicator("t", overlay=true)\nlabel.new(bar_index, high, "x")\nbarcolor(color.red)\nplot(close)');
+    expect(s.meta.warnings.join(' ')).toMatch(/label.new/);
     expect(s.meta.overlay).toBe(true);
+    expect(s.run(B).plots[0]![10]).toBe(B.close[10]);
+  });
+
+  it('plotshape, plotchar, bgcolor, fill and per-bar colours', () => {
+    const s = compile(`indicator("sig", overlay=true)
+f = ta.ema(close, 5)
+sl = ta.ema(close, 20)
+p1 = plot(f, "Fast", color=f > sl ? color.green : color.red)
+p2 = plot(sl, "Slow", color=color.gray)
+fill(p1, p2, color=color.new(color.blue, 85))
+plotshape(ta.crossover(f, sl), "Buy", style=shape.triangleup, location=location.belowbar, color=color.green, text="B", size=size.small)
+plotchar(ta.crossunder(f, sl), "Sell", "▼", location.abovebar, color.red)
+bgcolor(close > open ? color.new(color.green, 90) : na)`);
+    expect(s.meta.fills).toHaveLength(1);
+    const r = s.run(B, { intervalMs: 3_600_000 });
+    expect(r.colorSeries[0]).not.toBeNull();
+    expect(r.colorSeries[1]).toBeNull();
+    const fe = ta.ema(B.close, 5);
+    const se = ta.ema(B.close, 20);
+    expect(r.colorSeries[0]![300]).toBe(fe[300]! > se[300]! ? '#4CAF50' : '#F23645');
+    const buys = r.marks.filter((m) => m.shape === 'triangleup');
+    const sells = r.marks.filter((m) => m.shape === 'char');
+    expect(buys.length).toBeGreaterThan(0);
+    expect(sells.length).toBeGreaterThan(0);
+    expect(buys[0]).toMatchObject({ at: 'below', text: 'B', size: 8 });
+    for (const m of buys) expect(fe[m.index]! > se[m.index]! && fe[m.index - 1]! <= se[m.index - 1]!).toBe(true);
+    expect(r.background![10]).toBe(B.close[10]! > B.open[10]! ? 'rgba(76,175,80,0.1)' : null);
+    const def = papayaIndicator('papaya:sig', '', s);
+    const out = def.compute({ ...B, intervalMs: 3_600_000 }, {});
+    expect(Array.isArray(out) ? null : out.fills).toEqual([{ a: 'plot0', b: 'plot1', color: 'rgba(41,98,255,0.15)' }]);
   });
 
   it('becomes an indicator definition', () => {
     const def = papayaIndicator('papaya:test', PAPAYA_EXAMPLES.find((e) => e.id === 'rsi-ma')!.source);
     expect(def.category).toBe('scripts');
     const out = def.compute({ ...B, intervalMs: 3_600_000 }, { rsi_length: 14, signal_length: 9, source: 'close' });
-    expect(close(out[0]![599]!, ta.rsi(B.close, 14)[599]!)).toBe(true);
-    expect(def.levels!.map((l) => l.value)).toEqual([70, 50, 30]);
+    const plots = Array.isArray(out) ? out : out.plots;
+    expect(close(plots[0]![599]!, ta.rsi(B.close, 14)[599]!)).toBe(true);
+    expect(Array.isArray(out) ? [] : out.levels).toEqual([70, 50, 30]);
+  });
+
+  it('stops runaway scripts and recursion', () => {
+    const slow = compile(`indicator("t")
+s = 0.0
+for i = 0 to 50000
+    s += math.sqrt(i)
+plot(s)`);
+    expect(() => slow.run(bars(20_000), { timeLimitMs: 200 })).toThrow(/ran longer/);
+    const rec = compile(`indicator("t")
+f(x) =>
+    f(x + 1)
+plot(f(1))`);
+    expect(() => rec.run(B)).toThrow(/too deeply/);
   });
 
   it('runs 20k bars of a typical script quickly', () => {

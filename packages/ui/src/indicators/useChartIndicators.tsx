@@ -22,9 +22,9 @@ export const indicatorRegistry = {
 function LegendRow({ row, chartId, index }: { row: IndicatorLegendRow; chartId: string; index: number }): JSX.Element {
   const api = useTerminalApi();
   const s = api.getState();
-  const btn = 'inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg';
+  const btn = 'inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg';
   return (
-    <div className="nv-ind-row group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-sm px-1 text-[12px] leading-5 hover:bg-surface/80" data-testid="indicator-legend" data-indicator={row.id}>
+    <div className="nv-ind-row group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-sm px-1 text-[13px] leading-5 hover:bg-surface/80" data-testid="indicator-legend" data-indicator={row.id}>
       <span className={cn('whitespace-nowrap', row.hidden ? 'text-muted line-through' : 'text-fg')}>{row.title}</span>
       {!row.hidden &&
         row.values.map((v, i) => (
@@ -35,17 +35,17 @@ function LegendRow({ row, chartId, index }: { row: IndicatorLegendRow; chartId: 
       <span className="hidden items-center group-focus-within:flex group-hover:flex">
         <Tip label={row.hidden ? 'Show' : 'Hide'}>
           <button type="button" className={btn} aria-label={`${row.hidden ? 'Show' : 'Hide'} ${row.title}`} onClick={() => s.updateIndicator(row.id, { hidden: !row.hidden }, index)}>
-            <IconEye size={14} />
+            <IconEye size={16} />
           </button>
         </Tip>
         <Tip label="Settings">
           <button type="button" className={btn} aria-label={`Settings for ${row.title}`} onClick={() => s.setUi({ indicatorSettings: { chartId, indicatorId: row.id } })} data-testid="indicator-settings-button">
-            <IconSettings size={14} />
+            <IconSettings size={16} />
           </button>
         </Tip>
         <Tip label="Remove">
           <button type="button" className={btn} aria-label={`Remove ${row.title}`} onClick={() => s.removeIndicator(row.id, index)} data-testid="indicator-remove">
-            <IconClose size={14} />
+            <IconClose size={16} />
           </button>
         </Tip>
       </span>
@@ -58,6 +58,9 @@ function LegendRow({ row, chartId, index }: { row: IndicatorLegendRow; chartId: 
  * renders legends (overlay rows for the chart header, one block per indicator pane).
  */
 export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slot: ChartSlot, index: number): { overlayLegend: JSX.Element | null; paneLegends: JSX.Element | null } {
+  const api = useTerminalApi();
+  const indexRef = useRef(index);
+  indexRef.current = index;
   const mgrRef = useRef<IndicatorManager | null>(null);
   const [rows, setRows] = useState<IndicatorLegendRow[]>([]);
   const [tops, setTops] = useState<number[]>([]);
@@ -90,6 +93,15 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       chart.on('dataChange', refresh),
       chart.on('resize', refresh),
       chart.on('priceScaleChange', refresh),
+      // Double-click the chart: hide all indicators, double-click again to bring them back.
+      chart.on('doubleClick', () => {
+        const s = api.getState();
+        const list = s.layout.charts[indexRef.current]?.indicators ?? [];
+        if (!list.length) return;
+        const allHidden = list.every((i) => i.hidden);
+        s.updateChart({ indicators: list.map((i) => ({ ...i, hidden: !allHidden })) }, indexRef.current);
+        s.notify(allHidden ? 'Indicators shown' : 'Indicators hidden. Double-click the chart to show them.', 'info');
+      }),
       // A script was edited or a definition replaced: rebuild affected indicators.
       onIndicatorsChange(() => {
         sync(mgr, listRef.current);

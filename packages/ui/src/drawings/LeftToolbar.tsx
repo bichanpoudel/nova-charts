@@ -6,6 +6,7 @@ import { IconChevronRight, IconSearch, IconStar } from '../icons';
 import { cn, Kbd, shortcutLabel, Tip } from '../primitives';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 import { ALL_EMOJI, EMOJI_GROUPS } from './emoji';
+import { askConfirm } from '../AppDialog';
 
 /** Stable empty list: selectors must not return a fresh [] (that loops re-renders). */
 const NO_DRAWINGS: readonly never[] = [];
@@ -43,7 +44,7 @@ function RailButton({ label, shortcut, active, onClick, children, testId }: { la
         aria-pressed={active}
         onClick={onClick}
         data-testid={testId}
-        className={cn('inline-flex h-9 w-9 items-center justify-center rounded-sm text-fg hover:bg-hover', active && 'bg-accent/20 text-accent')}
+        className={cn('inline-flex h-10 w-10 items-center justify-center rounded-sm text-fg hover:bg-hover', active && 'bg-accent/20 text-accent')}
       >
         {children}
       </button>
@@ -75,7 +76,7 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
             type="button"
             aria-label={current ? current.label : cat.label}
             aria-pressed={isActive}
-            className={cn('inline-flex h-9 w-9 items-center justify-center rounded-sm text-fg hover:bg-hover', isActive && 'bg-accent/20 text-accent')}
+            className={cn('inline-flex h-10 w-10 items-center justify-center rounded-sm text-fg hover:bg-hover', isActive && 'bg-accent/20 text-accent')}
             onClick={() => (cat.id === 'smart' || cat.id === 'stickers' || !current ? setOpen(true) : arm(current))}
             data-testid={`tool-cat-${cat.id}`}
           >
@@ -116,8 +117,8 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
   return (
     <div className="flex max-h-[70vh] flex-col">
       <div className="relative border-b border-line p-2">
-        <IconSearch size={14} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-        <input autoFocus className="nv-input h-8 pl-7" placeholder="Search tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />
+        <IconSearch size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+        <input autoFocus className="nv-input h-9 pl-7" placeholder="Search tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />
       </div>
       <div className="overflow-y-auto p-1" role="menu">
         {groups.map(([g, list]) => (
@@ -125,7 +126,7 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
             {g && <div className="nv-label">{g}</div>}
             {list.map((t) => (
               <div key={t.type} role="menuitem" tabIndex={0} className={cn('nv-item group', activeTool === t.type && 'text-accent')} onClick={() => onPick(t)} onKeyDown={(e) => e.key === 'Enter' && onPick(t)} data-testid={`tool-${t.type}`}>
-                <ToolIcon path={t.icon} size={16} />
+                <ToolIcon path={t.icon} size={18} />
                 <span className="flex-1 truncate">{t.label}</span>
                 {toolShortcut(t, overrides) && <Kbd>{shortcutLabel(toolShortcut(t, overrides)!)}</Kbd>}
                 <button
@@ -138,7 +139,7 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
                     toggleFav(t.type);
                   }}
                 >
-                  <IconStar size={13} fill={favs.includes(t.type) ? 'currentColor' : 'none'} />
+                  <IconStar size={14} fill={favs.includes(t.type) ? 'currentColor' : 'none'} />
                 </button>
               </div>
             ))}
@@ -166,7 +167,7 @@ function EmojiPicker({ onPick }: { onPick: () => void }): JSX.Element {
   const grid = (items: ReadonlyArray<[string, string]>): JSX.Element => (
     <div className="grid grid-cols-8 gap-0.5">
       {items.map(([e, n]) => (
-        <button key={e + n} type="button" title={n} aria-label={n} className="h-8 rounded-sm text-[18px] hover:bg-hover" onClick={() => pick(e)}>
+        <button key={e + n} type="button" title={n} aria-label={n} className="h-9 rounded-sm text-[18px] hover:bg-hover" onClick={() => pick(e)}>
           {e}
         </button>
       ))}
@@ -175,7 +176,7 @@ function EmojiPicker({ onPick }: { onPick: () => void }): JSX.Element {
   return (
     <div className="flex max-h-[70vh] flex-col">
       <div className="border-b border-line p-2">
-        <input autoFocus className="nv-input h-8" placeholder="Search emoji and stickers" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search emoji" />
+        <input autoFocus className="nv-input h-9" placeholder="Search emoji and stickers" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search emoji" />
       </div>
       <div className="overflow-y-auto p-2">
         {results ? (
@@ -232,7 +233,7 @@ function SmartList({ onDone }: { onDone: () => void }): JSX.Element {
       <div className="nv-label">Analyse visible range</div>
       {SMART_TOOLS.map((t) => (
         <div key={t.id} role="menuitem" tabIndex={0} className="nv-item" onClick={() => run(t.id)} onKeyDown={(e) => e.key === 'Enter' && run(t.id)} data-testid={`smart-${t.id}`}>
-          <ToolIcon path={t.icon} size={16} />
+          <ToolIcon path={t.icon} size={18} />
           <span className="flex-1">{t.label}</span>
         </div>
       ))}
@@ -249,16 +250,16 @@ function SmartList({ onDone }: { onDone: () => void }): JSX.Element {
           }}
           onKeyDown={(e) => e.key === 'Enter' && api.getState().setActiveTool(t.type)}
         >
-          <ToolIcon path={t.icon} size={16} />
+          <ToolIcon path={t.icon} size={18} />
           <span className="flex-1">{t.label}</span>
         </div>
       ))}
       <div className="nv-item" aria-disabled="true" data-disabled title="Needs an assistant provider (planned with the AI hook)">
-        <ToolIcon path="M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4" size={16} />
+        <ToolIcon path="M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4" size={18} />
         <span className="flex-1">Describe to draw…</span>
-        <span className="text-[10px] text-muted">needs assistant</span>
+        <span className="text-[11px] text-muted">needs assistant</span>
       </div>
-      <div className="px-3 pb-2 pt-1 text-[11px] text-muted">Quick measure: hold Shift and drag on the chart.</div>
+      <div className="px-3 pb-2 pt-1 text-[12px] text-muted">Quick measure: hold Shift and drag on the chart.</div>
     </div>
   );
 }
@@ -268,7 +269,7 @@ function ActionFlyout({ label, icon, children, active, testId }: { label: string
     <Popover.Root>
       <Tip label={label} side="right">
         <Popover.Trigger asChild>
-          <button type="button" aria-label={label} className={cn('inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover', active ? 'text-accent' : 'text-fg')} data-testid={testId}>
+          <button type="button" aria-label={label} className={cn('inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover', active ? 'text-accent' : 'text-fg')} data-testid={testId}>
             <ToolIcon path={icon} />
           </button>
         </Popover.Trigger>
@@ -300,22 +301,30 @@ export function LeftToolbar(): JSX.Element {
   const drawings = useTerminal((s) => s.layout.drawings?.[activeChart(s).symbol]) ?? NO_DRAWINGS;
   const s = api.getState();
   const mgr = (): ReturnType<typeof drawingRegistry.get> => drawingRegistry.get(activeChart(api.getState()).id);
-  const remove = (): void => {
+  const removeAll = async (): Promise<void> => {
+    const nInd = activeChart(api.getState()).indicators?.length ?? 0;
+    const n = drawings.length;
+    if (n + nInd === 0) return s.notify('Nothing to remove', 'info');
+    if (!(await askConfirm('Remove drawings and indicators?', `${n} drawing${n === 1 ? '' : 's'} and ${nInd} indicator${nInd === 1 ? '' : 's'} on ${slot.symbol} will be removed. Ctrl+Z undoes it.`, { okLabel: 'Remove all', danger: true }))) return;
+    s.setDrawings(slot.symbol, []);
+    s.updateChart({ indicators: [] });
+  };
+  const remove = async (): Promise<void> => {
     const n = drawings.length;
     if (n === 0) {
       s.notify('No drawings to remove', 'info');
       return;
     }
-    if (!window.confirm(`Remove ${n} drawing${n > 1 ? 's' : ''} from ${slot.symbol}? You can undo this.`)) return;
+    if (!(await askConfirm(`Remove ${n} drawing${n > 1 ? 's' : ''}?`, `All drawings on ${slot.symbol} will be removed. You can undo this with Ctrl+Z.`, { okLabel: 'Remove', danger: true }))) return;
     s.setDrawings(slot.symbol, []);
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-11 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r [&>*]:shrink-0 border-line bg-surface py-1" data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-line bg-surface py-2 [&>*]:shrink-0" data-testid="left-toolbar">
       {CATEGORIES.map((c) => (
         <CategoryButton key={c.id} cat={c} />
       ))}
-      <div className="my-1 h-px w-6 bg-line" />
+      <div className="my-1 h-px w-7 bg-line" />
       <RailButton label="Measure (or Shift-drag)" onClick={() => mgr()?.startMeasure()} testId="action-measure">
         <ToolIcon path={ICON.measure} />
       </RailButton>
@@ -330,7 +339,7 @@ export function LeftToolbar(): JSX.Element {
           </FlyItem>
         ))}
         <FlyItem disabled>Snap to indicator values (with indicators)</FlyItem>
-        <div className="px-3 pb-2 text-[11px] text-muted">Hold Alt to bypass the magnet while drawing.</div>
+        <div className="px-3 pb-2 text-[12px] text-muted">Hold Alt to bypass the magnet while drawing.</div>
       </ActionFlyout>
       <RailButton label="Stay in drawing mode" active={prefs.stayInDrawingMode} onClick={() => s.setPrefs({ stayInDrawingMode: !prefs.stayInDrawingMode })} testId="action-stay">
         <ToolIcon path={ICON.stay} />
@@ -362,10 +371,9 @@ export function LeftToolbar(): JSX.Element {
           Remove {drawings.length} drawing{drawings.length === 1 ? '' : 's'}
         </FlyItem>
         <FlyItem disabled>Remove indicators (with indicators)</FlyItem>
-        <FlyItem onClick={remove}>Remove drawings and indicators</FlyItem>
-        <FlyItem onClick={remove}>Remove all</FlyItem>
+        <FlyItem onClick={() => void removeAll()} testId="remove-all">Remove drawings and indicators</FlyItem>
       </ActionFlyout>
-      <div className="my-1 h-px w-6 bg-line" />
+      <div className="my-1 h-px w-7 bg-line" />
       <RailButton label="Object tree" active={prefs.objectTreeOpen} onClick={() => s.setPrefs({ objectTreeOpen: !prefs.objectTreeOpen })} testId="action-tree">
         <ToolIcon path={ICON.tree} />
       </RailButton>
@@ -413,7 +421,7 @@ export function FavoritesBar(): JSX.Element | null {
           </RailButton>
         );
       })}
-      {favs.length === 0 && <span className="px-2 text-[12px] text-muted">Star tools in the fly-outs to add them here.</span>}
+      {favs.length === 0 && <span className="px-2 text-[13px] text-muted">Star tools in the fly-outs to add them here.</span>}
     </div>
   );
 }

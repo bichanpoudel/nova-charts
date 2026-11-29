@@ -36,9 +36,9 @@ function Clock({ info }: { info: SymbolInfo | null }): JSX.Element {
     <Menu.Root>
       <Tip label="Time zone of the chart">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-7 items-center gap-1 rounded-sm px-2 font-mono text-[12px] hover:bg-hover" aria-label={`Clock ${text}, time zone ${tz}`} data-testid="clock">
+          <button type="button" className="inline-flex h-8 items-center gap-1 rounded-sm px-2 font-mono text-[13px] hover:bg-hover" aria-label={`Clock ${text}, time zone ${tz}`} data-testid="clock">
             {text} <span className="text-muted">({off})</span>
-            <IconChevronDown size={12} />
+            <IconChevronDown size={13} />
           </button>
         </Menu.Trigger>
       </Tip>
@@ -68,7 +68,7 @@ function Toggle({ label, pressed, onClick, tip, disabled }: { label: string; pre
         aria-pressed={pressed}
         disabled={disabled}
         onClick={onClick}
-        className={cn('h-7 rounded-sm px-2 text-[12px] hover:bg-hover disabled:opacity-40', pressed ? 'text-accent' : 'text-muted')}
+        className={cn('h-8 rounded-sm px-2 text-[13px] hover:bg-hover disabled:opacity-40', pressed ? 'text-accent' : 'text-muted')}
       >
         {label}
       </button>
@@ -94,20 +94,20 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
 
   const hasExtended = !!info?.extendedSession;
   return (
-    <footer className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line bg-surface px-1.5" aria-label="Chart status bar" data-testid="bottombar">
+    <footer className="flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line bg-surface px-1.5" aria-label="Chart status bar" data-testid="bottombar">
       <PapayaTab />
       <div role="group" aria-label="Date range" className="flex items-center">
         {RANGES.map((r) => (
           <Tip key={r.id} label={`${r.label} (${r.interval} bars)`} side="top">
-            <button type="button" className="h-7 rounded-sm px-2 text-[12px] text-fg hover:bg-hover" onClick={() => s.requestRange(r.id)} data-testid={`range-${r.id}`}>
+            <button type="button" className="h-8 rounded-sm px-2 text-[13px] text-fg hover:bg-hover" onClick={() => s.requestRange(r.id)} data-testid={`range-${r.id}`}>
               {r.id}
             </button>
           </Tip>
         ))}
       </div>
       <Tip label="Go to date" shortcut="Alt+G" side="top">
-        <button type="button" className="inline-flex h-7 w-7 items-center justify-center rounded-sm hover:bg-hover" aria-label="Go to date" onClick={() => s.setUi({ goToDateOpen: true })} data-testid="goto-date-button">
-          <IconCalendar size={16} />
+        <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover" aria-label="Go to date" onClick={() => s.setUi({ goToDateOpen: true })} data-testid="goto-date-button">
+          <IconCalendar size={18} />
         </button>
       </Tip>
       <div className="flex-1" />
@@ -122,7 +122,7 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
               aria-checked={(k === 'extended') === chart.extendedHours}
               disabled={k === 'extended' && !hasExtended}
               onClick={() => s.updateChart({ extendedHours: k === 'extended' })}
-              className={cn('h-7 rounded-sm px-2 text-[12px] hover:bg-hover disabled:opacity-40', (k === 'extended') === chart.extendedHours ? 'text-accent' : 'text-muted')}
+              className={cn('h-8 rounded-sm px-2 text-[13px] hover:bg-hover disabled:opacity-40', (k === 'extended') === chart.extendedHours ? 'text-accent' : 'text-muted')}
               data-testid={`session-${k}`}
             >
               {k === 'regular' ? 'RTH' : 'ETH'}
@@ -146,7 +146,7 @@ function PapayaTab(): JSX.Element {
     <Tip label="Write your own indicators (Pine Script–compatible syntax)" side="top">
       <button
         type="button"
-        className={cn('mr-1 h-7 rounded-sm px-2 text-[12px] font-semibold hover:bg-hover', open ? 'bg-hover text-accent' : 'text-fg')}
+        className={cn('mr-1 h-8 rounded-sm px-2 text-[13px] font-semibold hover:bg-hover', open ? 'bg-hover text-accent' : 'text-fg')}
         onClick={() => api.getState().setUi({ editorOpen: !open })}
         aria-pressed={open}
         data-testid="papaya-tab"

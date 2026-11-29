@@ -367,6 +367,8 @@ function buildLinePoints(a: PaintArgs): void {
 }
 
 function paintLine(a: PaintArgs): void {
+  // Width 0: keep scaling and the axis label but draw nothing (e.g. plots painted per bar elsewhere).
+  if (a.series.options.lineWidth <= 0) return;
   const col = a.series.colors(a.theme);
   buildLinePoints(a);
   const lw = a.series.options.lineWidth;

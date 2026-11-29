@@ -21,6 +21,10 @@ import { FavoritesBar, LeftToolbar, toolShortcut } from './drawings/LeftToolbar'
 import { ObjectTree } from './drawings/ObjectTree';
 import { IndicatorSettingsDialog, IndicatorsDialog } from './indicators/IndicatorDialogs';
 import { useScriptRegistry } from './indicators/scripts';
+import { AppDialogHost } from './AppDialog';
+import { isSafeSymbol, isValidInterval } from './state/sanitize';
+import { ChartSettingsDialog } from './ChartSettings';
+import { AlertEngine, AlertsDialog } from './alerts';
 import { PapayaEditor } from './indicators/PapayaEditor';
 
 export interface TerminalProps {
@@ -167,6 +171,15 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
           a.href = c.toDataURL('image/png');
           a.click();
         }
+      } else if (e.altKey && e.code === 'KeyA') {
+        e.preventDefault();
+        s.setUi({ alertDialog: {} });
+      } else if (s.replay?.phase === 'on' && e.code === 'Space') {
+        e.preventDefault();
+        s.setReplay({ playing: !s.replay.playing });
+      } else if (s.replay?.phase === 'on' && e.shiftKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        s.setReplay({ index: s.replay.index + 1, playing: false });
       } else if (e.altKey && e.code === 'KeyG') {
         e.preventDefault();
         s.setUi({ goToDateOpen: true });
@@ -226,6 +239,10 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
       <DrawingSettingsDialog />
       <IndicatorsDialog />
       <IndicatorSettingsDialog />
+      <AppDialogHost />
+      <ChartSettingsDialog />
+      <AlertsDialog />
+      <AlertEngine adapter={adapter} />
       <BottomBar info={info} />
       <SymbolSearchDialog adapter={adapter} />
       <CommandPalette adapter={adapter} storage={storage} {...(commands ? { extraCommands: commands } : {})} />
@@ -238,7 +255,7 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
           <div
             role="status"
             data-testid="toast"
-            className={cn('rounded-md border bg-raised px-3 py-2 text-[13px] shadow-lg', toast.kind === 'error' ? 'border-down' : toast.kind === 'success' ? 'border-up' : 'border-line')}
+            className={cn('rounded-md border bg-raised px-3 py-2 text-[14px] shadow-lg', toast.kind === 'error' ? 'border-down' : toast.kind === 'success' ? 'border-up' : 'border-line')}
           >
             {toast.text}
           </div>
@@ -253,8 +270,11 @@ export function Terminal({ adapter, storage, brand, initialSymbol, initialInterv
   const [store] = useState(() => {
     const st = storage ?? new LocalLayoutStorage();
     const params = deepLinks && typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
-    const symbol = params?.get('symbol') ?? initialSymbol;
-    const interval = params?.get('interval') ?? initialInterval;
+    // URL parameters are untrusted: ignore anything that is not a plausible symbol / interval.
+    const qs = params?.get('symbol');
+    const qi = params?.get('interval');
+    const symbol = isSafeSymbol(qs) ? qs : initialSymbol;
+    const interval = isValidInterval(qi) ? qi : initialInterval;
     return {
       storage: st,
       api: createTerminalStore(st, { ...(symbol ? { symbol } : {}), ...(interval ? { interval } : {}) }),
@@ -266,12 +286,13 @@ export function Terminal({ adapter, storage, brand, initialSymbol, initialInterv
   useEffect(() => {
     void (async () => {
       const { params, api, storage: st } = store;
-      const layoutId = params?.get('layout');
+      const lid = params?.get('layout');
+      const layoutId = lid && /^[A-Za-z0-9_-]{1,64}$/.test(lid) ? lid : null;
       if (layoutId) await api.getState().openLayout(layoutId);
       else if (await restoreLastLayout(api, st)) {
         // Deep-linked symbol/interval apply to the restored layout's active chart (not an undo step).
-        const sym = params?.get('symbol');
-        const iv = params?.get('interval');
+        const sym = isSafeSymbol(params?.get('symbol')) ? params?.get('symbol') : null;
+        const iv = isValidInterval(params?.get('interval')) ? params?.get('interval') : null;
         if (sym || iv) {
           const s = api.getState();
           const charts = s.layout.charts.map((c, i) => (i === s.layout.active ? { ...c, ...(sym ? { symbol: sym } : {}), ...(iv ? { interval: iv } : {}) } : c));
@@ -289,7 +310,7 @@ export function Terminal({ adapter, storage, brand, initialSymbol, initialInterv
     <StoreContext.Provider value={store.api}>
       <TooltipProvider delayDuration={350} skipDelayDuration={150}>
         <div className={cn('h-full', className)}>
-          {ready ? <Shell adapter={adapter} storage={store.storage} brand={brand === undefined ? <span className="px-1 text-[13px] font-semibold text-accent">{BRAND.name}</span> : brand} {...(commands ? { commands } : {})} /> : null}
+          {ready ? <Shell adapter={adapter} storage={store.storage} brand={brand === undefined ? <span className="px-1 text-[14px] font-semibold text-accent">{BRAND.name}</span> : brand} {...(commands ? { commands } : {})} /> : null}
         </div>
       </TooltipProvider>
     </StoreContext.Provider>

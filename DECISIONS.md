@@ -107,3 +107,15 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-P3. Scripts are indicators.** `papayaIndicator()` turns a compiled script into an `IndicatorDefinition`, so panes, legends, settings, undo, saving and live updates come from the indicator system unchanged. Instances store the script source, so layouts are self-contained.
 
 **D-P4. Unsupported visuals warn instead of failing.** `plotshape`, `label.new`, `fill`, `bgcolor` and similar calls compile and are skipped with a warning, so scripts pasted from elsewhere still show their plots.
+
+## Product polish
+
+**D-U1. Free crosshair by default.** The crosshair's price follows the pointer and only time snaps to bars, which is what traders expect when reading levels. Magnet mode is one click away in chart settings.
+
+**D-U2. No browser dialogs.** `window.prompt/confirm` look out of place, can be suppressed by the browser and block the page. `askText` / `askConfirm` render in-app modals and return promises.
+
+**D-U3. One type scale step up.** All UI text, controls and icons were raised one step (13→14 px body, 28→32 px controls) and the canvas axis font to 12 px, with a user setting for 11–14 px.
+
+**D-U4. Alerts are client-side and adapter-driven.** The engine subscribes per symbol through the same `DataAdapter`, so alerts fire even for symbols not on screen. Server-side evaluation is the integrator's job for 24/7 guarantees (see SECURITY.md).
+
+**D-U5. Everything crossing a trust boundary is rebuilt.** Layout files, stored layouts and URL parameters pass `sanitizeLayout()`/validators that allow-list and size-cap every field. Images must be inline data, so shared layouts can't make network requests.

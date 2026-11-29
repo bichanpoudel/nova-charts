@@ -26,6 +26,7 @@ export interface ScriptMeta {
   inputs: InputSpec[];
   plots: PlotMeta[];
   hlines: HlineMeta[];
+  fills: ScriptFill[];
   /** Calls that were accepted but are not drawn yet (plotshape, label.new …). */
   warnings: string[];
 }
@@ -34,11 +35,32 @@ export interface RunOptions {
   intervalMs?: number;
   symbol?: string;
   mintick?: number;
+  /** Abort runs longer than this (ms). Default 5000. */
+  timeLimitMs?: number;
+}
+export interface ScriptMark {
+  index: number;
+  at: 'above' | 'below' | 'price' | 'top' | 'bottom';
+  price?: number;
+  shape: 'triangleup' | 'triangledown' | 'arrowup' | 'arrowdown' | 'circle' | 'cross' | 'xcross' | 'diamond' | 'square' | 'flag' | 'labelup' | 'labeldown' | 'char';
+  color: string;
+  text?: string;
+  char?: string;
+  size?: number;
+}
+export interface ScriptFill {
+  a: { plot: number } | { hline: number };
+  b: { plot: number } | { hline: number };
+  color: string;
 }
 export interface RunResult {
   plots: Float64Array[];
-  /** Last non-na colour each plot used (series colours collapse to one for now). */
+  /** Last non-na colour each plot used. */
   plotColors: Array<string | null>;
+  /** Per-bar colours for plots whose colour changes (null when it never changes). */
+  colorSeries: Array<Array<string | null> | null>;
+  marks: ScriptMark[];
+  background: Array<string | null> | null;
   hlines: number[];
 }
 
@@ -46,6 +68,13 @@ const fin = Number.isFinite;
 const isNa = (v: V): boolean => v === undefined || v === null || (typeof v === 'number' && Number.isNaN(v));
 const truthy = (v: V): boolean => v === true || (typeof v === 'number' && v !== 0 && v === v);
 const toNum = (v: V): number => (typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? 1 : 0) : NaN);
+
+const SHAPES: Record<string, ScriptMark['shape']> = {
+  'shape.triangleup': 'triangleup', 'shape.triangledown': 'triangledown', 'shape.arrowup': 'arrowup', 'shape.arrowdown': 'arrowdown', 'shape.circle': 'circle',
+  'shape.cross': 'cross', 'shape.xcross': 'xcross', 'shape.diamond': 'diamond', 'shape.square': 'square', 'shape.flag': 'flag', 'shape.labelup': 'labelup', 'shape.labeldown': 'labeldown',
+};
+const LOCATIONS: Record<string, ScriptMark['at']> = { 'location.abovebar': 'above', 'location.belowbar': 'below', 'location.top': 'top', 'location.bottom': 'bottom', 'location.absolute': 'price' };
+const SIZES: Record<string, number> = { 'size.tiny': 6, 'size.small': 8, 'size.normal': 11, 'size.large': 15, 'size.huge': 22, 'size.auto': 8 };
 
 const COLORS: Record<string, string> = {
   aqua: '#00BCD4', black: '#363A45', blue: '#2962FF', fuchsia: '#E040FB', gray: '#787B86', green: '#4CAF50', lime: '#00E676', maroon: '#880E4F',
@@ -55,7 +84,7 @@ const PLOT_STYLE: Record<string, PlotKind> = {
   'plot.style_line': 'line', 'plot.style_linebr': 'line', 'plot.style_stepline': 'step', 'plot.style_stepline_diamond': 'step', 'plot.style_histogram': 'histogram',
   'plot.style_columns': 'columns', 'plot.style_area': 'area', 'plot.style_areabr': 'area', 'plot.style_circles': 'line', 'plot.style_cross': 'line',
 };
-const UNSUPPORTED = /^(plotshape|plotchar|plotarrow|plotcandle|plotbar|bgcolor|barcolor|fill|alert|alertcondition|label\.|line\.|box\.|table\.|linefill\.|polyline\.|strategy\.|log\.|runtime\.error|request\.)/;
+const UNSUPPORTED = /^(plotarrow|plotcandle|plotbar|barcolor|alert|alertcondition|label\.|line\.|box\.|table\.|linefill\.|polyline\.|strategy\.|log\.|runtime\.error|request\.)/;
 
 function hexToRgba(c: string, transp: number): string {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c);
@@ -99,9 +128,15 @@ interface Rt {
   inst: Inst;
   plots: Float64Array[];
   plotColors: Array<string | null>;
+  colorSeries: Array<Array<string | null> | null>;
+  marks: ScriptMark[];
+  bg: Array<string | null> | null;
   hlines: number[];
   pre: Record<string, Float64Array>;
   opts: RunOptions;
+  colorFirst: Array<Array<[number, string | null]>>;
+  meta: ScriptMeta;
+  depth: number;
 }
 
 class BreakSig {}
@@ -796,7 +831,8 @@ export class CompiledScript {
   constructor(source: string) {
     const { body } = Parser.parse(source);
     this.rootFrame = new Frame();
-    const meta: ScriptMeta = { title: 'Papaya script', short: 'Script', overlay: false, inputs: [], plots: [], hlines: [], warnings: [] };
+    const meta: ScriptMeta = { title: 'Papaya script', short: 'Script', overlay: false, inputs: [], plots: [], hlines: [], fills: [], warnings: [] };
+    const handles = new Map<string, { plot: number } | { hline: number }>();
     this.meta = meta;
     const rt = {} as Rt;
     this.rt = rt;
@@ -995,7 +1031,14 @@ export class CompiledScript {
           rt.plots[k]![rt.i] = toNum(val());
           if (col) {
             const cv = col();
-            if (typeof cv === 'string') rt.plotColors[k] = cv;
+            const c2 = typeof cv === 'string' ? cv : null;
+            if (c2) {
+              if (rt.plotColors[k] && rt.plotColors[k] !== c2 && !rt.colorSeries[k]) rt.colorSeries[k] = new Array(rt.n).fill(null);
+              rt.plotColors[k] = c2;
+            }
+            const series = rt.colorSeries[k];
+            if (series) series[rt.i] = c2;
+            else (rt.colorFirst[k] ??= []).push([rt.i, c2]);
           }
           return k;
         };
@@ -1010,6 +1053,55 @@ export class CompiledScript {
           if (!fin(rt.hlines[k]!)) rt.hlines[k] = toNum(val());
           return k;
         };
+      }
+      if (name === 'plotshape' || name === 'plotchar') {
+        const isChar = name === 'plotchar';
+        const val = compileExpr(argOf(e, 0, 'series') ?? fail(`${name}() needs a series`, e), sc);
+        const styleE = isChar ? undefined : argOf(e, 2, 'style');
+        const shape = isChar ? 'char' : (SHAPES[String(constEval(styleE) ?? 'shape.xcross')] ?? 'xcross');
+        const chr = isChar ? String(constEval(argOf(e, 2, 'char')) ?? '•') : undefined;
+        const at = LOCATIONS[String(constEval(argOf(e, 3, 'location')) ?? 'location.abovebar')] ?? 'above';
+        const colE = argOf(e, 4, 'color');
+        const colStatic = constEval(colE);
+        const colF = colE && typeof colStatic !== 'string' ? compileExpr(colE, sc) : null;
+        const text = constEval(e.named.text);
+        const size = SIZES[String(constEval(e.named.size) ?? 'size.auto')] ?? 8;
+        const fallback = '#2962FF';
+        return () => {
+          const v = val();
+          const hit = at === 'price' ? fin(toNum(v)) : truthy(v);
+          if (!hit) return NaN;
+          const c = colF ? colF() : colStatic;
+          if (isNa(c)) return NaN;
+          const m: ScriptMark = { index: rt.i, at, shape, color: typeof c === 'string' ? c : fallback, size };
+          if (at === 'price') m.price = toNum(v);
+          else if (rt.meta.overlay === false) m.price = toNum(v);
+          if (typeof text === 'string' && text) m.text = text;
+          if (chr) m.char = chr;
+          rt.marks.push(m);
+          return NaN;
+        };
+      }
+      if (name === 'bgcolor') {
+        const colE = argOf(e, 0, 'color') ?? fail('bgcolor() needs a colour', e);
+        const colF = compileExpr(colE, sc);
+        return () => {
+          const c = colF();
+          if (typeof c === 'string') (rt.bg ??= new Array(rt.n).fill(null))[rt.i] = c;
+          return NaN;
+        };
+      }
+      if (name === 'fill') {
+        const ref = (x: Expr | undefined): { plot: number } | { hline: number } | null => (x && x.k === 'id' ? (handles.get(x.name) ?? null) : null);
+        const a = ref(argOf(e, 0, 'plot1') ?? argOf(e, 0, 'hline1'));
+        const b = ref(argOf(e, 1, 'plot2') ?? argOf(e, 1, 'hline2'));
+        const col = constEval(argOf(e, 2, 'color'));
+        if (!a || !b) {
+          meta.warnings.push(`fill() on line ${e.line} needs two variables assigned from plot() or hline(); it is ignored.`);
+          return () => NaN;
+        }
+        meta.fills.push({ a, b, color: typeof col === 'string' && !col.startsWith('color.') ? col : 'rgba(41,98,255,0.12)' });
+        return () => NaN;
       }
       if (UNSUPPORTED.test(name)) {
         if (!warned.has(name)) {
@@ -1034,6 +1126,10 @@ export class CompiledScript {
             kid = new Inst(fn.frame, rt.n);
             parent.kids.set(id, kid);
           }
+          if (++rt.depth > 64) {
+            rt.depth = 0;
+            throw new Error(`Function ${name}() calls itself too deeply (recursion is not supported)`);
+          }
           beginBar(kid);
           rt.inst = kid;
           try {
@@ -1045,6 +1141,7 @@ export class CompiledScript {
             return fn.body();
           } finally {
             rt.inst = parent;
+            rt.depth--;
           }
         };
       }
@@ -1269,7 +1366,11 @@ export class CompiledScript {
             throw CONTINUE;
           };
         case 'decl': {
+          const np = meta.plots.length;
+          const nh = meta.hlines.length;
           const e = compileExpr(s.e, sc);
+          if (s.e.k === 'call' && s.e.callee === 'plot' && meta.plots.length > np) handles.set(s.name, { plot: np });
+          if (s.e.k === 'call' && s.e.callee === 'hline' && meta.hlines.length > nh) handles.set(s.name, { hline: nh });
           const slot = sc.frame.add(s.isVar);
           sc.names.set(s.name, slot);
           const ref = { slot, global: false };
@@ -1365,8 +1466,17 @@ export class CompiledScript {
     rt.inst = rt.root;
     rt.plots = this.meta.plots.map(() => new Float64Array(n).fill(NaN));
     rt.plotColors = this.meta.plots.map(() => null);
+    rt.colorSeries = this.meta.plots.map(() => null);
+    rt.colorFirst = [];
+    rt.marks = [];
+    rt.bg = null;
+    rt.meta = this.meta;
+    rt.depth = 0;
     rt.hlines = this.meta.hlines.map(() => NaN);
+    const started = Date.now();
+    const budget = options.timeLimitMs ?? 5_000;
     for (let i = 0; i < n; i++) {
+      if ((i & 255) === 0 && Date.now() - started > budget) throw new Error(`Script stopped: it ran longer than ${budget / 1000} s. Simplify loops or use fewer bars.`);
       rt.i = i;
       rt.inst = rt.root;
       this.beginBar(rt.root);
@@ -1378,7 +1488,12 @@ export class CompiledScript {
         throw new Error(`Runtime error on bar ${i}: ${msg}`, { cause: x });
       }
     }
-    return { plots: rt.plots, plotColors: rt.plotColors, hlines: rt.hlines };
+    // Plots whose colour changed part-way: back-fill the bars before the change.
+    rt.colorSeries.forEach((series, k) => {
+      if (!series) return;
+      for (const [i, c] of rt.colorFirst[k] ?? []) series[i] = c;
+    });
+    return { plots: rt.plots, plotColors: rt.plotColors, colorSeries: rt.colorSeries, marks: rt.marks, background: rt.bg, hlines: rt.hlines };
   }
 }
 

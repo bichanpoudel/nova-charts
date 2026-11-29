@@ -12,8 +12,18 @@ A white-label, open-source financial charting platform with its own high-perform
 | [Data adapters](docs/DATA-ADAPTERS.md) | Connect your own market data (REST, WebSocket, CSV) |
 | [Drawings](docs/DRAWINGS.md) | Draw from code, save/load, smart analyses, write custom tools |
 | [Papaya Script](docs/PAPAYA-SCRIPT.md) | Write custom indicators in a language compatible with Pine Script® syntax |
+| [Security](docs/SECURITY.md) | What the library protects against and the headers/server rules you need in production |
 | [Automation](docs/AUTOMATION.md) | Drive the terminal from scripts, tests or LLM tool calls |
 | [AGENTS.md](AGENTS.md) and [llms.txt](llms.txt) | AI coding agents and LLMs working with this repo |
+
+## Features
+
+- High-performance canvas engine: 100k+ bars at 60 fps, 18 chart styles, log/percent/indexed scales, time zones and sessions.
+- 157 indicators with fills, levels and per-pane legends; favourites; double-click the chart to hide/show them.
+- Papaya Script: write your own indicators in a language compatible with Pine Script® syntax, with a built-in editor.
+- 96 drawing tools plus smart analyses (auto trendlines, S/R, order blocks, FVG, harmonics).
+- Price alerts with sound and desktop notifications; free bar replay.
+- Layouts, grids up to 16 charts, templates, undo/redo, command palette, keyboard shortcuts, light/dark themes, full rebranding through one JSON file.
 
 ## Packages
 

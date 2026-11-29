@@ -1,6 +1,7 @@
 import type { Bar, Chart } from '@nova-charts/core';
 import { MockAdapter, type DataAdapter, type GetBarsOptions, type SubscribeOptions, type SymbolInfo } from '@nova-charts/data';
-import { activeChart, chartRegistry, Terminal, type TerminalApi } from '@nova-charts/ui';
+import { activeChart, chartRegistry, indicatorRegistry, Terminal, type TerminalApi } from '@nova-charts/ui';
+import type { IndicatorManager } from '@nova-charts/indicators';
 import { useMemo } from 'react';
 import { runBenchmark, type BenchMode, type BenchResult } from './bench';
 
@@ -12,6 +13,7 @@ declare global {
       readonly chart: Chart;
       readonly ready: boolean;
       api: TerminalApi;
+      readonly indicators: IndicatorManager | undefined;
       runBenchmark: (mode?: BenchMode, durationMs?: number) => Promise<BenchResult>;
     };
   }
@@ -58,6 +60,9 @@ export function App(): JSX.Element {
         return !!c && (c.mainSeries()?.store.length ?? 0) > 0 && !document.querySelector('[data-testid="chart-loading"]');
       },
       api,
+      get indicators() {
+        return indicatorRegistry.get(activeChart(api.getState()).id);
+      },
       runBenchmark: (m, d) => runBenchmark(current() as Chart, m, d),
     };
   };

@@ -1,6 +1,8 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import {
   applyChartStyle,
+  createTheme,
+  resolveTheme,
   BarStore,
   chartStyleInfo,
   createChart,
@@ -12,7 +14,7 @@ import {
   type Series,
   type ThemeMode,
 } from '@nova-charts/core';
-import { extendedHoursPredicate, type DataAdapter, type SymbolInfo } from '@nova-charts/data';
+import { extendedHoursPredicate, sliceColumns, type DataAdapter, type SymbolInfo } from '@nova-charts/data';
 import type { DrawingManager } from '@nova-charts/drawings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cn, Kbd, shortcutLabel } from '../primitives';
@@ -20,6 +22,8 @@ import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
 import { useChartDrawings } from '../drawings/useChartDrawings';
 import { useChartIndicators } from '../indicators/useChartIndicators';
+import { paintAlertLines } from '../alerts';
+import { ReplayBar } from './ReplayBar';
 import { ChartHeader, COMPARE_COLORS } from './ChartHeader';
 import { applyRange, barsForRange, rangeInfo } from './ranges';
 import { chartRegistry } from './registry';
@@ -40,6 +44,11 @@ function defaultCount(interval: string): number {
   if (p.unit === 'M') return 400;
   return p.isDaily ? 2500 : 3000;
 }
+
+const hexAlpha = (c: string, a: number): string => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c);
+  return m ? `rgba(${parseInt(m[1]!, 16)},${parseInt(m[2]!, 16)},${parseInt(m[3]!, 16)},${a})` : c;
+};
 
 type LoadState = { kind: 'loading' } | { kind: 'ready' } | { kind: 'error'; message: string } | { kind: 'empty' };
 
@@ -105,7 +114,20 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slot.id]);
 
-  useEffect(() => chartRef.current?.setTheme(theme), [theme]);
+  const look = useTerminal((s) => s.prefs.chart);
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    const base = resolveTheme(theme);
+    const o: Parameters<typeof createTheme>[1] = { fontSize: look.fontSize };
+    if (look.upColor) Object.assign(o, { up: look.upColor, volumeUp: hexAlpha(look.upColor, 0.45) });
+    if (look.downColor) Object.assign(o, { down: look.downColor, volumeDown: hexAlpha(look.downColor, 0.45) });
+    if (look.background) Object.assign(o, { background: look.background });
+    chart.setTheme(createTheme(base, o));
+    chart.applyOptions({ grid: { vertical: look.gridVertical, horizontal: look.gridHorizontal }, crosshair: { mode: look.crosshair } });
+    mainRef.current?.applyOptions({ priceLineVisible: look.showPriceLine, countdown: look.showCountdown });
+    volRef.current?.applyOptions({ visible: look.showVolume });
+  }, [theme, look]);
   const drawingsUi = useChartDrawings(chartRef, slot, active);
   const indicatorsUi = useChartIndicators(chartRef, slot, index);
   useEffect(() => chartRef.current?.applyOptions({ zoom: { anchor: prefs.zoomAnchor }, timeScale: { rightOffset: prefs.rightOffset } }), [prefs.zoomAnchor, prefs.rightOffset]);
@@ -117,10 +139,19 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
   }, [prefs.clockZone, info]);
 
   // ---- styled rendering -------------------------------------------------------------
+  const replay = useTerminal((s) => (s.replay?.chartId === slot.id ? s.replay : null));
+  const replayRef = useRef(replay);
+  replayRef.current = replay;
   const renderStyled = useCallback(() => {
     const main = mainRef.current;
-    const raw = rawRef.current;
+    const full = rawRef.current;
     if (!main || !info) return;
+    const r = replayRef.current;
+    let raw = full;
+    if (r && r.phase === 'on' && r.index < full.length - 1) {
+      raw = new BarStore();
+      raw.setColumns(sliceColumns(full.toColumnsCopy(), 0, r.index + 1));
+    }
     const styled = applyChartStyle(raw, slot.style, { minMove: info.minMove });
     if (!styled) {
       setStyleNote(`${chartStyleInfo(slot.style).label} needs trade-level (order-flow) data, which this data source does not provide. Showing candles instead.`);
@@ -161,6 +192,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
           rawRef.current.update(b);
           const main = mainRef.current;
           if (!main) return;
+          if (replayRef.current?.phase === 'on') return;
           cancelAnimationFrame(raf);
           raf = requestAnimationFrame(() => {
             if (isTransform) renderStyled();
@@ -185,13 +217,63 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adapter, slot.symbol, slot.interval, slot.extendedHours, countOverride]);
 
+  // ---- bar replay --------------------------------------------------------------------
+  useEffect(() => {
+    if (load.kind !== 'ready') return;
+    renderStyled();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replay?.phase, replay?.index]);
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || replay?.phase !== 'pick') return;
+    return chart.on('click', (e) => {
+      const n = rawRef.current.length;
+      if (n < 2) return;
+      api.getState().setReplay({ chartId: slot.id, phase: 'on', index: Math.max(1, Math.min(n - 2, Math.round(e.index))), playing: false });
+    });
+  }, [replay?.phase, slot.id, api]);
+  useEffect(() => {
+    if (!replay || replay.phase !== 'on' || !replay.playing) return;
+    const t = setInterval(() => {
+      const r = api.getState().replay;
+      if (!r || r.chartId !== slot.id) return;
+      if (r.index >= rawRef.current.length - 1) api.getState().setReplay({ playing: false });
+      else api.getState().setReplay({ index: r.index + 1 });
+    }, 1000 / replay.speed);
+    return () => clearInterval(t);
+  }, [replay?.phase, replay?.playing, replay?.speed, slot.id, api]); // eslint-disable-line react-hooks/exhaustive-deps
+  // leaving replay restores the full, live data
+  const wasReplaying = useRef(false);
+  useEffect(() => {
+    if (replay) wasReplaying.current = true;
+    else if (wasReplaying.current && load.kind === 'ready') {
+      wasReplaying.current = false;
+      renderStyled();
+      chartRef.current?.timeScale().scrollToRealtime();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replay]);
+
+  // ---- alert lines ----------------------------------------------------------------------
+  const alerts = useTerminal((s) => s.prefs.alerts);
+  const alertsRef = useRef(alerts);
+  alertsRef.current = alerts;
+  const symbolRef = useRef(slot.symbol);
+  symbolRef.current = slot.symbol;
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    return chart.addLayerRenderer((ctx, c) => paintAlertLines(ctx, c, alertsRef.current, symbolRef.current));
+  }, [slot.id]);
+  useEffect(() => chartRef.current?.requestRedraw('drawings'), [alerts, slot.symbol]);
+
   // Apply style + symbol metadata whenever data or style changes.
   useEffect(() => {
     if (load.kind !== 'ready' || !info) return;
     renderStyled();
     const chart = chartRef.current;
     if (!chart) return;
-    volRef.current?.applyOptions({ visible: info.hasVolume });
+    volRef.current?.applyOptions({ visible: info.hasVolume && api.getState().prefs.chart.showVolume });
     chart.setBarShading(slot.extendedHours ? extendedHoursPredicate(info) : null);
     chart.applyOptions({ interval: slot.interval.endsWith('T') ? undefined : slot.interval, ariaLabel: `${info.name}, ${slot.interval} chart` });
     if (pendingRange.current) {
@@ -204,7 +286,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
     }
     const st = mainRef.current?.store;
     if (st && st.length > 0) setBar({ bar: st.last() ?? null, prev: st.length > 1 ? st.close[st.length - 2]! : null });
-  }, [load, info, renderStyled, slot.extendedHours, slot.interval]);
+  }, [load, info, renderStyled, slot.extendedHours, slot.interval, api]);
 
   // ---- scale settings ---------------------------------------------------------------------
   useEffect(() => {
@@ -346,6 +428,11 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
             ) : (
               <>
                 {menuRegion?.price !== null && menuRegion?.price !== undefined && info && (
+                  <ContextMenu.Item className="nv-item" onSelect={() => s.setUi({ alertDialog: { price: +menuRegion.price!.toFixed(info.pricePrecision) } })} data-testid="menu-add-alert">
+                    Add alert at {menuRegion.price.toFixed(info.pricePrecision)}…
+                  </ContextMenu.Item>
+                )}
+                {menuRegion?.price !== null && menuRegion?.price !== undefined && info && (
                   <ContextMenu.Item className="nv-item" onSelect={() => void navigator.clipboard?.writeText(menuRegion.price!.toFixed(info.pricePrecision))}>
                     Copy price {menuRegion.price.toFixed(info.pricePrecision)}
                   </ContextMenu.Item>
@@ -378,6 +465,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
       </ContextMenu.Root>
 
       {drawingsUi.overlay}
+      {replay && <ReplayBar chartId={slot.id} total={rawRef.current.length} />}
       {indicatorsUi.paneLegends}
       <ChartHeader
         extra={indicatorsUi.overlayLegend}
@@ -415,7 +503,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
         </div>
       )}
       {styleNote && (
-        <div role="status" className="absolute bottom-10 left-1/2 z-[1] max-w-md -translate-x-1/2 rounded-md border border-line bg-surface px-3 py-2 text-[12px] text-muted shadow-lg">
+        <div role="status" className="absolute bottom-10 left-1/2 z-[1] max-w-md -translate-x-1/2 rounded-md border border-line bg-surface px-3 py-2 text-[13px] text-muted shadow-lg">
           {styleNote}
         </div>
       )}

@@ -119,6 +119,10 @@ class StaticAdapter implements DataAdapter {
 
 For a chart without the terminal, skip adapters and call `series.setData(bars)` directly.
 
+## Alerts and your adapter
+
+The alert engine calls `getBars(symbol, '1m', …, { countBack: 2 })` and then `subscribe(symbol, '1m', …)` for every symbol that has an active alert, independently of the charts on screen. Support the `1m` interval (or map it to your feed's smallest one) for alerts to work.
+
 ## Test your adapter
 
 `MockAdapter` in `packages/data/src/mock-adapter.ts` is a complete reference implementation (sessions, holidays, extended hours, live ticks). `packages/data/src/data.test.ts` shows how to test one with Vitest. Run `pnpm test`.

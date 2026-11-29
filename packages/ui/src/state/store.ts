@@ -2,6 +2,7 @@ import { BRAND } from '@nova-charts/core';
 import { createContext, useContext } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import type { LayoutStorage } from './storage';
+import { sanitizeLayout } from './sanitize';
 import type { Drawing } from '@nova-charts/drawings';
 import type { IndicatorInstance } from '@nova-charts/indicators';
 import type { ChartSlot, GridId, LayoutDoc, Notice, Prefs, SaveStatus } from './types';
@@ -61,7 +62,12 @@ export const DEFAULT_PREFS: Prefs = {
   objectTreeOpen: false,
   recentEmoji: [],
   scripts: [],
+  favoriteIndicators: [],
+  alerts: [],
+  alertSound: true,
+  alertDesktop: false,
   editorHeight: 320,
+  chart: { upColor: null, downColor: null, background: null, gridVertical: true, gridHorizontal: true, crosshair: 'free', fontSize: 12, showVolume: true, showPriceLine: true, showCountdown: true },
 };
 
 const PREFS_KEY = `${BRAND.storagePrefix}:prefs`;
@@ -69,7 +75,9 @@ const LAST_LAYOUT_KEY = `${BRAND.storagePrefix}:last-layout`;
 
 function loadPrefs(): Prefs {
   try {
-    return { ...DEFAULT_PREFS, ...(JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<Prefs>) };
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<Prefs>;
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return DEFAULT_PREFS;
+    return { ...DEFAULT_PREFS, ...saved, chart: { ...DEFAULT_PREFS.chart, ...(saved.chart ?? {}) }, scripts: Array.isArray(saved.scripts) ? saved.scripts : [], alerts: Array.isArray(saved.alerts) ? saved.alerts : [] };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -99,6 +107,13 @@ export interface TerminalState {
   drawingSettings: { chartId: string; drawingId: string } | null;
   /** Indicators dialog open. */
   indicatorsOpen: boolean;
+  /** Chart settings dialog open. */
+  settingsOpen: boolean;
+  /** Alerts dialog (optionally prefilled with a price). */
+  alertDialog: { price?: number } | null;
+  /** Bar replay on one chart: picking the start bar, then replaying up to `index`. */
+  replay: { chartId: string; phase: 'pick' | 'on'; index: number; playing: boolean; speed: number } | null;
+  setReplay(next: Partial<NonNullable<TerminalState['replay']>> | null): void;
   /** Papaya Script editor panel open, and the script it shows. */
   editorOpen: boolean;
   editorScriptId: string | null;
@@ -131,7 +146,7 @@ export interface TerminalState {
   markNoticesRead(): void;
   openSearch(mode?: SearchMode, initial?: string): void;
   closeSearch(): void;
-  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings' | 'indicatorsOpen' | 'indicatorSettings' | 'editorOpen' | 'editorScriptId'>>): void;
+  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings' | 'indicatorsOpen' | 'indicatorSettings' | 'editorOpen' | 'editorScriptId' | 'settingsOpen' | 'alertDialog'>>): void;
   /** Replace the drawings of a symbol (undoable). */
   setDrawings(symbol: string, drawings: Drawing[]): void;
   setActiveTool(type: string | null): void;
@@ -197,6 +212,15 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       drawingSettings: null,
       indicatorsOpen: false,
       editorOpen: false,
+      settingsOpen: false,
+      alertDialog: null,
+      replay: null,
+      setReplay(next) {
+        if (next === null) return set({ replay: null });
+        const cur = get().replay;
+        const chartId = next.chartId ?? cur?.chartId ?? activeChart(get()).id;
+        set({ replay: { chartId, phase: 'pick', index: 0, playing: false, speed: 2, ...(cur && cur.chartId === chartId ? cur : {}), ...next } });
+      },
       editorScriptId: null,
       indicatorSettings: null,
       rangeRequest: null,
@@ -266,7 +290,13 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
         set({ layout: newLayoutDoc('Untitled layout', active ? { symbol: active.symbol, interval: active.interval } : undefined), past: [], future: [], saveStatus: 'unsaved' });
       },
       async openLayout(id) {
-        const doc = await storage.load(id);
+        const raw = await storage.load(id);
+        let doc: LayoutDoc | null;
+        try {
+          doc = raw ? sanitizeLayout(raw) : null;
+        } catch {
+          doc = null;
+        }
         if (!doc) {
           get().notify('Layout not found', 'error');
           return;
@@ -295,8 +325,8 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       },
       importLayout(json) {
         try {
-          const doc = JSON.parse(json) as LayoutDoc;
-          if (doc.version !== 1 || !Array.isArray(doc.charts) || doc.charts.length === 0) throw new Error('Unsupported layout file');
+          if (json.length > 20_000_000) throw new Error('The file is too large (20 MB maximum).');
+          const doc = sanitizeLayout(JSON.parse(json));
           set({ layout: { ...doc, id: newId('l'), updatedAt: Date.now() }, past: [], future: [], saveStatus: 'unsaved' });
           get().notify(`Imported “${doc.name}”`, 'success');
           scheduleAutosave();
@@ -408,8 +438,14 @@ export async function restoreLastLayout(store: StoreApi<TerminalState>, storage:
     return false;
   }
   if (!id) return false;
-  const doc = await storage.load(id);
-  if (!doc) return false;
+  let doc: LayoutDoc;
+  try {
+    const raw = await storage.load(id);
+    if (!raw) return false;
+    doc = sanitizeLayout(raw);
+  } catch {
+    return false;
+  }
   store.setState({ layout: doc, saveStatus: 'saved', past: [], future: [] });
   return true;
 }

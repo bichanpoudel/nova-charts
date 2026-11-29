@@ -78,3 +78,54 @@ test('Ctrl+I opens the dialog; indicators survive reload and symbol change', asy
   expect(shot.byteLength).toBeGreaterThan(10_000);
   await page.screenshot({ path: 'audit/visual-indicators.png' });
 });
+
+test('double-click the chart hides and shows indicators; chart settings apply live', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const s = window.__nova!.api.getState();
+    s.addIndicator('rsi');
+    s.addIndicator('ema');
+  });
+  const box = (await page.getByTestId('chart-0').boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.3);
+  await expect.poll(() => slotIndicators(page).then((l) => l.every((i) => i.hidden))).toBe(true);
+  await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.3);
+  await expect.poll(() => slotIndicators(page).then((l) => l.every((i) => !i.hidden))).toBe(true);
+
+  // crosshair follows the pointer price (free mode) rather than snapping to the candle
+  await page.evaluate(() => {
+    (window as unknown as { __prices: number[] }).__prices = [];
+    window.__nova!.chart.on('crosshairMove', (e) => e.price !== null && (window as unknown as { __prices: number[] }).__prices.push(e.price));
+  });
+  const x = box.x + box.width * 0.5;
+  await page.mouse.move(x, box.y + box.height * 0.25);
+  await page.mouse.move(x, box.y + box.height * 0.25 + 6);
+  const prices = await page.evaluate(() => (window as unknown as { __prices: number[] }).__prices);
+  expect(prices.length).toBeGreaterThanOrEqual(2);
+  expect(prices[prices.length - 1]).not.toBe(prices[prices.length - 2]);
+
+  await page.getByTestId('settings-button').click();
+  await expect(page.getByTestId('chart-settings')).toBeVisible();
+  await page.getByRole('switch', { name: 'Show volume' }).click();
+  expect(await page.evaluate(() => window.__nova!.chart.series()[1]!.options.visible)).toBe(false);
+  await page.getByTestId('settings-tab-trading').click();
+  await page.getByRole('radio', { name: 'Magnet' }).click();
+  expect(await page.evaluate(() => window.__nova!.chart.getOptions().crosshair.mode)).toBe('magnet');
+  await page.getByTestId('settings-reset').click();
+  expect(await page.evaluate(() => window.__nova!.chart.getOptions().crosshair.mode)).toBe('free');
+  expect(await page.evaluate(() => window.__nova!.chart.series()[1]!.options.visible)).toBe(true);
+  await page.screenshot({ path: 'audit/visual-settings.png' });
+});
+
+test('star an indicator: it appears under Favourites', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('indicators-button').click();
+  await page.getByTestId('indicator-search').fill('supertrend');
+  const row = page.getByRole('option').first();
+  await row.hover();
+  await row.getByTestId('indicator-fav').click();
+  await page.getByTestId('indicator-search').fill('');
+  await page.getByRole('button', { name: /Favourites \(1\)/ }).click();
+  await expect(page.getByTestId('indicator-item')).toHaveCount(1);
+  await expect(page.getByTestId('indicator-item')).toContainText('SuperTrend');
+});

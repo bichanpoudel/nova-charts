@@ -27,6 +27,7 @@ import { IntervalMenu } from './topbar/IntervalMenu';
 import { LayoutGridMenu, LayoutNameMenu } from './topbar/LayoutMenus';
 import { NotificationsMenu, SnapshotMenu } from './topbar/SnapshotMenu';
 import type { LayoutStorage } from './state/storage';
+import { askText } from './AppDialog';
 
 type Tier = 'wide' | 'mid' | 'narrow' | 'tiny';
 const tierFor = (w: number): Tier => (w >= 1180 ? 'wide' : w >= 860 ? 'mid' : w >= 560 ? 'narrow' : 'tiny');
@@ -40,18 +41,18 @@ function TemplatesMenu(): JSX.Element {
     <Menu.Root>
       <Tip label="Templates">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover" aria-label="Templates">
+          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" aria-label="Templates">
             <IconTemplates />
           </button>
         </Menu.Trigger>
       </Tip>
       <MenuContent className="w-64">
         <MenuLabel>Chart templates</MenuLabel>
-        {templates.length === 0 && <div className="px-3 py-2 text-[12px] text-muted">Save the current chart type and scale as a reusable template.</div>}
+        {templates.length === 0 && <div className="px-3 py-2 text-[13px] text-muted">Save the current chart type and scale as a reusable template.</div>}
         {templates.map((t) => (
           <Menu.Item key={t.name} className="nv-item group" onSelect={() => s.updateChart({ style: t.style, scaleMode: t.scaleMode, inverted: t.inverted })}>
             <span className="flex-1 truncate">{t.name}</span>
-            <span className="text-[11px] text-muted">{chartStyleInfo(t.style).label}</span>
+            <span className="text-[12px] text-muted">{chartStyleInfo(t.style).label}</span>
             <button
               type="button"
               aria-label={`Delete template ${t.name}`}
@@ -64,15 +65,15 @@ function TemplatesMenu(): JSX.Element {
                 s.setPrefs({ chartTemplates: templates.filter((x) => x.name !== t.name) });
               }}
             >
-              <IconTrash size={14} />
+              <IconTrash size={16} />
             </button>
           </Menu.Item>
         ))}
         <MenuSep />
         <MenuItem
-          icon={<IconPlus size={14} />}
-          onSelect={() => {
-            const name = window.prompt('Template name', `${chartStyleInfo(chart.style).label} ${chart.scaleMode}`);
+          icon={<IconPlus size={16} />}
+          onSelect={async () => {
+            const name = await askText('Save chart template', `${chartStyleInfo(chart.style).label} ${chart.scaleMode}`);
             if (!name) return;
             s.setPrefs({ chartTemplates: [...templates.filter((x) => x.name !== name), { name, style: chart.style, scaleMode: chart.scaleMode, inverted: chart.inverted }] });
             s.notify(`Template “${name}” saved`, 'success');
@@ -82,7 +83,7 @@ function TemplatesMenu(): JSX.Element {
         </MenuItem>
         <MenuSep />
         <MenuLabel>Indicator templates</MenuLabel>
-        <div className="px-3 pb-2 text-[12px] text-muted">Available once indicators are added (Indicators dialog).</div>
+        <div className="px-3 pb-2 text-[13px] text-muted">Available once indicators are added (Indicators dialog).</div>
       </MenuContent>
     </Menu.Root>
   );
@@ -98,6 +99,7 @@ export interface TopBarProps {
 export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBarProps): JSX.Element {
   const api = useTerminalApi();
   const chart = useTerminal(activeChart);
+  const replayOn = useTerminal((st) => st.replay);
   const theme = useTerminal((s) => s.prefs.theme);
   const canUndo = useTerminal((s) => s.past.length > 0);
   const canRedo = useTerminal((s) => s.future.length > 0);
@@ -110,7 +112,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
     if (!el) return;
     const ro = new ResizeObserver(([e]) => e && setTier(tierFor(e.contentRect.width)));
     ro.observe(el);
-    return () => ro.disconnect();
+  return () => ro.disconnect();
   }, []);
 
   const show = (min: Tier): boolean => {
@@ -126,11 +128,11 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
         <button
           type="button"
           onClick={() => s.openSearch('symbol')}
-          className="inline-flex h-8 min-w-[96px] items-center gap-2 rounded-sm border border-line bg-bg px-2 text-left hover:border-accent"
+          className="inline-flex h-9 min-w-[96px] items-center gap-2 rounded-sm border border-line bg-bg px-2 text-left hover:border-accent"
           aria-label={`Symbol search, current symbol ${ticker}`}
           data-testid="symbol-button"
         >
-          <IconSearch size={16} className="text-muted" />
+          <IconSearch size={18} className="text-muted" />
           <span className="font-semibold">{ticker}</span>
         </button>
       </Tip>
@@ -145,13 +147,13 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
         <>
           <Divider />
           <BarButton label="Indicators" shortcut="Ctrl+I" iconOnly={false} onClick={() => s.setUi({ indicatorsOpen: true })} data-testid="indicators-button">
-            <IconIndicators /> {show('wide') && <span className="text-[13px]">Indicators</span>}
+            <IconIndicators /> {show('wide') && <span className="text-[14px]">Indicators</span>}
           </BarButton>
           <TemplatesMenu />
-          <BarButton label="Create alert (coming with the alerts engine)" disabled>
+          <BarButton label="Alerts" shortcut="Alt+A" onClick={() => s.setUi({ alertDialog: {} })} data-testid="alert-button">
             <IconAlert />
           </BarButton>
-          <BarButton label="Bar replay (coming with replay)" disabled>
+          <BarButton label="Bar replay" active={!!replayOn} onClick={() => (replayOn ? s.setReplay(null) : s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false }))} data-testid="replay-button">
             <IconReplay />
           </BarButton>
         </>
@@ -178,7 +180,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
         </BarButton>
       )}
       {show('mid') && (
-        <BarButton label="Chart settings (coming with the settings dialog)" disabled>
+        <BarButton label="Chart settings" onClick={() => s.setUi({ settingsOpen: true })} data-testid="settings-button">
           <IconSettings />
         </BarButton>
       )}
@@ -204,7 +206,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
         <Menu.Root>
           <Tip label="More">
             <Menu.Trigger asChild>
-              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover" aria-label="More" data-testid="more-menu">
+              <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" aria-label="More" data-testid="more-menu">
                 <IconMore />
               </button>
             </Menu.Trigger>
@@ -212,24 +214,24 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
           <MenuContent align="end" className="w-60">
             {!show('narrow') && (
               <>
-                <MenuItem icon={<IconUndo size={16} />} shortcut="Ctrl+Z" disabled={!canUndo} onSelect={() => s.undo()}>Undo</MenuItem>
-                <MenuItem icon={<IconRedo size={16} />} shortcut="Ctrl+Y" disabled={!canRedo} onSelect={() => s.redo()}>Redo</MenuItem>
-                <MenuItem icon={<IconCommand size={16} />} shortcut="Ctrl+K" onSelect={() => s.setUi({ paletteOpen: true })}>Quick search</MenuItem>
+                <MenuItem icon={<IconUndo size={18} />} shortcut="Ctrl+Z" disabled={!canUndo} onSelect={() => s.undo()}>Undo</MenuItem>
+                <MenuItem icon={<IconRedo size={18} />} shortcut="Ctrl+Y" disabled={!canRedo} onSelect={() => s.redo()}>Redo</MenuItem>
+                <MenuItem icon={<IconCommand size={18} />} shortcut="Ctrl+K" onSelect={() => s.setUi({ paletteOpen: true })}>Quick search</MenuItem>
                 <MenuItem shortcut="." onSelect={() => s.setUi({ layoutsOpen: true })}>Open layout…</MenuItem>
                 <MenuItem shortcut="Ctrl+S" onSelect={() => void s.save().then(() => s.notify('Layout saved', 'success'))}>Save layout</MenuItem>
-                <MenuItem icon={fullscreen ? <IconExitFullscreen size={16} /> : <IconFullscreen size={16} />} shortcut="Shift+F" onSelect={onToggleFullscreen}>
+                <MenuItem icon={fullscreen ? <IconExitFullscreen size={18} /> : <IconFullscreen size={18} />} shortcut="Shift+F" onSelect={onToggleFullscreen}>
                   {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                 </MenuItem>
-                <MenuItem icon={theme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />} onSelect={() => s.setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })}>
+                <MenuItem icon={theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />} onSelect={() => s.setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })}>
                   {theme === 'dark' ? 'Light theme' : 'Dark theme'}
                 </MenuItem>
                 <MenuSep />
               </>
             )}
-            <MenuItem icon={<IconIndicators size={16} />} disabled>Indicators (coming soon)</MenuItem>
-            <MenuItem icon={<IconAlert size={16} />} disabled>Create alert (coming soon)</MenuItem>
-            <MenuItem icon={<IconReplay size={16} />} disabled>Bar replay (coming soon)</MenuItem>
-            <MenuItem icon={<IconHelp size={16} />} shortcut="?" onSelect={() => s.setUi({ shortcutsOpen: true })}>Keyboard shortcuts</MenuItem>
+            <MenuItem icon={<IconIndicators size={18} />} disabled>Indicators (coming soon)</MenuItem>
+            <MenuItem icon={<IconAlert size={18} />} onSelect={() => s.setUi({ alertDialog: {} })}>Alerts</MenuItem>
+            <MenuItem icon={<IconReplay size={18} />} onSelect={() => s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false })}>Bar replay</MenuItem>
+            <MenuItem icon={<IconHelp size={18} />} shortcut="?" onSelect={() => s.setUi({ shortcutsOpen: true })}>Keyboard shortcuts</MenuItem>
           </MenuContent>
         </Menu.Root>
       )}

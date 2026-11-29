@@ -9,7 +9,7 @@ import { compile, type CompiledScript } from './runtime';
 
 export { lex, PapayaError } from './lexer';
 export { Parser } from './parser';
-export { compile, CompiledScript, PAPAYA_FUNCTIONS, PAPAYA_VARIABLES, type ScriptMeta, type PlotMeta, type HlineMeta, type RunOptions, type RunResult } from './runtime';
+export { compile, CompiledScript, PAPAYA_FUNCTIONS, PAPAYA_VARIABLES, type ScriptMeta, type ScriptMark, type ScriptFill, type PlotMeta, type HlineMeta, type RunOptions, type RunResult } from './runtime';
 export { PAPAYA_EXAMPLES } from './examples';
 
 /** Turn a script into an indicator definition (registered with `registerIndicator`, it behaves like a built-in). */
@@ -27,9 +27,15 @@ export function papayaIndicator(id: string, source: string, script: CompiledScri
     levels: m.hlines.map((h) => ({ value: NaN, color: h.color })),
     compute(bars, inputs) {
       const r = script.run(bars as BarColumns, { inputs, intervalMs: bars.intervalMs });
-      // hline prices are known only after running; levels are filled in through the definition
-      this.levels = m.hlines.map((h, i) => ({ value: r.hlines[i] ?? NaN, color: h.color }));
-      return r.plots;
+      const ref = (h: { plot: number } | { hline: number }): string | number => ('plot' in h ? `plot${h.plot}` : (r.hlines[h.hline] ?? NaN));
+      return {
+        plots: r.plots,
+        colors: r.colorSeries,
+        marks: r.marks,
+        background: r.background,
+        fills: m.fills.map((f) => ({ a: ref(f.a), b: ref(f.b), color: f.color })),
+        levels: r.hlines,
+      };
     },
   };
 }

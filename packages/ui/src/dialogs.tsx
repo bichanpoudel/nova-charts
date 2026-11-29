@@ -43,7 +43,7 @@ export function buildCommands(api: StoreApi<TerminalState>, extra: Command[] = [
     { id: 'undo', label: 'Undo', group: 'Edit', shortcut: 'Ctrl+Z', run: () => s().undo() },
     { id: 'redo', label: 'Redo', group: 'Edit', shortcut: 'Ctrl+Y', run: () => s().redo() },
     { id: 'save', label: 'Save layout', group: 'Layout', shortcut: 'Ctrl+S', run: () => void s().save().then(() => s().notify('Layout saved', 'success')) },
-    { id: 'open', label: 'Open layout…', group: 'Layout', shortcut: '.', icon: <IconFolder size={16} />, run: () => s().setUi({ layoutsOpen: true }) },
+    { id: 'open', label: 'Open layout…', group: 'Layout', shortcut: '.', icon: <IconFolder size={18} />, run: () => s().setUi({ layoutsOpen: true }) },
     { id: 'new', label: 'New layout', group: 'Layout', run: () => s().newLayout() },
     { id: 'theme', label: 'Toggle dark / light theme', group: 'View', run: () => s().setPrefs({ theme: s().prefs.theme === 'dark' ? 'light' : 'dark' }) },
     { id: 'shortcuts', label: 'Keyboard shortcuts', group: 'Help', shortcut: '?', run: () => s().setUi({ shortcutsOpen: true }) },
@@ -52,7 +52,7 @@ export function buildCommands(api: StoreApi<TerminalState>, extra: Command[] = [
     { id: 'anchor-center', label: 'Zoom anchor: screen centre', group: 'Settings', run: () => s().setPrefs({ zoomAnchor: 'center' }) },
   ];
   for (const g of INTERVAL_GROUPS) for (const iv of g.items) cmds.push({ id: `iv-${iv}`, label: `Interval: ${intervalLongName(iv)}`, group: 'Interval', keywords: iv, run: () => s().updateChart({ interval: iv }) });
-  for (const st of CHART_STYLES) cmds.push({ id: `st-${st.id}`, label: `Chart type: ${st.label}`, group: 'Chart type', icon: <ChartTypeIcon type={st.id} size={16} />, run: () => s().updateChart({ style: st.id }) });
+  for (const st of CHART_STYLES) cmds.push({ id: `st-${st.id}`, label: `Chart type: ${st.label}`, group: 'Chart type', icon: <ChartTypeIcon type={st.id} size={18} />, run: () => s().updateChart({ style: st.id }) });
   for (const r of RANGES) cmds.push({ id: `rg-${r.id}`, label: `Range: ${r.label}`, group: 'Range', keywords: r.id, run: () => s().requestRange(r.id) });
   for (const t of allTools()) {
     if (t.mode) continue;
@@ -133,7 +133,7 @@ export function CommandPalette({ adapter, storage, extraCommands }: { adapter: D
   return (
     <Modal open={open} onOpenChange={(o) => api.getState().setUi({ paletteOpen: o })} title="Quick search">
       <div className="relative border-b border-line p-3">
-        <IconCommand className="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-muted" size={16} />
+        <IconCommand className="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-muted" size={18} />
         <input
           autoFocus
           className="nv-input h-10 pl-10"
@@ -178,13 +178,13 @@ export function CommandPalette({ adapter, storage, extraCommands }: { adapter: D
               aria-selected={i === sel}
               onMouseEnter={() => setSel(i)}
               onClick={() => run(row)}
-              className={cn('flex h-9 cursor-pointer items-center gap-2.5 rounded-sm px-3', i === sel && 'bg-hover')}
+              className={cn('flex h-10 cursor-pointer items-center gap-2.5 rounded-sm px-3', i === sel && 'bg-hover')}
             >
-              <span className="flex w-5 justify-center text-muted">{row.kind === 'cmd' ? row.cmd.icon : row.kind === 'symbol' ? <IconSearch size={15} /> : <IconFolder size={15} />}</span>
+              <span className="flex w-6 justify-center text-muted">{row.kind === 'cmd' ? row.cmd.icon : row.kind === 'symbol' ? <IconSearch size={17} /> : <IconFolder size={17} />}</span>
               <span className="flex-1 truncate">
                 <Highlight text={label} query={q} />
               </span>
-              <span className="text-[11px] text-muted">{group}</span>
+              <span className="text-[12px] text-muted">{group}</span>
               {row.kind === 'cmd' && row.cmd.shortcut && <Kbd>{shortcutLabel(row.cmd.shortcut)}</Kbd>}
             </div>
           );
@@ -307,8 +307,8 @@ export function GoToDateDialog({ displayZone }: { displayZone: string }): JSX.El
             <input type="time" className="nv-input" value={time} onChange={(e) => setTime(e.target.value)} />
           </label>
         </div>
-        <div className="text-[12px] text-muted">Interpreted in {displayZone}.</div>
-        <button type="submit" className="h-8 self-end rounded-sm bg-accent px-4 text-accent-fg">
+        <div className="text-[13px] text-muted">Interpreted in {displayZone}.</div>
+        <button type="submit" className="h-9 self-end rounded-sm bg-accent px-4 text-accent-fg">
           Go to date
         </button>
       </form>

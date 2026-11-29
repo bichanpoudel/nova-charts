@@ -1,7 +1,7 @@
 import * as m from '../math';
 import type { Arr } from '../math';
 import type { IndicatorBars, IndicatorDefinition } from '../types';
-import { C, def, len, line, n, num, s, sel, simpleMa, sourceOf, src } from './common';
+import { alpha, C, def, len, line, n, num, s, sel, simpleMa, sourceOf, src } from './common';
 
 const fin = Number.isFinite;
 
@@ -304,8 +304,8 @@ function swings(b: IndicatorBars, lr: number): [Arr, Arr] {
   return [hs, ls];
 }
 
-const bands = (id: string, name: string, short: string, inputs: IndicatorDefinition['inputs'], f: IndicatorDefinition['compute'], color = C.blue): IndicatorDefinition =>
-  def({ id, name, short, category: 'bands', overlay: true, inputs, plots: [line('basis', 'Basis', C.orange, 1), line('upper', 'Upper', color, 1), line('lower', 'Lower', color, 1)], compute: f });
+const bands = (id: string, name: string, short: string, inputs: IndicatorDefinition['inputs'], f: (b: IndicatorBars, p: Record<string, number | string | boolean>) => Arr[], color = C.blue): IndicatorDefinition =>
+  def({ id, name, short, category: 'bands', overlay: true, inputs, plots: [line('basis', 'Basis', C.orange, 1), line('upper', 'Upper', color, 1), line('lower', 'Lower', color, 1)], fills: [{ a: 'upper', b: 'lower', color: alpha(color, 0.06) }], compute: f });
 
 export const OVERLAYS: IndicatorDefinition[] = [
   // ---- moving averages ----------------------------------------------------------------
@@ -473,6 +473,7 @@ export const OVERLAYS: IndicatorDefinition[] = [
     description: 'Leading spans are shifted forward by the displacement; values beyond the last bar are not drawn.',
     inputs: [len(9, 'conv', 'Conversion'), len(26, 'base', 'Base'), len(52, 'spanB', 'Span B'), len(26, 'disp', 'Displacement')],
     plots: [line('conv', 'Conversion', C.blue, 1), line('base', 'Base', C.red, 1), line('lag', 'Lagging span', C.green, 1), line('a', 'Leading span A', '#A5D6A7', 1), line('b', 'Leading span B', '#EF9A9A', 1)],
+    fills: [{ a: 'a', b: 'b', color: 'rgba(76,175,80,0.16)', colorDown: 'rgba(242,54,69,0.16)' }],
     compute: (b, p) => {
       const dc = (l: number): Arr => m.zip(m.highest(b.high, l), m.lowest(b.low, l), (x, y) => (x + y) / 2);
       const conv = dc(n(p, 'conv'));

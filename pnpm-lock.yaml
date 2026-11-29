@@ -44,6 +44,9 @@ importers:
       '@nova-charts/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@nova-charts/indicators':
+        specifier: workspace:^
+        version: link:../../packages/indicators
       '@nova-charts/ui':
         specifier: workspace:*
         version: link:../../packages/ui

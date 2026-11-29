@@ -165,7 +165,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKey}
             placeholder="Search symbol or name"
-            className="nv-input h-10 pl-10 text-[15px]"
+            className="nv-input h-10 pl-10 text-[16px]"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -182,7 +182,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={cn('h-7 rounded-full px-3 text-[12px]', tab === t.id ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-hover hover:text-fg')}
+              className={cn('h-8 rounded-full px-3 text-[13px]', tab === t.id ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-hover hover:text-fg')}
             >
               {t.label}
             </button>
@@ -190,7 +190,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
           <select
             value={exchange}
             onChange={(e) => setExchange(e.target.value)}
-            className="ml-auto h-7 rounded-sm border border-line bg-bg px-2 text-[12px] text-fg"
+            className="ml-auto h-8 rounded-sm border border-line bg-bg px-2 text-[13px] text-fg"
             aria-label="Exchange"
           >
             <option value="">All exchanges</option>
@@ -217,15 +217,15 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
               onClick={() => choose(r)}
               className={cn('flex h-10 cursor-pointer items-center gap-3 rounded-sm px-3', i === sel && 'bg-hover')}
             >
-              <span className="w-4 text-muted">{i < recentCount ? <IconHistory size={14} /> : null}</span>
+              <span className="w-4 text-muted">{i < recentCount ? <IconHistory size={16} /> : null}</span>
               <span className="w-28 shrink-0 font-semibold">
                 <Highlight text={r.ticker} query={query} />
               </span>
               <span className="min-w-0 flex-1 truncate text-muted">
                 <Highlight text={r.name} query={query} />
               </span>
-              <span className="w-16 text-right text-[11px] text-muted">{TYPE_LABEL[r.type]}</span>
-              <span className="flex w-24 items-center justify-end gap-1.5 text-[12px]">
+              <span className="w-16 text-right text-[12px] text-muted">{TYPE_LABEL[r.type]}</span>
+              <span className="flex w-24 items-center justify-end gap-1.5 text-[13px]">
                 {r.exchange}
                 <CountryBadge {...(r.country ? { code: r.country } : {})} />
               </span>
@@ -233,7 +233,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
           </div>
         ))}
       </div>
-      <div className="flex gap-4 border-t border-line px-4 py-2 text-[11px] text-muted">
+      <div className="flex gap-4 border-t border-line px-4 py-2 text-[12px] text-muted">
         <span>↑ ↓ to navigate</span>
         <span>Enter to select</span>
         <span>Esc to close</span>

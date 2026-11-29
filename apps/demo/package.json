@@ -12,6 +12,7 @@
   "dependencies": {
     "@nova-charts/core": "workspace:*",
     "@nova-charts/data": "workspace:*",
+    "@nova-charts/indicators": "workspace:^",
     "@nova-charts/ui": "workspace:*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

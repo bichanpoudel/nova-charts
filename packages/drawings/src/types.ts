@@ -189,14 +189,14 @@ export interface ToolCategory {
 }
 
 export const CATEGORIES: readonly ToolCategory[] = [
-  { id: 'cursors', label: 'Cursors', icon: 'M5 12h14M12 5v14' },
-  { id: 'lines', label: 'Trend line tools', icon: 'M4 19L20 5M4 19h.01M20 5h.01' },
+  { id: 'cursors', label: 'Cursors', icon: 'M12 3v6M12 15v6M3 12h6M15 12h6M12 12h.01' },
+  { id: 'lines', label: 'Trend line tools', icon: 'M7 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0M21 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0M6.6 16.8L17.4 7.2' },
   { id: 'fib', label: 'Fibonacci and Gann', icon: 'M4 5h16M4 9.5h16M4 14h16M4 19h16M6 19L18 5' },
   { id: 'patterns', label: 'Patterns', icon: 'M3 17l4-9 4 6 4-9 6 11' },
-  { id: 'forecast', label: 'Forecasting and volume', icon: 'M4 18l5-5 3 3 7-8M15 8h4v4' },
-  { id: 'measure', label: 'Measurers', icon: 'M5 19L19 5M7 13l4 4M10 10l2 2M13 7l4 4' },
-  { id: 'shapes', label: 'Brushes and shapes', icon: 'M4 18c3-6 5-11 8-11s4 7 8 4M5 5h6v6H5z' },
-  { id: 'annotation', label: 'Annotation', icon: 'M6 5h12M12 5v14M9 19h6' },
+  { id: 'forecast', label: 'Forecasting and volume', icon: 'M4 4v16h16M7.5 15l3.5-4 3 2.5 5-6.5M15.5 7H19v3.5' },
+  { id: 'measure', label: 'Measurers', icon: 'M3.5 16L16 3.5l4.5 4.5L8 20.5zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2' },
+  { id: 'shapes', label: 'Brushes and shapes', icon: 'M18.5 3.5l2 2-9 9-2-2zM9 13.5c-2.2 0-3.5 1.6-3.5 3.5 0 1.6-1.5 3-1.5 3s3.8.4 5.4-1.2c1-1 1.6-2.3 1.6-3.3' },
+  { id: 'annotation', label: 'Annotation', icon: 'M5 7V4.5h14V7M12 4.5v15M9 19.5h6' },
   { id: 'stickers', label: 'Icons and stickers', icon: 'M12 20.5a8.5 8.5 0 1 1 0-17 8.5 8.5 0 0 1 0 17zM9 10h.01M15 10h.01M8.5 14a4 4 0 0 0 7 0' },
   { id: 'smart', label: 'Smart tools', icon: 'M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z' },
 ];

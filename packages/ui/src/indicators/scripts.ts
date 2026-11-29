@@ -9,8 +9,10 @@ const sources = new Map<string, string>();
 export function ensureScriptIndicator(type: string, source: string): string | null {
   if (sources.get(type) === source && getIndicator(type)) return null;
   try {
-    registerIndicator(papayaIndicator(type, source, compile(source)));
+    const def = papayaIndicator(type, source, compile(source));
+    // Record first: registering notifies listeners, which call back into this function.
     sources.set(type, source);
+    registerIndicator(def);
     return null;
   } catch (e) {
     return e instanceof Error ? e.message : String(e);

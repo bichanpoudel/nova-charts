@@ -239,21 +239,21 @@ export function PapayaEditor(): JSX.Element | null {
   const dirty = draft.source !== draft.saved;
   const errLine = checked.ok ? -1 : checked.line - 1;
   const refItems = PAPAYA_FUNCTIONS.filter((f) => !refQuery || f.name.includes(refQuery.toLowerCase()));
-  const btn = 'inline-flex h-7 items-center gap-1 rounded-sm px-2 text-[12px] hover:bg-hover';
+  const btn = 'inline-flex h-8 items-center gap-1 rounded-sm px-2 text-[13px] hover:bg-hover';
 
   return (
     <section className="relative flex shrink-0 flex-col border-t border-line bg-surface" style={{ height }} aria-label="Papaya Script editor" data-testid="papaya-editor">
       <div className="absolute inset-x-0 -top-1 z-[2] h-2 cursor-row-resize" onPointerDown={startResize} aria-hidden />
       <header className="flex items-center gap-1 border-b border-line px-2 py-1">
-        <span className="px-1 text-[12px] font-semibold text-accent">Papaya Script</span>
+        <span className="px-1 text-[13px] font-semibold text-accent">Papaya Script</span>
         <input
-          className="nv-input h-7 w-48 text-[12px]"
+          className="nv-input h-8 w-48 text-[13px]"
           value={draft.name}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
           aria-label="Script name"
           data-testid="papaya-name"
         />
-        {dirty && <span className="text-[11px] text-muted">unsaved</span>}
+        {dirty && <span className="text-[12px] text-muted">unsaved</span>}
         <MenuRoot>
           <MenuTrigger className={btn} data-testid="papaya-open">
             Open…
@@ -277,12 +277,12 @@ export function PapayaEditor(): JSX.Element | null {
         </MenuRoot>
         <Tip label="Save" shortcut="Ctrl+S">
           <button type="button" className={btn} onClick={() => persist()} data-testid="papaya-save">
-            <IconSave size={14} /> Save
+            <IconSave size={16} /> Save
           </button>
         </Tip>
         <Tip label="Save and add to the active chart" shortcut="Ctrl+Enter">
-          <button type="button" className="inline-flex h-7 items-center gap-1 rounded-sm bg-accent px-2 text-[12px] font-medium text-accent-fg hover:bg-accent-hover" onClick={addToChart} data-testid="papaya-add">
-            <IconPlus size={14} /> Add to chart
+          <button type="button" className="inline-flex h-8 items-center gap-1 rounded-sm bg-accent px-2 text-[13px] font-medium text-accent-fg hover:bg-accent-hover" onClick={addToChart} data-testid="papaya-add">
+            <IconPlus size={16} /> Add to chart
           </button>
         </Tip>
         {draft.id && (
@@ -295,7 +295,7 @@ export function PapayaEditor(): JSX.Element | null {
                 setDraft({ id: null, name: 'My indicator', source: PAPAYA_EXAMPLES[0]!.source, saved: '' });
               }}
             >
-              <IconTrash size={14} />
+              <IconTrash size={16} />
             </button>
           </Tip>
         )}
@@ -305,14 +305,14 @@ export function PapayaEditor(): JSX.Element | null {
         </button>
         <Tip label="Close editor">
           <button type="button" className={btn} onClick={() => api.getState().setUi({ editorOpen: false })} aria-label="Close editor">
-            <IconClose size={14} />
+            <IconClose size={16} />
           </button>
         </Tip>
       </header>
       <div className="flex min-h-0 flex-1">
-        <div className="relative min-w-0 flex-1 overflow-hidden font-mono text-[13px]" style={{ lineHeight: `${LINE_H}px` }}>
+        <div className="relative min-w-0 flex-1 overflow-hidden font-mono text-[14px]" style={{ lineHeight: `${LINE_H}px` }}>
           {/* gutter */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 select-none border-r border-line bg-bg/40 text-right text-[11px] text-muted" aria-hidden>
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 select-none border-r border-line bg-bg/40 text-right text-[12px] text-muted" aria-hidden>
             <div style={{ transform: `translateY(${PAD - scrollTop}px)` }}>
               {lines.map((_, i) => (
                 <div key={i} className={cn('pr-2', i === errLine && 'bg-down/25 text-down', i === caretLine && 'text-fg')} style={{ height: LINE_H }}>
@@ -355,7 +355,7 @@ export function PapayaEditor(): JSX.Element | null {
           />
           {suggest && (
             <ul
-              className="absolute z-[3] min-w-48 rounded-sm border border-line bg-raised py-0.5 text-[12px] shadow-lg"
+              className="absolute z-[3] min-w-48 rounded-sm border border-line bg-raised py-0.5 text-[13px] shadow-lg"
               style={{ top: PAD + (caretLine + 1) * LINE_H - scrollTop, left: 48 + 12 + caretCol * charW.current }}
               role="listbox"
               data-testid="papaya-suggest"
@@ -379,8 +379,8 @@ export function PapayaEditor(): JSX.Element | null {
           )}
         </div>
         {showRef && (
-          <aside className="flex w-72 shrink-0 flex-col border-l border-line text-[12px]" aria-label="Function reference">
-            <input className="nv-input m-2 h-7" placeholder="Search functions" value={refQuery} onChange={(e) => setRefQuery(e.target.value)} />
+          <aside className="flex w-72 shrink-0 flex-col border-l border-line text-[13px]" aria-label="Function reference">
+            <input className="nv-input m-2 h-8" placeholder="Search functions" value={refQuery} onChange={(e) => setRefQuery(e.target.value)} />
             <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 font-mono">
               {refItems.map((f) => (
                 <li key={f.name}>
@@ -402,7 +402,7 @@ export function PapayaEditor(): JSX.Element | null {
           </aside>
         )}
       </div>
-      <footer className="flex items-center gap-3 border-t border-line px-3 py-1 text-[12px]" role="status" data-testid="papaya-status">
+      <footer className="flex items-center gap-3 border-t border-line px-3 py-1 text-[13px]" role="status" data-testid="papaya-status">
         {checked.ok ? (
           <span className="text-up">
             ✓ Compiles: {checked.meta.title} · {checked.meta.inputs.length} inputs · {checked.meta.plots.length} plots · {checked.meta.overlay ? 'on price' : 'own pane'}
