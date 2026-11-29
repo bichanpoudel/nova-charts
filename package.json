@@ -1,0 +1,22 @@
+{
+  "name": "nova-charts-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "dev": "pnpm --filter @nova-charts/demo dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "size": "node scripts/size.mjs",
+    "licenses": "node scripts/licenses.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
+  }
+}

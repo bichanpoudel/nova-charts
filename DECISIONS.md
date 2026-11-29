@@ -1,0 +1,43 @@
+# Decisions
+
+Architecture and product decisions, newest last. Each entry states what was decided and why.
+
+## Phase 1
+
+**D1. Product name lives in one constant.** `packages/core/src/brand.ts` (`BRAND`) holds the name, custom-element tag, storage prefix and CSS prefix. The npm scope `@nova-charts/*` is the only other place the name appears; renaming the scope is a find-and-replace. The engine draws no logo, watermark or backlink.
+
+**D2. pnpm via `npx pnpm@9`.** The machine had no global pnpm and corepack could not write to `Program Files`. `packageManager` is pinned to pnpm 9.15.9 so corepack-enabled machines pick the same version.
+
+**D3. Workspace packages point `main` at `src/index.ts`.** Apps and tests consume TypeScript source directly (no watch builds during development). `publishConfig` swaps in `dist/` for publishing. Core is bundled with Vite library mode (ES module) plus `tsc` declarations.
+
+**D4. Columnar `Float64Array` storage (`BarStore`).** Six typed arrays instead of an array of bar objects: 200k bars cost about 9.6 MB, stay cache friendly in hot loops, and can be transferred to Web Workers without copying (needed for Phase 3 indicator workers).
+
+**D5. Index-based time scale.** Bars are laid out by index, not by timestamp, so nights, weekends and holidays take no horizontal space. `x = width − (lastIndex + rightOffset − i) · barSpacing − barSpacing/2`. Times beyond the data are extrapolated with the interval, so the crosshair and (later) drawings can extend into the future.
+
+**D6. Calendar "tick weights".** Every bar gets the weight of the most significant boundary crossed since the previous bar (year > month > day > 12h … > 1s), computed in the display time zone. Axis labels are chosen greedily by weight with a minimum pixel spacing. This handles every interval, session gaps and DST without special cases. Weights are computed once per data reset and incrementally on append.
+
+**D7. Time zones through `Intl` with a 15-minute offset cache.** All real-world DST transitions fall on quarter-hour boundaries, so caching the UTC offset per 15-minute bucket is exact while doing one `Intl.DateTimeFormat#formatToParts` call per bucket at most. Local wall-clock times are represented as "local ms" and read with UTC getters, which keeps formatting allocation-free.
+
+**D8. Price scale works in a transformed "internal" space.** Normal, log10, percent (relative to the first visible value) and indexed-to-100 modes all share one linear internal→pixel mapping, so zoom, pan, margins and inversion are written once. Manual scaling (axis drag, wheel on the axis, vertical pan) switches auto-scale off; double-clicking the axis switches it back on.
+
+**D9. Renderer behind `RenderBackend` + `DrawContext` interfaces.** Painters never touch `CanvasRenderingContext2D`. Dense geometry goes through `RectBatch` (device-pixel rectangles filled with one path per colour), which maps directly to instanced quads in a future WebGL backend. Crisp lines snap to device pixels.
+
+**D10. Two canvas layers: `main` and `overlay`.** Crosshair, its axis labels and the legend live on `overlay`, so moving the mouse never repaints the series. Phase 2 adds a drawings layer between them.
+
+**D11. Level of detail by device-pixel column.** Below about 2.5 device px per bar, candles and bars collapse into one high-low column per pixel (first open / last close decide the colour), and lines use M4 decimation (first, min, max, last per column). Paint cost is therefore bounded by canvas width, not by the number of visible bars. With all 200k bars visible a full repaint stays at about 3.5 ms p95.
+
+**D12. Block min/max index for auto-scale.** `RangeMinMax` keeps per-64-bar block extremes, so fitting the price range over 200k visible bars costs about 3k block reads. The live bar invalidates only its own block.
+
+**D13. One chart owns one time axis, defined by its first ("main") series.** Other series align to it by timestamp (an `Int32Array` map, identity when the store is shared, as with volume). This is what compare-symbol overlays in Phase 5 build on.
+
+**D14. Strict TypeScript without `noUncheckedIndexedAccess`.** That flag makes every typed-array read `number | undefined`, which would litter the hot loops. Indexed reads use `!` where the bound is known. There is no `any` anywhere.
+
+**D15. Live-edge following.** When a bar is appended, the view follows only if the last bar was visible; otherwise it stays anchored on the history being inspected.
+
+**D16. Mock data is deterministic and session-aware.** A seeded random walk (Mulberry32 + Box-Muller) with volatility clustering, slow drift and volume correlated with range. Equities follow a 09:30–16:00 America/New_York Monday–Friday session. Instruments and exchanges are fictional.
+
+**D17. Phase 1 demo uses plain CSS fed by the design tokens.** `tokens.json` is the single source for canvas and DOM colours, fonts, radii, spacing and motion; `applyUiTokens` publishes them as CSS custom properties. Tailwind and shadcn/ui arrive with the full UI shell in Phase 4, reading the same tokens.
+
+**D18. Playwright runs against the installed Chrome (`channel: 'chrome'`).** No browser download is needed. Override with `PW_CHANNEL=msedge` or set it empty for bundled Chromium.
+
+**D19. Prices are formatted without thousands grouping.** Mixed grouped and ungrouped labels on one axis looked inconsistent; volumes use compact notation (1.2K, 3.4M).

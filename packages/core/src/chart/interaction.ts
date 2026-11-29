@@ -1,0 +1,329 @@
+import type { TimeScale } from '../scales/time-scale';
+import type { PriceScale } from '../scales/price-scale';
+
+export type HitRegionKind = 'pane' | 'price-axis' | 'time-axis' | 'separator' | 'none';
+
+export interface HitRegion {
+  kind: HitRegionKind;
+  paneIndex: number;
+  /** For price axes. */
+  side?: 'left' | 'right';
+  /** For separators: index of the pane above. */
+  separator?: number;
+}
+
+/** What the interaction controller needs from the chart. */
+export interface InteractionHost {
+  readonly root: HTMLElement;
+  readonly ts: TimeScale;
+  hitRegion(x: number, y: number): HitRegion;
+  paneLeft(): number;
+  paneScale(paneIndex: number, side: 'left' | 'right'): PriceScale;
+  /** Main scale used for vertical panning in a pane. */
+  panePrimaryScale(paneIndex: number): PriceScale;
+  paneTop(paneIndex: number): number;
+  setPointer(x: number, y: number): void;
+  clearPointer(): void;
+  resizeSeparator(index: number, dy: number): void;
+  setHoverSeparator(index: number): void;
+  onClick(x: number, y: number): void;
+  onDoubleClick(region: HitRegion): void;
+  kineticEnabled(): boolean;
+  invalidateMain(): void;
+}
+
+interface PointerInfo {
+  x: number;
+  y: number;
+}
+
+type DragMode =
+  | { kind: 'pan'; paneIndex: number; lastX: number; lastY: number; vScale: PriceScale | null; moved: boolean; startX: number; startY: number }
+  | { kind: 'price-scale'; scale: PriceScale; lastY: number; anchorY: number }
+  | { kind: 'time-scale'; lastX: number }
+  | { kind: 'separator'; index: number; lastY: number }
+  | { kind: 'pinch'; dist: number; midX: number; midY: number };
+
+const CLICK_SLOP = 4;
+
+/**
+ * Pointer, wheel, touch and keyboard handling. Pure navigation: drawing
+ * tools hook in ahead of this controller in a later phase.
+ */
+export class InteractionController {
+  private readonly host: InteractionHost;
+  private readonly pointers = new Map<number, PointerInfo>();
+  private drag: DragMode | null = null;
+  private velocity: Array<{ t: number; x: number }> = [];
+  private kineticRaf = 0;
+  private readonly disposers: Array<() => void> = [];
+
+  constructor(host: InteractionHost) {
+    this.host = host;
+    const el = host.root;
+    const on = <K extends keyof HTMLElementEventMap>(
+      type: K,
+      fn: (e: HTMLElementEventMap[K]) => void,
+      opts?: AddEventListenerOptions,
+    ): void => {
+      el.addEventListener(type, fn as EventListener, opts);
+      this.disposers.push(() => el.removeEventListener(type, fn as EventListener, opts));
+    };
+    on('pointerdown', (e) => this.onPointerDown(e));
+    on('pointermove', (e) => this.onPointerMove(e));
+    on('pointerup', (e) => this.onPointerUp(e));
+    on('pointercancel', (e) => this.onPointerUp(e));
+    on('pointerleave', (e) => {
+      if (e.pointerType === 'mouse' && !this.drag) host.clearPointer();
+      host.setHoverSeparator(-1);
+    });
+    on('wheel', (e) => this.onWheel(e), { passive: false });
+    on('dblclick', (e) => {
+      const p = this.local(e);
+      host.onDoubleClick(host.hitRegion(p.x, p.y));
+    });
+    on('keydown', (e) => this.onKey(e));
+  }
+
+  destroy(): void {
+    this.stopKinetic();
+    for (const d of this.disposers) d();
+    this.disposers.length = 0;
+  }
+
+  private local(e: MouseEvent): PointerInfo {
+    const r = this.host.root.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  private setCursor(c: string): void {
+    this.host.root.style.cursor = c;
+  }
+
+  private onPointerDown(e: PointerEvent): void {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    this.stopKinetic();
+    const p = this.local(e);
+    this.pointers.set(e.pointerId, p);
+    try {
+      this.host.root.setPointerCapture(e.pointerId);
+    } catch {
+      // Synthetic events in tests may not be capturable.
+    }
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()] as [PointerInfo, PointerInfo];
+      this.drag = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 };
+      return;
+    }
+    if (this.pointers.size > 2) return;
+    const region = this.host.hitRegion(p.x, p.y);
+    switch (region.kind) {
+      case 'pane': {
+        const ps = this.host.panePrimaryScale(region.paneIndex);
+        this.drag = {
+          kind: 'pan',
+          paneIndex: region.paneIndex,
+          lastX: p.x,
+          lastY: p.y,
+          startX: p.x,
+          startY: p.y,
+          vScale: ps.isAutoScale() ? null : ps,
+          moved: false,
+        };
+        this.velocity = [{ t: performance.now(), x: p.x }];
+        if (e.pointerType !== 'mouse') this.host.setPointer(p.x, p.y);
+        break;
+      }
+      case 'price-axis': {
+        const scale = this.host.paneScale(region.paneIndex, region.side ?? 'right');
+        this.drag = { kind: 'price-scale', scale, lastY: p.y, anchorY: scale.top + scale.height / 2 };
+        this.setCursor('ns-resize');
+        break;
+      }
+      case 'time-axis':
+        this.drag = { kind: 'time-scale', lastX: p.x };
+        this.setCursor('ew-resize');
+        break;
+      case 'separator':
+        this.drag = { kind: 'separator', index: region.separator ?? 0, lastY: p.y };
+        break;
+      default:
+        this.drag = null;
+    }
+  }
+
+  private onPointerMove(e: PointerEvent): void {
+    const p = this.local(e);
+    if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, p);
+    const d = this.drag;
+    if (!d) {
+      const region = this.host.hitRegion(p.x, p.y);
+      this.host.setHoverSeparator(region.kind === 'separator' ? (region.separator ?? -1) : -1);
+      this.setCursor(
+        region.kind === 'price-axis' ? 'ns-resize' : region.kind === 'time-axis' ? 'ew-resize' : region.kind === 'separator' ? 'row-resize' : 'crosshair',
+      );
+      if (region.kind === 'pane') this.host.setPointer(p.x, p.y);
+      else this.host.clearPointer();
+      return;
+    }
+    const ts = this.host.ts;
+    switch (d.kind) {
+      case 'pan': {
+        const dx = p.x - d.lastX;
+        const dy = p.y - d.lastY;
+        if (!d.moved && Math.hypot(p.x - d.startX, p.y - d.startY) > CLICK_SLOP) {
+          d.moved = true;
+          this.setCursor('grabbing');
+        }
+        if (d.moved) {
+          if (dx !== 0) ts.scrollByPixels(dx);
+          if (d.vScale && dy !== 0) d.vScale.pan(dy);
+          const now = performance.now();
+          this.velocity.push({ t: now, x: p.x });
+          while (this.velocity.length > 2 && now - this.velocity[0]!.t > 100) this.velocity.shift();
+        }
+        d.lastX = p.x;
+        d.lastY = p.y;
+        this.host.setPointer(p.x, p.y);
+        break;
+      }
+      case 'price-scale': {
+        const dy = p.y - d.lastY;
+        d.lastY = p.y;
+        if (dy !== 0) d.scale.zoom(Math.exp(dy * 0.006), d.anchorY);
+        break;
+      }
+      case 'time-scale': {
+        const dx = p.x - d.lastX;
+        d.lastX = p.x;
+        if (dx !== 0) ts.zoom(Math.exp(-dx * 0.006));
+        break;
+      }
+      case 'separator': {
+        const dy = p.y - d.lastY;
+        d.lastY = p.y;
+        if (dy !== 0) this.host.resizeSeparator(d.index, dy);
+        break;
+      }
+      case 'pinch': {
+        if (this.pointers.size < 2) return;
+        const [a, b] = [...this.pointers.values()] as [PointerInfo, PointerInfo];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const midX = (a.x + b.x) / 2;
+        const midY = (a.y + b.y) / 2;
+        if (d.dist > 0 && dist > 0) ts.zoomAt(midX - this.host.paneLeft(), dist / d.dist);
+        ts.scrollByPixels(midX - d.midX);
+        d.dist = dist;
+        d.midX = midX;
+        d.midY = midY;
+        break;
+      }
+    }
+  }
+
+  private onPointerUp(e: PointerEvent): void {
+    const p = this.local(e);
+    this.pointers.delete(e.pointerId);
+    const d = this.drag;
+    if (d?.kind === 'pinch') {
+      // Continue panning with the remaining finger, if any.
+      this.drag = null;
+      return;
+    }
+    this.drag = null;
+    this.setCursor('crosshair');
+    if (d?.kind === 'pan') {
+      if (!d.moved) this.host.onClick(p.x, p.y);
+      else if (this.host.kineticEnabled()) this.startKinetic();
+    }
+    if (e.pointerType !== 'mouse') this.host.clearPointer();
+  }
+
+  private startKinetic(): void {
+    const v = this.velocity;
+    if (v.length < 2) return;
+    const a = v[0]!;
+    const b = v[v.length - 1]!;
+    const dt = b.t - a.t;
+    if (dt <= 0 || performance.now() - b.t > 60) return;
+    let speed = (b.x - a.x) / dt; // px per ms
+    if (Math.abs(speed) < 0.25) return;
+    let last = performance.now();
+    const step = (now: number): void => {
+      const elapsed = Math.min(64, now - last);
+      last = now;
+      this.host.ts.scrollByPixels(speed * elapsed);
+      speed *= Math.exp(-elapsed / 320);
+      if (Math.abs(speed) > 0.02) this.kineticRaf = requestAnimationFrame(step);
+      else this.kineticRaf = 0;
+    };
+    this.kineticRaf = requestAnimationFrame(step);
+  }
+
+  private stopKinetic(): void {
+    if (this.kineticRaf) cancelAnimationFrame(this.kineticRaf);
+    this.kineticRaf = 0;
+  }
+
+  private onWheel(e: WheelEvent): void {
+    const p = this.local(e);
+    const region = this.host.hitRegion(p.x, p.y);
+    if (region.kind === 'none' || region.kind === 'separator') return;
+    e.preventDefault();
+    this.stopKinetic();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.host.root.clientHeight : 1;
+    let dx = e.deltaX * unit;
+    let dy = e.deltaY * unit;
+    if (e.shiftKey && dx === 0) {
+      dx = dy;
+      dy = 0;
+    }
+    const ts = this.host.ts;
+    if (region.kind === 'price-axis' && Math.abs(dy) > 0) {
+      const scale = this.host.paneScale(region.paneIndex, region.side ?? 'right');
+      scale.zoom(Math.exp(dy * 0.0015), scale.top + scale.height / 2);
+      return;
+    }
+    if (Math.abs(dx) > Math.abs(dy)) {
+      ts.scrollByPixels(-dx);
+      return;
+    }
+    if (dy !== 0) {
+      const k = e.ctrlKey ? 0.01 : 0.0018; // ctrlKey = trackpad pinch
+      const anchor = region.kind === 'time-axis' ? ts.width : p.x - this.host.paneLeft();
+      ts.zoomAt(anchor, Math.exp(-dy * k));
+    }
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    const ts = this.host.ts;
+    const step = Math.max(40, ts.width * 0.1);
+    let handled = true;
+    switch (e.key) {
+      case 'ArrowLeft':
+        ts.scrollByPixels(e.shiftKey ? step * 4 : step);
+        break;
+      case 'ArrowRight':
+        ts.scrollByPixels(e.shiftKey ? -step * 4 : -step);
+        break;
+      case 'ArrowUp':
+      case '+':
+      case '=':
+        ts.zoom(1.2);
+        break;
+      case 'ArrowDown':
+      case '-':
+        ts.zoom(1 / 1.2);
+        break;
+      case 'Home':
+        ts.setVisibleLogicalRange({ from: 0, to: Math.max(10, ts.width / ts.barSpacing) });
+        break;
+      case 'End':
+        ts.scrollToRealtime();
+        break;
+      default:
+        handled = false;
+    }
+    if (handled) e.preventDefault();
+  }
+}

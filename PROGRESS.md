@@ -1,0 +1,45 @@
+# Progress
+
+## Phase 1 — core: done
+
+Acceptance check, *pan/zoom 100k bars at 60 fps*: **passed.** `e2e/perf.spec.ts`, Chrome, 1440×900 viewport, synchronous render cost per frame:
+
+| Bars loaded | View | Interaction | Achieved fps* | Render p95 | Render max | JS heap |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100,000 | default zoom (~170 bars) | pan / zoom / crosshair | 165 | 0.4 ms | 1.0 ms | 10 MB |
+| 100,000 | all bars visible | pan | 165 | 2.2 ms | 6.6 ms | |
+| 200,000 | default zoom | pan / zoom / crosshair | 165 | 0.4 ms | 1.1 ms | 14 MB |
+| 200,000 | all bars visible | pan | 164 | 3.5 ms | 10.8 ms | |
+
+\* The display refreshes at 165 Hz, so 165 fps means no dropped frames. The test gates on p95 < 8 ms, fps > 55 and heap < 100 MB.
+
+Delivered:
+
+- pnpm monorepo: `packages/core`, `packages/data`, `packages/ui`, `apps/demo`, plus strict TypeScript, Vitest and Playwright.
+- Engine (`@nova-charts/core`, 26.5 KB gzip, zero dependencies):
+  - layered high-DPI Canvas 2D renderer behind a backend interface, with device-pixel batching;
+  - index-based time scale: pan, zoom around a cursor or anchor, kinetic scroll, right offset, fit content, scroll to time or realtime, visible range get/set, gap-free sessions, session-break lines, time-zone and DST-correct labels;
+  - price scale: auto-fit with margins, drag to scale, double-click to reset, wheel on the axis, log, percent, indexed-to-100, inverted, left and right scales, overlay scales (volume);
+  - last-price line and label, bar-close countdown, previous-close line (option);
+  - crosshair in magnet and free modes with axis labels, an OHLC legend, programmatic positioning for sync, and a `crosshairMove` event;
+  - panes: multiple panes with resizable separators (indicator panes in Phase 3 build on this);
+  - chart types: candles, hollow candles, OHLC bars, high-low, line, line with markers, step line, area, baseline, columns, volume;
+  - interaction: mouse drag, wheel and trackpad, touch pan and pinch, keyboard (arrow keys, +/−, Home, End);
+  - hit-region testing for panes, axes and separators; PNG export at any pixel ratio;
+  - `createChart()` API, `<nova-chart>` web component, and a React wrapper (`@nova-charts/ui`);
+  - dark and light themes plus `createTheme()`, all from `tokens.json`.
+- Data (`@nova-charts/data`): the `DataAdapter` interface and a deterministic, session-aware mock adapter with live ticks.
+- Demo: a control bar for every engine feature, a performance readout and benchmark buttons.
+- Tests: 48 unit tests (scales, ticks, time zones and DST, tick weights, formatting, storage, range queries, the generator and the adapter) and 8 Playwright tests (rendering, all chart types, mouse and keyboard interaction, live updates, export DPI, two performance gates).
+- `LICENSES.md` (generated, all permissive) and a bundle-size budget script.
+
+Known gaps carried forward:
+
+- Hit-testing covers regions only; object-level hit-testing (series, drawings) comes with Phase 2.
+- Indicator values and per-series price lines on overlays are not drawn yet (Phase 3).
+- Footprint, volume profile and Heikin Ashi / Renko / Kagi / Line Break / P&F / Range chart types are Phases 6–7.
+- Accessibility: the chart has an ARIA label, keyboard navigation and visible focus. A screen-reader data table or live summary of bars is planned for Phase 8.
+
+## Next: Phase 2 — drawing framework plus the first 25 tools
+
+Planned: a drawings layer between `main` and `overlay`; anchors in time and price space; a tool plugin interface; creation state machine (click-click, click-drag); magnet snapping; selection, handles, multi-select; command-based undo/redo; versioned JSON serialisation; object-level hit-testing.

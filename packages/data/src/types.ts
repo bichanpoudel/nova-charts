@@ -1,0 +1,123 @@
+import type { Bar, BarColumns } from '@nova-charts/core';
+
+export type SymbolType = 'crypto' | 'stock' | 'forex' | 'index' | 'futures' | 'fund';
+
+/** Trading session. Times are minutes from local midnight in `timeZone`. */
+export type SessionSpec =
+  | { kind: '24x7' }
+  | {
+      kind: 'weekly';
+      /** 0 = Sunday ... 6 = Saturday */
+      days: readonly number[];
+      open: number;
+      close: number;
+      timeZone: string;
+    };
+
+export interface SymbolInfo {
+  /** Unique id, conventionally `EXCHANGE:TICKER`. */
+  symbol: string;
+  ticker: string;
+  name: string;
+  description: string;
+  exchange: string;
+  type: SymbolType;
+  currency: string;
+  /** Exchange time zone (IANA). */
+  timezone: string;
+  session: SessionSpec;
+  pricePrecision: number;
+  minMove: number;
+  supportedIntervals: readonly string[];
+  hasVolume: boolean;
+}
+
+export interface SymbolSearchResult {
+  symbol: string;
+  ticker: string;
+  name: string;
+  exchange: string;
+  type: SymbolType;
+}
+
+export interface SymbolSearchFilters {
+  exchange?: string;
+  type?: SymbolType;
+  limit?: number;
+}
+
+export interface GetBarsOptions {
+  /** Return exactly this many bars ending at `to`, ignoring `from`, when supported. */
+  countBack?: number;
+  /** True on the first request for a symbol/interval pair. */
+  firstRequest?: boolean;
+}
+
+export interface GetBarsResult {
+  /** Columnar bars, sorted ascending by time. */
+  bars: BarColumns;
+  /** True when there is no data before `from`. */
+  noData: boolean;
+}
+
+export interface Mark {
+  time: number;
+  label: string;
+  text?: string;
+  color?: string;
+}
+
+export interface TimeEvent {
+  time: number;
+  kind: 'earnings' | 'dividend' | 'split' | 'news' | 'custom';
+  title: string;
+  description?: string;
+}
+
+/**
+ * The contract between the chart and any market data source.
+ * All market data is supplied by the integrator's chosen provider.
+ */
+export interface DataAdapter {
+  readonly id: string;
+  readonly name: string;
+  searchSymbols(query: string, filters?: SymbolSearchFilters): Promise<SymbolSearchResult[]>;
+  resolveSymbol(symbol: string): Promise<SymbolInfo>;
+  /** Bars with `from <= time <= to` (UTC ms). */
+  getBars(symbol: SymbolInfo, interval: string, from: number, to: number, options?: GetBarsOptions): Promise<GetBarsResult>;
+  /** Stream live updates. `onBar` receives either an update of the last bar or a new bar. Returns a subscription id. */
+  subscribe(symbol: SymbolInfo, interval: string, onBar: (bar: Bar) => void): string;
+  unsubscribe(subscriptionId: string): void;
+  getMarks?(symbol: SymbolInfo, from: number, to: number): Promise<Mark[]>;
+  getEvents?(symbol: SymbolInfo, from: number, to: number): Promise<TimeEvent[]>;
+  /** Release sockets and timers. */
+  destroy?(): void;
+}
+
+/** Convert an array of bars to columns. */
+export function barsToColumns(bars: readonly Bar[]): BarColumns {
+  const n = bars.length;
+  const cols: BarColumns = {
+    time: new Float64Array(n),
+    open: new Float64Array(n),
+    high: new Float64Array(n),
+    low: new Float64Array(n),
+    close: new Float64Array(n),
+    volume: new Float64Array(n),
+    length: n,
+  };
+  for (let i = 0; i < n; i++) {
+    const b = bars[i] as Bar;
+    cols.time[i] = b.time;
+    cols.open[i] = b.open;
+    cols.high[i] = b.high;
+    cols.low[i] = b.low;
+    cols.close[i] = b.close;
+    cols.volume[i] = b.volume ?? NaN;
+  }
+  return cols;
+}
+
+export function emptyColumns(): BarColumns {
+  return barsToColumns([]);
+}

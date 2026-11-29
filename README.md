@@ -1,0 +1,80 @@
+# Nova Charts
+
+A white-label, open-source financial charting platform with its own high-performance rendering engine. MIT licensed, with no required branding.
+
+> **Status:** Phase 1 (core engine) is complete. See [PROGRESS.md](PROGRESS.md) for what's done and what's next, and [DECISIONS.md](DECISIONS.md) for the reasoning behind the architecture.
+
+## Packages
+
+| Package | What it is |
+| --- | --- |
+| `@nova-charts/core` | Framework-agnostic engine: scales, renderer, series, interaction. Zero dependencies, 26.5 KB gzip. |
+| `@nova-charts/data` | `DataAdapter` interface and adapters (deterministic mock today; CSV and exchange feeds next). |
+| `@nova-charts/ui` | React components (`<NovaChart>` wrapper today; the full terminal UI in Phase 4). |
+| `apps/demo` | Demo terminal and performance test bench. |
+
+## Quick start
+
+Requirements: Node 20+ and pnpm 9 (or `npx pnpm@9`).
+
+```sh
+pnpm install
+pnpm dev            # demo at http://localhost:5173
+pnpm test           # unit tests (Vitest)
+pnpm e2e            # browser tests + performance gate (Playwright, uses installed Chrome)
+pnpm build          # build all packages and the demo
+pnpm size           # gzip size budget for the core bundle
+pnpm licenses       # regenerate LICENSES.md and fail on non-permissive licenses
+pnpm typecheck
+```
+
+Demo URL parameters: `?bars=100000&interval=1m&symbol=NYSX:ACME&type=area&tz=America/New_York&theme=light&live=0`.
+
+## Use the engine
+
+```ts
+import { createChart } from '@nova-charts/core';
+
+const chart = createChart(document.getElementById('chart')!, {
+  theme: 'dark',              // or 'light', or createTheme(darkTheme, { up: '#00c2a8' })
+  timeZone: 'America/New_York',
+  legend: { title: 'ACME', subtitle: '5m' },
+});
+
+const candles = chart.addSeries('candles');
+const volume = chart.addSeries('volume', {}, { shareDataWith: candles });
+candles.setData(bars);      // Bar[] ({ time: ms UTC, open, high, low, close, volume }) or columnar arrays
+candles.update(liveBar);    // appends or replaces the last bar
+
+chart.priceScale('right').setMode('log');      // 'normal' | 'log' | 'percent' | 'indexed'
+chart.timeScale().fitContent();
+chart.on('crosshairMove', (e) => console.log(e.time, e.price, e.bar));
+const png = chart.takeScreenshot({ pixelRatio: 2 }).toDataURL();
+```
+
+As a web component:
+
+```html
+<nova-chart theme="light" time-zone="Europe/London" style="height: 420px"></nova-chart>
+<script type="module">
+  import { defineChartElement } from '@nova-charts/core';
+  defineChartElement();
+  document.querySelector('nova-chart').chart.addSeries('line').setData(bars);
+</script>
+```
+
+From React:
+
+```tsx
+import { NovaChart } from '@nova-charts/ui';
+<NovaChart options={{ theme: 'dark' }} onReady={(chart) => chart.addSeries('candles').setData(bars)} />;
+```
+
+## Rebranding
+
+- Product name and prefixes: `packages/core/src/brand.ts`.
+- Every colour, font, radius, spacing value and motion setting, for both the canvas and the DOM: `packages/core/src/theme/tokens.json`.
+
+## Licensing
+
+MIT. Dependencies are permissive only; see [LICENSES.md](LICENSES.md). Market data comes from whichever provider you plug in through a `DataAdapter`, so data licensing stays outside the core.

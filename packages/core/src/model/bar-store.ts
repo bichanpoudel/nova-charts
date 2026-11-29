@@ -1,0 +1,178 @@
+import type { Bar, BarColumns, UpdateResult } from './bar';
+
+export type BarStoreListener = (fromIndex: number, kind: 'reset' | 'append' | 'replace') => void;
+
+/**
+ * Columnar, growable OHLCV storage backed by Float64Arrays.
+ * Columnar layout keeps hot loops cache friendly and allocation free, and the
+ * arrays can be transferred to workers without copying.
+ */
+export class BarStore implements BarColumns {
+  time: Float64Array;
+  open: Float64Array;
+  high: Float64Array;
+  low: Float64Array;
+  close: Float64Array;
+  volume: Float64Array;
+  length = 0;
+  /** Incremented on every mutation. */
+  version = 0;
+  private listeners: BarStoreListener[] = [];
+
+  constructor(capacity = 0) {
+    this.time = new Float64Array(capacity);
+    this.open = new Float64Array(capacity);
+    this.high = new Float64Array(capacity);
+    this.low = new Float64Array(capacity);
+    this.close = new Float64Array(capacity);
+    this.volume = new Float64Array(capacity);
+  }
+
+  get capacity(): number {
+    return this.time.length;
+  }
+
+  onChange(listener: BarStoreListener): () => void {
+    this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
+  }
+
+  private emit(from: number, kind: 'reset' | 'append' | 'replace'): void {
+    this.version++;
+    for (const l of this.listeners) l(from, kind);
+  }
+
+  private ensureCapacity(required: number): void {
+    if (required <= this.capacity) return;
+    const cap = Math.max(required, Math.ceil(this.capacity * 1.5) + 64);
+    const grow = (a: Float64Array): Float64Array => {
+      const n = new Float64Array(cap);
+      n.set(a.subarray(0, this.length));
+      return n;
+    };
+    this.time = grow(this.time);
+    this.open = grow(this.open);
+    this.high = grow(this.high);
+    this.low = grow(this.low);
+    this.close = grow(this.close);
+    this.volume = grow(this.volume);
+  }
+
+  /** Replace all data. Bars must be sorted by time; duplicate times keep the last bar. */
+  setBars(bars: readonly Bar[]): void {
+    this.length = 0;
+    this.ensureCapacity(bars.length);
+    let n = 0;
+    for (let i = 0; i < bars.length; i++) {
+      const b = bars[i] as Bar;
+      if (n > 0 && b.time <= this.time[n - 1]!) {
+        if (b.time === this.time[n - 1]) n--;
+        else continue; // out of order: drop
+      }
+      this.time[n] = b.time;
+      this.open[n] = b.open;
+      this.high[n] = b.high;
+      this.low[n] = b.low;
+      this.close[n] = b.close;
+      this.volume[n] = b.volume ?? NaN;
+      n++;
+    }
+    this.length = n;
+    this.emit(0, 'reset');
+  }
+
+  /** Replace all data from columns (zero-copy when capacity allows; arrays are adopted). */
+  setColumns(cols: BarColumns): void {
+    this.time = cols.time;
+    this.open = cols.open;
+    this.high = cols.high;
+    this.low = cols.low;
+    this.close = cols.close;
+    this.volume = cols.volume;
+    this.length = cols.length;
+    this.emit(0, 'reset');
+  }
+
+  /** Append a new bar or replace the last one when the time matches. */
+  update(bar: Bar): UpdateResult {
+    const n = this.length;
+    if (n > 0) {
+      const lastTime = this.time[n - 1]!;
+      if (bar.time === lastTime) {
+        this.write(n - 1, bar);
+        this.emit(n - 1, 'replace');
+        return 'replace';
+      }
+      if (bar.time < lastTime) return 'ignored';
+    }
+    this.ensureCapacity(n + 1);
+    this.write(n, bar);
+    this.length = n + 1;
+    this.emit(n, 'append');
+    return 'append';
+  }
+
+  private write(i: number, b: Bar): void {
+    this.time[i] = b.time;
+    this.open[i] = b.open;
+    this.high[i] = b.high;
+    this.low[i] = b.low;
+    this.close[i] = b.close;
+    this.volume[i] = b.volume ?? NaN;
+  }
+
+  at(i: number): Bar | undefined {
+    if (i < 0 || i >= this.length) return undefined;
+    return {
+      time: this.time[i]!,
+      open: this.open[i]!,
+      high: this.high[i]!,
+      low: this.low[i]!,
+      close: this.close[i]!,
+      volume: this.volume[i]!,
+    };
+  }
+
+  last(): Bar | undefined {
+    return this.at(this.length - 1);
+  }
+
+  /** First index whose time is >= t (may equal length). */
+  lowerBound(t: number): number {
+    let lo = 0;
+    let hi = this.length;
+    const a = this.time;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (a[mid]! < t) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /** First index whose time is > t (may equal length). */
+  upperBound(t: number): number {
+    let lo = 0;
+    let hi = this.length;
+    const a = this.time;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (a[mid]! <= t) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /** Index of the bar containing `t` (last bar with time <= t), or -1. */
+  indexAtOrBefore(t: number): number {
+    return this.upperBound(t) - 1;
+  }
+
+  toArray(): Bar[] {
+    const out: Bar[] = new Array(this.length);
+    for (let i = 0; i < this.length; i++) out[i] = this.at(i) as Bar;
+    return out;
+  }
+}
