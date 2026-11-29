@@ -7,10 +7,12 @@
 | 0. Audit | done | `AUDIT.md`, `audit/` screenshots and logs |
 | P0/P1 defects A1–A5 | fixed, each with a regression test | `AUDIT.md` defect table |
 | 2. Zoom and scroll | done except remembered right offset (needs settings, §5) | `e2e/zoom.spec.ts`, `scales.test.ts`, `decimation.test.ts` |
-| 3–4. Top bar, header, bottom bar | next | |
-| 5–13 | pending | |
+| 3–4. Top bar, header, bottom bar | done (indicator legend rows wait for §6) | `e2e/terminal.spec.ts` (12 flows), `audit/visual-*.png` |
+| Engine additions for 3–4 | tick intervals, 6 transform chart types + 4 painters, bar shading, price-to-bar lock, `priceScaleChange` event | `transforms.test.ts`, `market-status.test.ts` |
+| 7. Left drawing toolbar | next | |
+| 5, 6, 8–13 | pending | |
 
-Test counts: 60 unit, 12 browser; lint clean.
+Test counts: 81 unit, 24 browser; lint clean; 307 packages, all permissive.
 
 
 ## Phase 1 — core: done

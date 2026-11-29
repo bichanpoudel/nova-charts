@@ -1,0 +1,347 @@
+import { BRAND } from '@nova-charts/core';
+import { createContext, useContext } from 'react';
+import { createStore, useStore, type StoreApi } from 'zustand';
+import type { LayoutStorage } from './storage';
+import type { ChartSlot, GridId, LayoutDoc, Notice, Prefs, SaveStatus } from './types';
+
+export const GRID_PRESETS: ReadonlyArray<{ id: GridId; label: string; rows: number; cols: number }> = [
+  { id: '1', label: '1 chart', rows: 1, cols: 1 },
+  { id: '2h', label: '2 charts side by side', rows: 1, cols: 2 },
+  { id: '2v', label: '2 charts stacked', rows: 2, cols: 1 },
+  { id: '3', label: '3 charts', rows: 1, cols: 3 },
+  { id: '4', label: '4 charts', rows: 2, cols: 2 },
+  { id: '6', label: '6 charts', rows: 2, cols: 3 },
+  { id: '8', label: '8 charts', rows: 2, cols: 4 },
+  { id: '16', label: '16 charts', rows: 4, cols: 4 },
+];
+
+export function gridShape(grid: GridId): { rows: number; cols: number } {
+  const p = GRID_PRESETS.find((g) => g.id === grid);
+  if (p) return { rows: p.rows, cols: p.cols };
+  const m = /^custom:(\d+)x(\d+)$/.exec(grid);
+  if (m) return { rows: Math.min(4, Math.max(1, +m[1]!)), cols: Math.min(4, Math.max(1, +m[2]!)) };
+  return { rows: 1, cols: 1 };
+}
+
+let idSeq = 0;
+export const newId = (p: string): string => `${p}${Date.now().toString(36)}${(idSeq++).toString(36)}`;
+
+export function defaultChart(symbol = 'NOVX:BTCUSD', interval = '1h'): ChartSlot {
+  return { id: newId('c'), symbol, interval, style: 'candles', scaleMode: 'normal', inverted: false, lockRatio: false, extendedHours: false, compare: [] };
+}
+
+export function newLayoutDoc(name = 'Untitled layout', chart?: Partial<ChartSlot>): LayoutDoc {
+  return { version: 1, id: newId('l'), name, grid: '1', charts: [{ ...defaultChart(), ...chart }], active: 0, favorite: false, updatedAt: Date.now() };
+}
+
+export const DEFAULT_PREFS: Prefs = {
+  theme: 'dark',
+  favIntervals: ['1m', '5m', '15m', '1h', '4h', '1D'],
+  favStyles: ['candles', 'line', 'area'],
+  recentSymbols: [],
+  recentLayouts: [],
+  autosave: true,
+  clockZone: 'exchange',
+  zoomAnchor: 'live',
+  rightOffset: 8,
+  snapshotIncludeDrawings: true,
+  customIntervals: [],
+  chartTemplates: [],
+};
+
+const PREFS_KEY = `${BRAND.storagePrefix}:prefs`;
+const LAST_LAYOUT_KEY = `${BRAND.storagePrefix}:last-layout`;
+
+function loadPrefs(): Prefs {
+  try {
+    return { ...DEFAULT_PREFS, ...(JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<Prefs>) };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+export type SearchMode = 'symbol' | 'compare';
+export type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'All';
+
+export interface TerminalState {
+  layout: LayoutDoc;
+  prefs: Prefs;
+  saveStatus: SaveStatus;
+  past: LayoutDoc[];
+  future: LayoutDoc[];
+  notices: Notice[];
+  toast: Notice | null;
+  // Transient UI.
+  search: { open: boolean; mode: SearchMode; initial: string };
+  paletteOpen: boolean;
+  shortcutsOpen: boolean;
+  goToDateOpen: boolean;
+  layoutsOpen: boolean;
+  intervalBox: string | null;
+  rangeRequest: { chartId: string; range: RangeId; nonce: number } | null;
+  dateRequest: { chartId: string; time: number; nonce: number } | null;
+
+  // Layout editing (undoable).
+  updateChart(patch: Partial<ChartSlot>, index?: number): void;
+  setGrid(grid: GridId): void;
+  setActive(index: number): void;
+  rename(name: string): void;
+  undo(): void;
+  redo(): void;
+  // Persistence.
+  save(thumbnail?: string): Promise<void>;
+  saveAs(name: string, thumbnail?: string): Promise<void>;
+  copyLayout(): Promise<void>;
+  newLayout(): void;
+  openLayout(id: string): Promise<void>;
+  deleteLayout(id: string): Promise<void>;
+  toggleFavorite(id: string): Promise<void>;
+  importLayout(json: string): void;
+  exportLayout(): string;
+  // Prefs and UI.
+  setPrefs(patch: Partial<Prefs>): void;
+  pushRecentSymbol(symbol: string): void;
+  notify(text: string, kind?: Notice['kind']): void;
+  markNoticesRead(): void;
+  openSearch(mode?: SearchMode, initial?: string): void;
+  closeSearch(): void;
+  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox'>>): void;
+  requestRange(range: RangeId): void;
+  requestDate(time: number): void;
+}
+
+const HISTORY_LIMIT = 100;
+
+export function createTerminalStore(storage: LayoutStorage, initial?: Partial<ChartSlot>): StoreApi<TerminalState> {
+  let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+  let toastTimer: ReturnType<typeof setTimeout> | null = null;
+  let noticeSeq = 0;
+
+  return createStore<TerminalState>()((set, get) => {
+    const commit = (next: LayoutDoc): void => {
+      const { layout, past } = get();
+      set({ layout: next, past: [...past.slice(-HISTORY_LIMIT + 1), layout], future: [], saveStatus: 'unsaved' });
+      scheduleAutosave();
+    };
+    const scheduleAutosave = (): void => {
+      if (!get().prefs.autosave) return;
+      if (autosaveTimer) clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => void get().save(), 1200);
+    };
+    const persist = async (doc: LayoutDoc): Promise<void> => {
+      set({ saveStatus: 'saving' });
+      await storage.save(doc);
+      try {
+        localStorage.setItem(LAST_LAYOUT_KEY, doc.id);
+      } catch {
+        // storage unavailable: layout still saved through the adapter
+      }
+      const prefs = get().prefs;
+      const recent = [doc.id, ...prefs.recentLayouts.filter((x) => x !== doc.id)].slice(0, 8);
+      get().setPrefs({ recentLayouts: recent });
+      // Only mark saved when nothing changed while saving.
+      if (get().layout.updatedAt === doc.updatedAt && get().layout.id === doc.id) set({ saveStatus: 'saved' });
+    };
+
+    return {
+      layout: newLayoutDoc('Untitled layout', initial),
+      prefs: loadPrefs(),
+      saveStatus: 'unsaved',
+      past: [],
+      future: [],
+      notices: [],
+      toast: null,
+      search: { open: false, mode: 'symbol', initial: '' },
+      paletteOpen: false,
+      shortcutsOpen: false,
+      goToDateOpen: false,
+      layoutsOpen: false,
+      intervalBox: null,
+      rangeRequest: null,
+      dateRequest: null,
+
+      updateChart(patch, index) {
+        const { layout } = get();
+        const i = index ?? layout.active;
+        const cur = layout.charts[i];
+        if (!cur) return;
+        if (Object.entries(patch).every(([k, v]) => JSON.stringify(cur[k as keyof ChartSlot]) === JSON.stringify(v))) return;
+        const charts = layout.charts.map((c, k) => (k === i ? { ...c, ...patch } : c));
+        commit({ ...layout, charts, updatedAt: Date.now() });
+      },
+      setGrid(grid) {
+        const { layout } = get();
+        const { rows, cols } = gridShape(grid);
+        const n = rows * cols;
+        const base = layout.charts[layout.active] ?? defaultChart();
+        const charts = layout.charts.slice(0, n);
+        while (charts.length < n) charts.push({ ...base, id: newId('c'), compare: [] });
+        commit({ ...layout, grid, charts, active: Math.min(layout.active, n - 1), updatedAt: Date.now() });
+      },
+      setActive(index) {
+        const { layout } = get();
+        if (index === layout.active || !layout.charts[index]) return;
+        // Focus changes are not undoable steps.
+        set({ layout: { ...layout, active: index } });
+      },
+      rename(name) {
+        const n = name.trim();
+        if (!n || n === get().layout.name) return;
+        commit({ ...get().layout, name: n, updatedAt: Date.now() });
+      },
+      undo() {
+        const { past, layout, future } = get();
+        const prev = past[past.length - 1];
+        if (!prev) return;
+        set({ layout: { ...prev, updatedAt: Date.now() }, past: past.slice(0, -1), future: [layout, ...future], saveStatus: 'unsaved' });
+        scheduleAutosave();
+      },
+      redo() {
+        const { past, layout, future } = get();
+        const next = future[0];
+        if (!next) return;
+        set({ layout: { ...next, updatedAt: Date.now() }, past: [...past, layout], future: future.slice(1), saveStatus: 'unsaved' });
+        scheduleAutosave();
+      },
+
+      async save(thumbnail) {
+        const doc = { ...get().layout, ...(thumbnail ? { thumbnail } : {}) };
+        if (thumbnail) set({ layout: doc });
+        await persist(doc);
+      },
+      async saveAs(name, thumbnail) {
+        const doc: LayoutDoc = { ...get().layout, id: newId('l'), name, favorite: false, updatedAt: Date.now(), ...(thumbnail ? { thumbnail } : {}) };
+        set({ layout: doc, past: [], future: [] });
+        await persist(doc);
+        get().notify(`Saved as “${name}”`, 'success');
+      },
+      async copyLayout() {
+        const name = `${get().layout.name} (copy)`;
+        await get().saveAs(name, get().layout.thumbnail);
+      },
+      newLayout() {
+        const active = get().layout.charts[get().layout.active];
+        set({ layout: newLayoutDoc('Untitled layout', active ? { symbol: active.symbol, interval: active.interval } : undefined), past: [], future: [], saveStatus: 'unsaved' });
+      },
+      async openLayout(id) {
+        const doc = await storage.load(id);
+        if (!doc) {
+          get().notify('Layout not found', 'error');
+          return;
+        }
+        set({ layout: doc, past: [], future: [], saveStatus: 'saved', layoutsOpen: false });
+        try {
+          localStorage.setItem(LAST_LAYOUT_KEY, id);
+        } catch {
+          // storage unavailable
+        }
+        const recent = [id, ...get().prefs.recentLayouts.filter((x) => x !== id)].slice(0, 8);
+        get().setPrefs({ recentLayouts: recent });
+      },
+      async deleteLayout(id) {
+        await storage.remove(id);
+        get().setPrefs({ recentLayouts: get().prefs.recentLayouts.filter((x) => x !== id) });
+        if (get().layout.id === id) get().newLayout();
+        get().notify('Layout deleted', 'info');
+      },
+      async toggleFavorite(id) {
+        const doc = id === get().layout.id ? get().layout : await storage.load(id);
+        if (!doc) return;
+        const next = { ...doc, favorite: !doc.favorite };
+        await storage.save(next);
+        if (id === get().layout.id) set({ layout: next });
+      },
+      importLayout(json) {
+        try {
+          const doc = JSON.parse(json) as LayoutDoc;
+          if (doc.version !== 1 || !Array.isArray(doc.charts) || doc.charts.length === 0) throw new Error('Unsupported layout file');
+          set({ layout: { ...doc, id: newId('l'), updatedAt: Date.now() }, past: [], future: [], saveStatus: 'unsaved' });
+          get().notify(`Imported “${doc.name}”`, 'success');
+          scheduleAutosave();
+        } catch (e) {
+          get().notify(`Import failed: ${(e as Error).message}`, 'error');
+        }
+      },
+      exportLayout() {
+        const { thumbnail: _thumb, ...doc } = get().layout;
+        return JSON.stringify(doc, null, 2);
+      },
+
+      setPrefs(patch) {
+        const prefs = { ...get().prefs, ...patch };
+        set({ prefs });
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+        } catch {
+          // ignore quota / private mode
+        }
+      },
+      pushRecentSymbol(symbol) {
+        const r = [symbol, ...get().prefs.recentSymbols.filter((s) => s !== symbol)].slice(0, 10);
+        get().setPrefs({ recentSymbols: r });
+      },
+      notify(text, kind = 'info') {
+        const n: Notice = { id: ++noticeSeq, time: Date.now(), text, kind, read: false };
+        set({ notices: [n, ...get().notices].slice(0, 50), toast: n });
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => set({ toast: null }), 3200);
+      },
+      markNoticesRead() {
+        set({ notices: get().notices.map((n) => ({ ...n, read: true })) });
+      },
+      openSearch(mode = 'symbol', initial = '') {
+        set({ search: { open: true, mode, initial } });
+      },
+      closeSearch() {
+        set({ search: { ...get().search, open: false } });
+      },
+      setUi(patch) {
+        set(patch);
+      },
+      requestRange(range) {
+        const c = get().layout.charts[get().layout.active];
+        if (c) set({ rangeRequest: { chartId: c.id, range, nonce: Date.now() } });
+      },
+      requestDate(time) {
+        const c = get().layout.charts[get().layout.active];
+        if (c) set({ dateRequest: { chartId: c.id, time, nonce: Date.now() } });
+      },
+    };
+  });
+}
+
+/** Restore the last opened layout, if any. */
+export async function restoreLastLayout(store: StoreApi<TerminalState>, storage: LayoutStorage): Promise<boolean> {
+  let id: string | null;
+  try {
+    id = localStorage.getItem(LAST_LAYOUT_KEY);
+  } catch {
+    return false;
+  }
+  if (!id) return false;
+  const doc = await storage.load(id);
+  if (!doc) return false;
+  store.setState({ layout: doc, saveStatus: 'saved', past: [], future: [] });
+  return true;
+}
+
+/** Handle to a terminal's store (getState / setState / subscribe). */
+export type TerminalApi = StoreApi<TerminalState>;
+
+export const StoreContext = createContext<StoreApi<TerminalState> | null>(null);
+
+export function useTerminal<T>(selector: (s: TerminalState) => T): T {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error('useTerminal must be used inside <Terminal>');
+  return useStore(store, selector);
+}
+
+export function useTerminalApi(): StoreApi<TerminalState> {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error('useTerminalApi must be used inside <Terminal>');
+  return store;
+}
+
+export function activeChart(s: TerminalState): ChartSlot {
+  return (s.layout.charts[s.layout.active] ?? s.layout.charts[0]) as ChartSlot;
+}

@@ -16,7 +16,11 @@ export type SeriesType =
   | 'area'
   | 'baseline'
   | 'columns'
-  | 'volume';
+  | 'volume'
+  | 'volume-candles'
+  | 'hlc-area'
+  | 'kagi'
+  | 'pnf';
 
 export const SERIES_TYPES: readonly SeriesType[] = [
   'candles',
@@ -30,6 +34,10 @@ export const SERIES_TYPES: readonly SeriesType[] = [
   'baseline',
   'columns',
   'volume',
+  'volume-candles',
+  'hlc-area',
+  'kagi',
+  'pnf',
 ];
 
 export type PriceSource = 'open' | 'high' | 'low' | 'close' | 'hl2' | 'hlc3' | 'ohlc4';
@@ -64,6 +72,8 @@ export interface SeriesOptions {
   precision?: number;
   /** Show this series in the pane legend. */
   legendVisible: boolean;
+  /** Box size for Point & figure painting (price units). */
+  boxSize?: number;
 }
 
 export const DEFAULT_SERIES_OPTIONS: SeriesOptions = {
@@ -194,7 +204,13 @@ export class Series {
 
   /** Whether this series is drawn as OHLC (vs. a single value). */
   get isOhlc(): boolean {
-    return this.type === 'candles' || this.type === 'hollow-candles' || this.type === 'bars' || this.type === 'high-low';
+    const t = this.type;
+    return t === 'candles' || t === 'hollow-candles' || t === 'bars' || t === 'high-low' || t === 'volume-candles' || t === 'pnf';
+  }
+
+  /** Whether autoscale should use the high/low extent. */
+  get usesHighLow(): boolean {
+    return this.isOhlc || this.type === 'hlc-area' || this.type === 'kagi';
   }
 
   colors(theme: ChartTheme): ResolvedColors {
@@ -259,7 +275,7 @@ export class Series {
       out[1] = this.tmp[1];
       return out;
     }
-    if (this.isOhlc) {
+    if (this.usesHighLow) {
       this.rmmLowHigh.query(a, b, out);
       return out;
     }

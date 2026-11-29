@@ -118,6 +118,8 @@ export interface ChartEvents {
   dataChange: { series: Series; kind: 'reset' | 'append' | 'replace' };
   /** Fired when the last bar scrolls on or off screen. */
   liveEdgeChange: { visible: boolean };
+  /** A price scale's mode, range or auto-scale state changed. */
+  priceScaleChange: { paneIndex: number };
 }
 
 export interface RenderStats {
@@ -193,6 +195,12 @@ export class Chart implements InteractionHost {
   private readonly breaks: number[] = [];
   private destroyed = false;
   private liveVisible = true;
+  private shadePredicate: ((time: number) => boolean) | null = null;
+  private shadeColor: string | null = null;
+  /** Per main-index cache: 0 unknown, 1 plain, 2 shaded. */
+  private shadeCache = new Uint8Array(0);
+  private scaleLock = false;
+  private lockSpacing = 0;
   private liveButton: HTMLButtonElement | null = null;
   private readonly stats: RenderStats = {
     lastFrameMs: 0,
@@ -287,6 +295,68 @@ export class Chart implements InteractionHost {
   resetScales(): void {
     this.ts.reset();
     for (const p of this.panes) for (const sc of p.scales.values()) sc.reset();
+  }
+
+  /**
+   * Shade the background of bars for which `predicate(time)` is true (e.g. extended
+   * hours). Evaluated lazily once per bar. Pass null to clear.
+   */
+  setBarShading(predicate: ((time: number) => boolean) | null, color?: string): void {
+    this.shadePredicate = predicate;
+    this.shadeColor = color ?? null;
+    this.shadeCache = new Uint8Array(0);
+    this.invalidate(INV_MAIN);
+  }
+
+  /**
+   * Lock the price-to-bar ratio: zooming time scales price by the same factor.
+   * Auto-scale is suspended while locked; resetting the price scale unlocks.
+   */
+  setPriceScaleLock(locked: boolean): void {
+    this.scaleLock = locked;
+    this.lockSpacing = this.ts.barSpacing;
+    if (locked) for (const p of this.panes) p.gridScale().setAutoScale(false);
+    this.invalidate(INV_MAIN);
+  }
+
+  isPriceScaleLocked(): boolean {
+    return this.scaleLock;
+  }
+
+  private isShaded(index: number): boolean {
+    const pred = this.shadePredicate;
+    const m = this.main;
+    if (!pred || !m || index < 0 || index >= m.store.length) return false;
+    if (this.shadeCache.length < m.store.length) {
+      const n = new Uint8Array(Math.max(m.store.length, Math.ceil(this.shadeCache.length * 1.5) + 64));
+      n.set(this.shadeCache);
+      this.shadeCache = n;
+    }
+    let v = this.shadeCache[index]!;
+    if (v === 0) {
+      v = pred(m.store.time[index]!) ? 2 : 1;
+      this.shadeCache[index] = v;
+    }
+    return v === 2;
+  }
+
+  private drawShading(ctx: DrawContext, pane: Pane, from: number, to: number): void {
+    if (!this.shadePredicate) return;
+    const sp = this.ts.barSpacing;
+    // Skip when bars are sub-pixel and the run count could explode; shading then reads as noise anyway.
+    if (to - from > this.ts.width * 4) return;
+    const color = this.shadeColor ?? this.theme.sessionShade;
+    let runStart = -1;
+    for (let i = from; i <= to + 1; i++) {
+      const s = i <= to && this.isShaded(i);
+      if (s && runStart < 0) runStart = i;
+      else if (!s && runStart >= 0) {
+        const x1 = this.leftW + this.ts.indexToX(runStart) - sp / 2;
+        const x2 = this.leftW + this.ts.indexToX(i - 1) + sp / 2;
+        ctx.fillRect(x1, pane.top, x2 - x1, pane.height, color);
+        runStart = -1;
+      }
+    }
   }
 
   /** Whether the last bar is currently on screen. */
@@ -387,9 +457,13 @@ export class Chart implements InteractionHost {
   }
 
   addPane(options: Partial<PaneOptions> = {}): Pane {
+    const index = this.panes.length;
     const pane = new Pane(
       options,
-      () => this.invalidate(INV_MAIN | INV_OVERLAY),
+      () => {
+        this.invalidate(INV_MAIN | INV_OVERLAY);
+        this.emitter.emit('priceScaleChange', { paneIndex: index });
+      },
       this.options.rightPriceScale,
       this.options.leftPriceScale,
     );
@@ -616,6 +690,7 @@ export class Chart implements InteractionHost {
       return;
     }
     const st = m.store;
+    if (kind === 'reset') this.shadeCache = new Uint8Array(0);
     if (kind === 'reset' && !this.options.interval) this.ts.intervalMs = inferInterval(st);
     const wasEmpty = this.ts.barCount === 0;
     this.ts.setTimes(st.time, st.length, kind, from);
@@ -763,6 +838,14 @@ export class Chart implements InteractionHost {
   private renderMain(): void {
     const ctx = this.backend.layer('main');
     this.layout();
+    if (this.scaleLock) {
+      if (this.panes.some((p) => p.gridScale().isAutoScale())) this.scaleLock = false;
+      else if (this.lockSpacing > 0 && this.ts.barSpacing !== this.lockSpacing) {
+        const f = this.lockSpacing / this.ts.barSpacing;
+        for (const p of this.panes) p.gridScale().zoom(f);
+      }
+      this.lockSpacing = this.ts.barSpacing;
+    }
     this.autoscale();
     // Axis widths depend on labels, which depend on the range: settle in one extra pass.
     const r = this.measureAxis(ctx, 'right');
@@ -809,6 +892,7 @@ export class Chart implements InteractionHost {
         for (const t of pane.gridScale().ticks()) ctx.hLine(pane.top + t.y, px, px + pw, { color: th.grid });
       }
       const sp = this.ts.barSpacing;
+      this.drawShading(ctx, pane, pFrom, pTo);
       for (const b of breaks) {
         ctx.vLine(px + this.ts.indexToX(b) - sp / 2, pane.top, pane.top + pane.height, { color: th.sessionBreak, dash: [4, 4] });
       }
@@ -902,9 +986,17 @@ export class Chart implements InteractionHost {
         ctx.clip(ax, pane.top, axisW, pane.height);
         const textX = side === 'left' ? ax + axisW - 8 : ax + 8;
         const align = side === 'left' ? 'right' : 'left';
+        // Last-value labels win over tick labels they would overlap.
+        const taken: number[] = [];
+        for (const s of pane.series) {
+          if (!s.options.visible || !s.options.lastValueVisible || s.options.priceScaleId !== side) continue;
+          const lv = s.lastValue();
+          if (lv) taken.push(pane.top + scale.priceToY(lv.value));
+        }
         for (const t of scale.ticks()) {
           const y = pane.top + t.y;
           if (y < pane.top + 6 || y > pane.top + pane.height - 6) continue;
+          if (taken.some((ty) => Math.abs(ty - y) < LABEL_H / 2 + 6)) continue;
           ctx.text(t.label, textX, y, { color: th.text, font, align, baseline: 'middle' });
         }
         for (const s of pane.series) {

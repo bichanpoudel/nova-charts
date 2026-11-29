@@ -174,6 +174,20 @@ export class BarStore implements BarColumns {
     return this.upperBound(t) - 1;
   }
 
+  /** Independent copy of the data as columns (trimmed to length). */
+  toColumnsCopy(): BarColumns {
+    const n = this.length;
+    return {
+      time: this.time.slice(0, n),
+      open: this.open.slice(0, n),
+      high: this.high.slice(0, n),
+      low: this.low.slice(0, n),
+      close: this.close.slice(0, n),
+      volume: this.volume.slice(0, n),
+      length: n,
+    };
+  }
+
   toArray(): Bar[] {
     const out: Bar[] = new Array(this.length);
     for (let i = 0; i < this.length; i++) out[i] = this.at(i) as Bar;

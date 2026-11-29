@@ -55,6 +55,8 @@ export interface DrawContext {
   polyline(xs: ArrayLike<number>, ys: ArrayLike<number>, count: number, style: PolylineStyle): void;
   /** Fill the polygon formed by the polyline and a horizontal baseline. */
   fillArea(xs: ArrayLike<number>, ys: ArrayLike<number>, count: number, baseY: number, fill: Fill): void;
+  /** Fill the band between two polylines sharing x coordinates. */
+  fillBetween(xs: ArrayLike<number>, ys1: ArrayLike<number>, ys2: ArrayLike<number>, count: number, fill: Fill): void;
   /** Fill a batch of device-pixel rectangles with one colour. */
   fillRects(batch: RectBatch, color: string): void;
   /** Outline a batch of device-pixel rectangles (1 device px, inside). */

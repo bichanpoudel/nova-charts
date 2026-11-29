@@ -27,6 +27,7 @@ function recorder(): { ctx: DrawContext; rects: Array<{ x: number; y: number; w:
     line: noop,
     polyline: noop,
     fillArea: noop,
+    fillBetween: noop,
     fillRects: (b: RectBatch) => {
       for (let i = 0; i < b.count; i++) rects.push({ x: b.x[i]!, y: b.y[i]!, w: b.w[i]!, h: b.h[i]! });
     },

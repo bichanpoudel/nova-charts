@@ -72,3 +72,14 @@ export { formatPrice, formatCompact, formatPercent, detectPrecision } from './ut
 export { Emitter } from './util/emitter';
 
 export { defineChartElement } from './web-component';
+
+export {
+  CHART_STYLES,
+  chartStyleInfo,
+  applyChartStyle,
+  type ChartStyle,
+  type ChartStyleInfo,
+  type ChartStyleParams,
+  type StyledBars,
+} from './transforms/chart-style';
+export { heikinAshi, renko, lineBreak, kagi, rangeBars, pointAndFigure, averageTrueRange, niceBoxSize } from './transforms/transforms';

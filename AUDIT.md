@@ -24,9 +24,14 @@ Evidence lives in `audit/` (screenshots, command logs, click log). Re-run with `
 | A3 | `BarStore.setColumns` adopts unsorted or duplicate times without validation | P1 | `packages/core/src/model/bar-store.ts` | **fixed**: unsorted columns are repaired; test `model.test.ts` "repairs unsorted…" |
 | A4 | No linter (spec quality gate) | P1 | repo root | **fixed**: ESLint 10 + typescript-eslint + react-hooks, `pnpm lint` passes with 0 warnings |
 | A5 | Columns series ignore inverted scale (always grow from the bottom) | P2 | `packages/core/src/series/painters.ts` | **fixed**: columns grow from the top when inverted; test `painters.test.ts` (2) |
-| A6 | Demo toolbar wraps to 2 rows on desktop and 4 rows on mobile (`audit/09-mobile.png`) | P1 | `apps/demo/src/App.tsx` | open (replaced by the new top bar) |
-| A7 | `/`, Ctrl+K and right-click do nothing (`audit/06..08`) | P1 | demo | missing (sections 3, 12) |
-| A8 | Perf HUD "frame ms" is an EMA that includes data-load frames, so it reads high | P2 | `apps/demo/src/App.tsx` | open |
+| A6 | Demo toolbar wraps to 2 rows on desktop and 4 rows on mobile (`audit/09-mobile.png`) | P1 | `apps/demo/src/App.tsx` | **fixed**: one-row top bar with tiered overflow menu; e2e "mobile width collapses…", `audit/visual-*-mobile.png` |
+| A7 | `/`, Ctrl+K and right-click do nothing (`audit/06..08`) | P1 | demo | **fixed**: symbol search, command palette, context menus (e2e `terminal.spec.ts`) |
+| A8 | Perf HUD "frame ms" is an EMA that includes data-load frames, so it reads high | P2 | `apps/demo/src/App.tsx` | **obsolete**: HUD removed with the old demo; `pnpm bench` (§9) replaces it |
+| A9 | Clicking a favourite star inside a menu selected the item instead | P1 | `topbar/IntervalMenu.tsx`, `ChartTypeMenu.tsx` | **fixed** (found by e2e) |
+| A10 | Typing a symbol and pressing Enter before the debounce acted on stale results | P1 | `topbar/SymbolSearch.tsx` | **fixed** (found by e2e) |
+| A11 | Fast typing in the interval box dropped digits (render race) | P1 | `topbar/IntervalMenu.tsx` | **fixed**: box text lives in the store (e2e) |
+| A12 | Price-axis tick labels drew underneath the last-price label | P2 | `core/src/chart/chart.ts` | **fixed** |
+| A13 | Tailwind v4 pulled in `lightningcss` (MPL-2.0), violating the licence rule | P1 | demo build | **fixed**: Tailwind v3.4 (MIT tree); `pnpm licenses` passes |
 
 ## Feature inventory
 
@@ -68,26 +73,36 @@ Evidence lives in `audit/` (screenshots, command logs, click log). Re-run with `
 
 ### Iteration 2 spec
 
-| § | Feature | Status | Sev |
-| --- | --- | --- | --- |
-| 2 | Wheel zoom anchored to live edge; anchor setting; Ctrl+wheel cursor | **done** (A1) | |
-| 2 | Pinch around centre; axis drag scaling; axis double-click reset | done | |
-| 2 | Go-to-live button, Alt+R, End | **done** (`e2e/zoom.spec.ts`) | |
-| 2 | Adjustable, remembered right offset | partial (engine option; persistence arrives with settings, §5) | P1 |
-| 2 | Pan drag/shift-wheel/arrows; inertia touch only | **done** (`zoom.inertia`, e2e "no inertia") | |
-| 2 | No jitter at any zoom level | **done**: index-aligned decimation buckets (`model/decimation.ts`, tests) | |
-| 3 | Slim top bar with tooltips + overflow menu | missing | P1 |
-| 3 | Symbol search dialog (filters, keyboard, highlight, recents, compare mode, type-to-search) | missing | P1 |
-| 3 | Interval dropdown grouped + favourites strip + custom + type-a-number | missing | P1 |
-| 3 | Chart type dropdown with icons | missing | P1 |
-| 3 | Indicators / templates / alert / replay / undo-redo buttons | missing | P1 |
-| 3 | Layout selector, saved layouts menu, layout name + save status | missing | P1 |
-| 3 | Command palette, settings, fullscreen, snapshot menu, notifications, theme, help | partial (theme, PNG) | P1 |
-| 4 | Header with symbol/description/interval/exchange + market status pill | partial (legend title) | P1 |
-| 4 | OHLC/change/volume line | done (canvas legend) | |
-| 4 | Indicator legend rows | missing | P1 |
-| 4 | Bottom bar: ranges, go-to-date, clock+TZ, session selector, scale toggles | missing | P1 |
-| 4 | Context menus | missing | P1 |
+| § | Feature | Status | Sev | Evidence |
+| --- | --- | --- | --- | --- |
+| 2 | Wheel zoom anchored to live edge; anchor setting; Ctrl+wheel cursor | **done** (A1) | | `e2e/zoom.spec.ts` |
+| 2 | Pinch around centre; axis drag scaling; axis double-click reset | **done** | | `e2e/core.spec.ts` |
+| 2 | Go-to-live button, Alt+R, End | **done** | | `e2e/zoom.spec.ts` |
+| 2 | Adjustable, remembered right offset | partial: persisted pref (`prefs.rightOffset`) applied to charts; UI control arrives with settings §5 | P1 | `ChartView.tsx` |
+| 2 | Pan drag/shift-wheel/arrows; inertia touch only | **done** | | e2e "no inertia" |
+| 2 | No jitter at any zoom level | **done**: index-aligned decimation buckets | | `decimation.test.ts` |
+| 3 | Slim top bar, tooltips with shortcuts, overflow menu | **done** | | `audit/visual-*.png`, e2e mobile |
+| 3 | Brand slot (configurable / empty) | **done** (`<Terminal brand>`) | | `Terminal.tsx` |
+| 3 | Symbol search dialog: instant debounced results, arrows/Enter, highlights, recents, type tabs, exchange filter, rows with type/exchange/country badge, `/`, type-a-letter | **done** | | e2e "symbol search" |
+| 3 | Compare / add symbol (+) | **done**: overlay series, auto percent mode, removable chips | | e2e "compare…" |
+| 3 | Interval dropdown grouped (ticks…months), stars → favourites strip, custom interval, type-a-number box | **done** | | e2e "interval dropdown…" |
+| 3 | Chart type dropdown with own icons (21 types) | **done**; footprint, session VP and TPO show an explanation until order-flow data exists (§10) | P1 for the 3 | e2e "chart type…" |
+| 3 | Indicators button | present, disabled until §6 | P1 | |
+| 3 | Templates dropdown | **done** for chart templates; indicator templates need §6 | P1 | `TopBar.tsx` |
+| 3 | Alert, Replay buttons | present, disabled until §11 | P1 | |
+| 3 | Undo / Redo | **done** (layout history, 100 steps) | | e2e "undo and redo", `store.test.ts` |
+| 3 | Layout selector 1/2/3/4/6/8/16 + custom grid | **done** | | e2e "layout grid…", `store.test.ts` |
+| 3 | Layout name in place + Saved/Saving/Unsaved; Save (Ctrl+S), Save as, Rename, Copy, New, Open (search, thumbnails, last modified, favourites), Recent, Import/Export JSON, Autosave, Delete | **done**; Save as / Delete use native prompt/confirm (P2: styled dialogs) | P2 | e2e "save, rename, reload…" |
+| 3 | Quick search / command palette (Ctrl+K): commands, intervals, chart types, ranges, grids, symbols, layouts | **done** | | e2e "command palette" |
+| 3 | Settings gear | present, disabled until §5 | P1 | |
+| 3 | Fullscreen (Shift+F, Alt+F) | **done** | | e2e "snapshot, fullscreen…" |
+| 3 | Snapshot menu: download, copy image, copy JSON, open in new tab, include-drawings option | **done** (drawings option takes effect with §7) | | e2e (download) |
+| 3 | Notifications bell, theme toggle, help/shortcuts (`?`) | **done** | | `audit/visual-*.png` |
+| 4 | Header: symbol · description · interval · exchange + market status pill (open/pre/post/closed/holiday/24/7) with schedule, exchange time, zone, countdown | **done** | | `market-status.test.ts`, e2e |
+| 4 | OHLC, change, change %, volume line following the crosshair; click toggles compact | **done** | | `ChartHeader.tsx` |
+| 4 | Indicator legend rows | missing (needs §6) | P1 | |
+| 4 | Bottom bar: 1D…All ranges (pick interval + span), go-to-date, live clock + zone menu (exchange/UTC/local/named), RTH/ETH with shaded extended hours, Auto/Log/%/Lock | **done** | | e2e "range buttons…", "go to date…" |
+| 4 | Right-click menus: chart, price axis, time axis | **done**; drawing/indicator menus with §6–7 | | e2e "context menu" |
 | 5 | Chart settings dialog (8 tabs) | missing | P1 |
 | 6 | Indicators dialog + 150 indicators + settings | missing | P1 |
 | 7 | Drawing toolbar, framework, ~110 tools, smart tools, actions | missing | P1 |

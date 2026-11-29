@@ -1,0 +1,407 @@
+import * as ContextMenu from '@radix-ui/react-context-menu';
+import {
+  applyChartStyle,
+  BarStore,
+  chartStyleInfo,
+  createChart,
+  parseInterval,
+  type Bar,
+  type Chart,
+  type HitRegion,
+  type PriceScaleMode,
+  type Series,
+  type ThemeMode,
+} from '@nova-charts/core';
+import { extendedHoursPredicate, type DataAdapter, type SymbolInfo } from '@nova-charts/data';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cn, Kbd, shortcutLabel } from '../primitives';
+import { useTerminal, useTerminalApi } from '../state/store';
+import type { ChartSlot } from '../state/types';
+import { ChartHeader, COMPARE_COLORS } from './ChartHeader';
+import { applyRange, barsForRange, rangeInfo } from './ranges';
+import { chartRegistry } from './registry';
+
+export interface ChartViewProps {
+  slot: ChartSlot;
+  index: number;
+  active: boolean;
+  showFrame: boolean;
+  adapter: DataAdapter;
+  theme: ThemeMode;
+}
+
+/** Bars to load per interval unit when no range was requested. */
+function defaultCount(interval: string): number {
+  const p = parseInterval(interval);
+  if (p.unit === 'W') return 1000;
+  if (p.unit === 'M') return 400;
+  return p.isDaily ? 2500 : 3000;
+}
+
+type LoadState = { kind: 'loading' } | { kind: 'ready' } | { kind: 'error'; message: string } | { kind: 'empty' };
+
+export function ChartView({ slot, index, active, showFrame, adapter, theme }: ChartViewProps): JSX.Element {
+  const api = useTerminalApi();
+  const prefs = useTerminal((s) => s.prefs);
+  const rangeRequest = useTerminal((s) => s.rangeRequest);
+  const dateRequest = useTerminal((s) => s.dateRequest);
+  const host = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<Chart | null>(null);
+  const mainRef = useRef<Series | null>(null);
+  const volRef = useRef<Series | null>(null);
+  const rawRef = useRef<BarStore>(new BarStore());
+  const crossActive = useRef(false);
+  const compareRefs = useRef(new Map<string, Series>());
+  const [info, setInfo] = useState<SymbolInfo | null>(null);
+  const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
+  const [bar, setBar] = useState<{ bar: Bar | null; prev: number | null }>({ bar: null, prev: null });
+  const [styleNote, setStyleNote] = useState<string | null>(null);
+  const [countOverride, setCountOverride] = useState<number | null>(null);
+  const pendingRange = useRef<ReturnType<typeof rangeInfo>['id'] | null>(null);
+  const pendingDate = useRef<number | null>(null);
+  const [menuRegion, setMenuRegion] = useState<{ region: HitRegion; price: number | null } | null>(null);
+
+  // ---- chart lifecycle -----------------------------------------------------------
+  useEffect(() => {
+    if (!host.current) return;
+    const chart = createChart(host.current, {
+      theme,
+      legend: { visible: false },
+      zoom: { anchor: prefs.zoomAnchor },
+      timeScale: { rightOffset: prefs.rightOffset },
+      ariaLabel: 'Price chart',
+    });
+    const main = chart.addSeries('candles');
+    const vol = chart.addSeries('volume', {}, { shareDataWith: main });
+    const compares = compareRefs.current;
+    chartRef.current = chart;
+    mainRef.current = main;
+    volRef.current = vol;
+    chartRegistry.set(slot.id, chart);
+    let raf = 0;
+    const off = chart.on('crosshairMove', (e) => {
+      crossActive.current = e.index !== null;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const st = main.store;
+        const j = e.index !== null ? main.indexFor(e.index) : st.length - 1;
+        const b = st.at(j >= 0 ? j : st.length - 1) ?? null;
+        const prev = j > 0 ? st.close[j - 1]! : null;
+        setBar({ bar: b, prev });
+      });
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(raf);
+      chartRegistry.delete(slot.id);
+      chart.destroy();
+      chartRef.current = null;
+      compares.clear();
+    };
+    // Created once per slot; options are synced by the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slot.id]);
+
+  useEffect(() => chartRef.current?.setTheme(theme), [theme]);
+  useEffect(() => chartRef.current?.applyOptions({ zoom: { anchor: prefs.zoomAnchor }, timeScale: { rightOffset: prefs.rightOffset } }), [prefs.zoomAnchor, prefs.rightOffset]);
+  useEffect(() => {
+    const c = chartRef.current;
+    if (!c || !info) return;
+    const z = prefs.clockZone;
+    c.applyOptions({ timeZone: z === 'exchange' ? info.timezone : z });
+  }, [prefs.clockZone, info]);
+
+  // ---- styled rendering -------------------------------------------------------------
+  const renderStyled = useCallback(() => {
+    const main = mainRef.current;
+    const raw = rawRef.current;
+    if (!main || !info) return;
+    const styled = applyChartStyle(raw, slot.style, { minMove: info.minMove });
+    if (!styled) {
+      setStyleNote(`${chartStyleInfo(slot.style).label} needs trade-level (order-flow) data, which this data source does not provide. Showing candles instead.`);
+      main.setType('candles');
+      main.setData(raw.toColumnsCopy());
+      return;
+    }
+    setStyleNote(null);
+    main.setType(styled.seriesType);
+    main.applyOptions({ precision: info.pricePrecision, ...(styled.boxSize !== undefined ? { boxSize: styled.boxSize } : {}) });
+    main.setData(styled.bars === raw ? raw.toColumnsCopy() : styled.bars);
+  }, [info, slot.style]);
+
+  const isTransform = slot.style === 'heikin-ashi' || chartStyleInfo(slot.style).nonTimeBased === true;
+
+  // ---- data loading ---------------------------------------------------------------------
+  useEffect(() => {
+    let cancelled = false;
+    let sub: string | null = null;
+    let raf = 0;
+    setLoad({ kind: 'loading' });
+    (async () => {
+      try {
+        const si = await adapter.resolveSymbol(slot.symbol);
+        const count = countOverride ?? defaultCount(slot.interval);
+        const { bars } = await adapter.getBars(si, slot.interval, 0, Date.now(), { countBack: count, firstRequest: true, extendedHours: slot.extendedHours });
+        if (cancelled) return;
+        if (bars.length === 0) {
+          setInfo(si);
+          setLoad({ kind: 'empty' });
+          return;
+        }
+        rawRef.current = new BarStore();
+        rawRef.current.setColumns(bars);
+        setInfo(si);
+        setLoad({ kind: 'ready' });
+        const onBar = (b: Bar): void => {
+          rawRef.current.update(b);
+          const main = mainRef.current;
+          if (!main) return;
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(() => {
+            if (isTransform) renderStyled();
+            if (!crossActive.current) {
+              const st = main.store;
+              setBar({ bar: st.last() ?? null, prev: st.length > 1 ? st.close[st.length - 2]! : null });
+            }
+          });
+          if (!isTransform) main.update(b);
+        };
+        sub = adapter.subscribe(si, slot.interval, onBar, { extendedHours: slot.extendedHours });
+      } catch (e) {
+        if (!cancelled) setLoad({ kind: 'error', message: (e as Error).message });
+      }
+    })();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      if (sub) adapter.unsubscribe(sub);
+    };
+    // renderStyled/isTransform are read through the closure for live bars only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adapter, slot.symbol, slot.interval, slot.extendedHours, countOverride]);
+
+  // Apply style + symbol metadata whenever data or style changes.
+  useEffect(() => {
+    if (load.kind !== 'ready' || !info) return;
+    renderStyled();
+    const chart = chartRef.current;
+    if (!chart) return;
+    volRef.current?.applyOptions({ visible: info.hasVolume });
+    chart.setBarShading(slot.extendedHours ? extendedHoursPredicate(info) : null);
+    chart.applyOptions({ interval: slot.interval.endsWith('T') ? undefined : slot.interval, ariaLabel: `${info.name}, ${slot.interval} chart` });
+    if (pendingRange.current) {
+      applyRange(chart, pendingRange.current);
+      pendingRange.current = null;
+    }
+    if (pendingDate.current !== null) {
+      chart.timeScale().scrollToTime(pendingDate.current);
+      pendingDate.current = null;
+    }
+    const st = mainRef.current?.store;
+    if (st && st.length > 0) setBar({ bar: st.last() ?? null, prev: st.length > 1 ? st.close[st.length - 2]! : null });
+  }, [load, info, renderStyled, slot.extendedHours, slot.interval]);
+
+  // ---- scale settings ---------------------------------------------------------------------
+  useEffect(() => {
+    const c = chartRef.current;
+    if (!c) return;
+    const ps = c.priceScale('right');
+    ps.setMode(slot.scaleMode as PriceScaleMode);
+    ps.setInverted(slot.inverted);
+    c.setPriceScaleLock(slot.lockRatio);
+  }, [slot.scaleMode, slot.inverted, slot.lockRatio]);
+
+  // ---- compare overlays ---------------------------------------------------------------------
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || load.kind !== 'ready') return;
+    const refs = compareRefs.current;
+    for (const [sym, s] of refs) {
+      if (!slot.compare.includes(sym)) {
+        chart.removeSeries(s);
+        refs.delete(sym);
+      }
+    }
+    let cancelled = false;
+    slot.compare.forEach((sym, i) => {
+      if (refs.has(sym)) return;
+      const s = chart.addSeries('line', { title: sym.split(':')[1] ?? sym, lineColor: COMPARE_COLORS[i % COMPARE_COLORS.length], lineWidth: 1.5, priceLineVisible: false, countdown: false });
+      refs.set(sym, s);
+      void (async () => {
+        const si = await adapter.resolveSymbol(sym);
+        const { bars } = await adapter.getBars(si, slot.interval, 0, Date.now(), { countBack: rawRef.current.length || defaultCount(slot.interval) });
+        if (!cancelled) s.setData(bars);
+      })();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [slot.compare, slot.interval, load, adapter]);
+
+  // ---- range / go-to-date requests ----------------------------------------------------------------
+  useEffect(() => {
+    if (!rangeRequest || rangeRequest.chartId !== slot.id) return;
+    const r = rangeInfo(rangeRequest.range);
+    const need = barsForRange(r.id);
+    pendingRange.current = r.id;
+    if (r.interval !== slot.interval || need > rawRef.current.length) {
+      setCountOverride(need);
+      if (r.interval !== slot.interval) api.getState().updateChart({ interval: r.interval }, index);
+    } else if (chartRef.current) {
+      applyRange(chartRef.current, r.id);
+      pendingRange.current = null;
+    }
+    // Only react to new requests.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rangeRequest?.nonce]);
+
+  useEffect(() => {
+    if (!dateRequest || dateRequest.chartId !== slot.id) return;
+    const raw = rawRef.current;
+    const t = dateRequest.time;
+    if (raw.length > 0 && t < raw.time[0]!) {
+      const ms = parseInterval(slot.interval).ms;
+      const need = Math.min(200_000, Math.ceil((Date.now() - t) / ms) + 200);
+      pendingDate.current = t;
+      setCountOverride(need);
+    } else chartRef.current?.timeScale().scrollToTime(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateRequest?.nonce]);
+
+  // Reset the count override when symbol/interval change by the user.
+  useEffect(() => setCountOverride((c) => (pendingRange.current ? c : null)), [slot.symbol, slot.interval]);
+
+  // ---- context menu ---------------------------------------------------------------------
+  const onContextMenu = (e: React.MouseEvent): void => {
+    const c = chartRef.current;
+    if (!c || !host.current) return;
+    const r = host.current.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    const region = c.hitRegion(x, y);
+    const pane = c.pane(Math.max(0, region.paneIndex));
+    const price = pane && region.kind === 'pane' ? pane.gridScale().yToPrice(y - pane.top) : null;
+    setMenuRegion({ region, price });
+    api.getState().setActive(index);
+  };
+
+  const s = api.getState();
+  const setMode = (m: PriceScaleMode): void => s.updateChart({ scaleMode: m }, index);
+  const region = menuRegion?.region.kind ?? 'pane';
+
+  return (
+    <div
+      className={cn('relative min-h-0 min-w-0 overflow-hidden bg-bg', showFrame && 'outline outline-1 -outline-offset-1', showFrame && (active ? 'outline-accent' : 'outline-line'))}
+      onPointerDownCapture={() => api.getState().setActive(index)}
+      data-testid={`chart-${index}`}
+      data-active={active || undefined}
+    >
+      <ContextMenu.Root>
+        <ContextMenu.Trigger asChild>
+          <div ref={host} className="absolute inset-0" onContextMenu={onContextMenu} />
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal>
+          <ContextMenu.Content className="nv-menu" collisionPadding={8}>
+            {region === 'price-axis' ? (
+              <>
+                <ContextMenu.Label className="nv-label">Price scale</ContextMenu.Label>
+                {(['normal', 'log', 'percent', 'indexed'] as const).map((m) => (
+                  <ContextMenu.Item key={m} className="nv-item" onSelect={() => setMode(m)}>
+                    <span className="flex-1">{{ normal: 'Regular', log: 'Logarithmic', percent: 'Percent', indexed: 'Indexed to 100' }[m]}</span>
+                    {slot.scaleMode === m && <span className="text-accent">✓</span>}
+                  </ContextMenu.Item>
+                ))}
+                <ContextMenu.Separator className="nv-sep" />
+                <ContextMenu.Item className="nv-item" onSelect={() => s.updateChart({ inverted: !slot.inverted }, index)}>
+                  <span className="flex-1">Invert scale</span>
+                  {slot.inverted && <span className="text-accent">✓</span>}
+                </ContextMenu.Item>
+                <ContextMenu.Item className="nv-item" onSelect={() => chartRef.current?.priceScale('right').reset()}>
+                  Auto-fit price scale
+                </ContextMenu.Item>
+              </>
+            ) : region === 'time-axis' ? (
+              <>
+                <ContextMenu.Label className="nv-label">Time scale</ContextMenu.Label>
+                <ContextMenu.Item className="nv-item" onSelect={() => chartRef.current?.timeScale().reset()}>
+                  Reset time scale
+                </ContextMenu.Item>
+                <ContextMenu.Item className="nv-item" onSelect={() => chartRef.current?.timeScale().fitContent()}>
+                  Fit all data
+                </ContextMenu.Item>
+                <ContextMenu.Item className="nv-item" onSelect={() => s.setUi({ goToDateOpen: true })}>
+                  Go to date…
+                </ContextMenu.Item>
+              </>
+            ) : (
+              <>
+                {menuRegion?.price !== null && menuRegion?.price !== undefined && info && (
+                  <ContextMenu.Item className="nv-item" onSelect={() => void navigator.clipboard?.writeText(menuRegion.price!.toFixed(info.pricePrecision))}>
+                    Copy price {menuRegion.price.toFixed(info.pricePrecision)}
+                  </ContextMenu.Item>
+                )}
+                <ContextMenu.Item className="nv-item" disabled title="Alerts arrive with the alerts engine">
+                  Add alert here
+                </ContextMenu.Item>
+                <ContextMenu.Item className="nv-item" disabled title="Orders arrive with paper trading">
+                  Add order here
+                </ContextMenu.Item>
+                <ContextMenu.Separator className="nv-sep" />
+                <ContextMenu.Item className="nv-item" onSelect={() => chartRef.current?.resetScales()}>
+                  <span className="flex-1">Reset chart view</span>
+                  <Kbd>{shortcutLabel('Alt+R')}</Kbd>
+                </ContextMenu.Item>
+                <ContextMenu.Item className="nv-item" onSelect={() => s.openSearch('compare')}>
+                  Compare or add symbol…
+                </ContextMenu.Item>
+                <ContextMenu.Item className="nv-item" onSelect={() => s.setUi({ goToDateOpen: true })}>
+                  Go to date…
+                </ContextMenu.Item>
+              </>
+            )}
+          </ContextMenu.Content>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
+
+      <ChartHeader
+        info={info}
+        interval={slot.interval}
+        bar={bar.bar}
+        prevClose={bar.prev}
+        compare={slot.compare}
+        onSymbolClick={() => {
+          api.getState().setActive(index);
+          api.getState().openSearch('symbol');
+        }}
+        onRemoveCompare={(sym) => s.updateChart({ compare: slot.compare.filter((x) => x !== sym) }, index)}
+      />
+
+      {load.kind === 'loading' && (
+        <div className="pointer-events-none absolute inset-x-0 top-14 flex flex-col gap-2 px-4" aria-live="polite" data-testid="chart-loading">
+          <span className="sr-only">Loading chart data</span>
+          <div className="h-3 w-1/3 animate-pulse rounded bg-hover" />
+          <div className="h-3 w-1/4 animate-pulse rounded bg-hover" />
+        </div>
+      )}
+      {load.kind === 'error' && (
+        <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
+          <div className="font-semibold">Couldn’t load {slot.symbol}</div>
+          <div className="max-w-sm text-muted">{load.message}</div>
+          <button type="button" className="mt-1 rounded-sm border border-line px-3 py-1 hover:bg-hover" onClick={() => api.getState().openSearch('symbol')}>
+            Choose another symbol
+          </button>
+        </div>
+      )}
+      {load.kind === 'empty' && (
+        <div role="status" className="absolute inset-0 flex items-center justify-center p-6 text-center text-muted">
+          No data for {slot.symbol} at {slot.interval}. Try a different interval.
+        </div>
+      )}
+      {styleNote && (
+        <div role="status" className="absolute bottom-10 left-1/2 z-[1] max-w-md -translate-x-1/2 rounded-md border border-line bg-surface px-3 py-2 text-[12px] text-muted shadow-lg">
+          {styleNote}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -10,7 +10,7 @@ async function open(page: Page): Promise<{ x: number; y: number; w: number; h: n
   await page.goto('/?bars=20000&live=0');
   await page.waitForFunction(() => window.__nova?.ready === true);
   await page.evaluate(() => window.__nova!.chart.forceRender());
-  const b = (await page.locator('.chart-host').boundingBox())!;
+  const b = (await page.locator('[data-testid="chart-0"]').boundingBox())!;
   return { x: b.x, y: b.y, w: b.width, h: b.height };
 }
 

@@ -64,7 +64,7 @@ test('every chart type renders', async ({ page }) => {
 
 test('wheel zooms, drag pans, hover shows crosshair, axis double-click resets', async ({ page }) => {
   await openDemo(page, 'bars=5000&live=0');
-  const box = (await page.locator('.chart-host').boundingBox())!;
+  const box = (await page.locator('[data-testid="chart-0"]').boundingBox())!;
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   const spacing0 = await page.evaluate(() => window.__nova!.chart.timeScale().barSpacing);

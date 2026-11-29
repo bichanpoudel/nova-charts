@@ -1,0 +1,238 @@
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import { chartStyleInfo } from '@nova-charts/core';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  IconAlert,
+  IconCommand,
+  IconExitFullscreen,
+  IconFullscreen,
+  IconHelp,
+  IconIndicators,
+  IconMoon,
+  IconMore,
+  IconPlus,
+  IconRedo,
+  IconReplay,
+  IconSearch,
+  IconSettings,
+  IconSun,
+  IconTemplates,
+  IconTrash,
+  IconUndo,
+} from './icons';
+import { BarButton, Divider, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from './primitives';
+import { activeChart, useTerminal, useTerminalApi } from './state/store';
+import { ChartTypeMenu } from './topbar/ChartTypeMenu';
+import { IntervalMenu } from './topbar/IntervalMenu';
+import { LayoutGridMenu, LayoutNameMenu } from './topbar/LayoutMenus';
+import { NotificationsMenu, SnapshotMenu } from './topbar/SnapshotMenu';
+import type { LayoutStorage } from './state/storage';
+
+type Tier = 'wide' | 'mid' | 'narrow' | 'tiny';
+const tierFor = (w: number): Tier => (w >= 1180 ? 'wide' : w >= 860 ? 'mid' : w >= 560 ? 'narrow' : 'tiny');
+
+function TemplatesMenu(): JSX.Element {
+  const api = useTerminalApi();
+  const templates = useTerminal((s) => s.prefs.chartTemplates);
+  const chart = useTerminal(activeChart);
+  const s = api.getState();
+  return (
+    <Menu.Root>
+      <Tip label="Templates">
+        <Menu.Trigger asChild>
+          <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover" aria-label="Templates">
+            <IconTemplates />
+          </button>
+        </Menu.Trigger>
+      </Tip>
+      <MenuContent className="w-64">
+        <MenuLabel>Chart templates</MenuLabel>
+        {templates.length === 0 && <div className="px-3 py-2 text-[12px] text-muted">Save the current chart type and scale as a reusable template.</div>}
+        {templates.map((t) => (
+          <Menu.Item key={t.name} className="nv-item group" onSelect={() => s.updateChart({ style: t.style, scaleMode: t.scaleMode, inverted: t.inverted })}>
+            <span className="flex-1 truncate">{t.name}</span>
+            <span className="text-[11px] text-muted">{chartStyleInfo(t.style).label}</span>
+            <button
+              type="button"
+              aria-label={`Delete template ${t.name}`}
+              className="rounded-sm p-0.5 text-muted opacity-0 hover:text-down group-hover:opacity-100 group-data-[highlighted]:opacity-100"
+              onPointerDown={(e) => e.stopPropagation()}
+                    onPointerUp={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                s.setPrefs({ chartTemplates: templates.filter((x) => x.name !== t.name) });
+              }}
+            >
+              <IconTrash size={14} />
+            </button>
+          </Menu.Item>
+        ))}
+        <MenuSep />
+        <MenuItem
+          icon={<IconPlus size={14} />}
+          onSelect={() => {
+            const name = window.prompt('Template name', `${chartStyleInfo(chart.style).label} ${chart.scaleMode}`);
+            if (!name) return;
+            s.setPrefs({ chartTemplates: [...templates.filter((x) => x.name !== name), { name, style: chart.style, scaleMode: chart.scaleMode, inverted: chart.inverted }] });
+            s.notify(`Template “${name}” saved`, 'success');
+          }}
+        >
+          Save current as template…
+        </MenuItem>
+        <MenuSep />
+        <MenuLabel>Indicator templates</MenuLabel>
+        <div className="px-3 pb-2 text-[12px] text-muted">Available once indicators are added (Indicators dialog).</div>
+      </MenuContent>
+    </Menu.Root>
+  );
+}
+
+export interface TopBarProps {
+  brand?: ReactNode;
+  storage: LayoutStorage;
+  fullscreen: boolean;
+  onToggleFullscreen(): void;
+}
+
+export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBarProps): JSX.Element {
+  const api = useTerminalApi();
+  const chart = useTerminal(activeChart);
+  const theme = useTerminal((s) => s.prefs.theme);
+  const canUndo = useTerminal((s) => s.past.length > 0);
+  const canRedo = useTerminal((s) => s.future.length > 0);
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [tier, setTier] = useState<Tier>('wide');
+  const s = api.getState();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => e && setTier(tierFor(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const show = (min: Tier): boolean => {
+    const order: Tier[] = ['tiny', 'narrow', 'mid', 'wide'];
+    return order.indexOf(tier) >= order.indexOf(min);
+  };
+  const ticker = chart.symbol.split(':')[1] ?? chart.symbol;
+
+  return (
+    <header ref={ref} role="toolbar" aria-label="Chart toolbar" className="flex h-11 shrink-0 items-center gap-0.5 border-b border-line bg-surface px-1.5" data-tier={tier} data-testid="topbar">
+      {brand !== undefined && brand !== null && show('narrow') && <div className="mr-1 flex shrink-0 items-center">{brand}</div>}
+      <Tip label="Symbol search" shortcut="/">
+        <button
+          type="button"
+          onClick={() => s.openSearch('symbol')}
+          className="inline-flex h-8 min-w-[96px] items-center gap-2 rounded-sm border border-line bg-bg px-2 text-left hover:border-accent"
+          aria-label={`Symbol search, current symbol ${ticker}`}
+          data-testid="symbol-button"
+        >
+          <IconSearch size={16} className="text-muted" />
+          <span className="font-semibold">{ticker}</span>
+        </button>
+      </Tip>
+      <BarButton label="Compare or add symbol" onClick={() => s.openSearch('compare')}>
+        <IconPlus />
+      </BarButton>
+      <Divider />
+      <IntervalMenu compact={!show('mid')} />
+      <Divider />
+      <ChartTypeMenu />
+      {show('mid') && (
+        <>
+          <Divider />
+          <BarButton label="Indicators (coming with the indicator library)" iconOnly={false} disabled>
+            <IconIndicators /> {show('wide') && <span className="text-[13px]">Indicators</span>}
+          </BarButton>
+          <TemplatesMenu />
+          <BarButton label="Create alert (coming with the alerts engine)" disabled>
+            <IconAlert />
+          </BarButton>
+          <BarButton label="Bar replay (coming with replay)" disabled>
+            <IconReplay />
+          </BarButton>
+        </>
+      )}
+      {show('narrow') && (
+        <>
+          <Divider />
+          <BarButton label="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={() => s.undo()} data-testid="undo">
+            <IconUndo />
+          </BarButton>
+          <BarButton label="Redo" shortcut="Ctrl+Y" disabled={!canRedo} onClick={() => s.redo()} data-testid="redo">
+            <IconRedo />
+          </BarButton>
+        </>
+      )}
+
+      <div className="flex-1" />
+
+      {show('narrow') && <LayoutGridMenu />}
+      {show('narrow') && <LayoutNameMenu storage={storage} />}
+      {show('narrow') && (
+        <BarButton label="Quick search" shortcut="Ctrl+K" onClick={() => s.setUi({ paletteOpen: true })} data-testid="palette-button">
+          <IconCommand />
+        </BarButton>
+      )}
+      {show('mid') && (
+        <BarButton label="Chart settings (coming with the settings dialog)" disabled>
+          <IconSettings />
+        </BarButton>
+      )}
+      {show('narrow') && (
+        <BarButton label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} shortcut="Shift+F" onClick={onToggleFullscreen} active={fullscreen}>
+          {fullscreen ? <IconExitFullscreen /> : <IconFullscreen />}
+        </BarButton>
+      )}
+      {show('mid') && <SnapshotMenu />}
+      {show('mid') && <NotificationsMenu />}
+      {show('narrow') && (
+        <BarButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => s.setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })} data-testid="theme-toggle">
+          {theme === 'dark' ? <IconSun /> : <IconMoon />}
+        </BarButton>
+      )}
+      {show('mid') && (
+        <BarButton label="Keyboard shortcuts and help" shortcut="?" onClick={() => s.setUi({ shortcutsOpen: true })}>
+          <IconHelp />
+        </BarButton>
+      )}
+
+      {!show('wide') && (
+        <Menu.Root>
+          <Tip label="More">
+            <Menu.Trigger asChild>
+              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-hover" aria-label="More" data-testid="more-menu">
+                <IconMore />
+              </button>
+            </Menu.Trigger>
+          </Tip>
+          <MenuContent align="end" className="w-60">
+            {!show('narrow') && (
+              <>
+                <MenuItem icon={<IconUndo size={16} />} shortcut="Ctrl+Z" disabled={!canUndo} onSelect={() => s.undo()}>Undo</MenuItem>
+                <MenuItem icon={<IconRedo size={16} />} shortcut="Ctrl+Y" disabled={!canRedo} onSelect={() => s.redo()}>Redo</MenuItem>
+                <MenuItem icon={<IconCommand size={16} />} shortcut="Ctrl+K" onSelect={() => s.setUi({ paletteOpen: true })}>Quick search</MenuItem>
+                <MenuItem shortcut="." onSelect={() => s.setUi({ layoutsOpen: true })}>Open layout…</MenuItem>
+                <MenuItem shortcut="Ctrl+S" onSelect={() => void s.save().then(() => s.notify('Layout saved', 'success'))}>Save layout</MenuItem>
+                <MenuItem icon={fullscreen ? <IconExitFullscreen size={16} /> : <IconFullscreen size={16} />} shortcut="Shift+F" onSelect={onToggleFullscreen}>
+                  {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                </MenuItem>
+                <MenuItem icon={theme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />} onSelect={() => s.setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })}>
+                  {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+                </MenuItem>
+                <MenuSep />
+              </>
+            )}
+            <MenuItem icon={<IconIndicators size={16} />} disabled>Indicators (coming soon)</MenuItem>
+            <MenuItem icon={<IconAlert size={16} />} disabled>Create alert (coming soon)</MenuItem>
+            <MenuItem icon={<IconReplay size={16} />} disabled>Bar replay (coming soon)</MenuItem>
+            <MenuItem icon={<IconHelp size={16} />} shortcut="?" onSelect={() => s.setUi({ shortcutsOpen: true })}>Keyboard shortcuts</MenuItem>
+          </MenuContent>
+        </Menu.Root>
+      )}
+    </header>
+  );
+}

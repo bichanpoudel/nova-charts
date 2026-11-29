@@ -158,6 +158,18 @@ class Canvas2DContext implements DrawContext {
     c.fill();
   }
 
+  fillBetween(xs: ArrayLike<number>, ys1: ArrayLike<number>, ys2: ArrayLike<number>, count: number, fill: Fill): void {
+    if (count < 1) return;
+    const c = this.ctx;
+    c.beginPath();
+    c.moveTo(xs[0]!, ys1[0]!);
+    for (let i = 1; i < count; i++) c.lineTo(xs[i]!, ys1[i]!);
+    for (let i = count - 1; i >= 0; i--) c.lineTo(xs[i]!, ys2[i]!);
+    c.closePath();
+    c.fillStyle = this.fillStyle(fill);
+    c.fill();
+  }
+
   fillRects(batch: RectBatch, color: string): void {
     const n = batch.count;
     if (n === 0) return;

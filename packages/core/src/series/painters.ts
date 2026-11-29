@@ -214,6 +214,15 @@ function paintCandles(a: PaintArgs): void {
   const halfWick = Math.floor(wickW / 2);
   const hollow = series.type === 'hollow-candles';
   const border = series.options.borderVisible && bodyW > 2;
+  // Volume candles: body width scales with volume relative to the visible maximum.
+  const byVolume = series.type === 'volume-candles';
+  let maxVol = 0;
+  if (byVolume) {
+    for (let i = from; i <= to; i++) {
+      const j = series.indexFor(i);
+      if (j >= 0 && st.volume[j]! > maxVol) maxVol = st.volume[j]!;
+    }
+  }
   for (let i = from; i <= to; i++) {
     const j = series.indexFor(i);
     if (j < 0) continue;
@@ -249,7 +258,13 @@ function paintCandles(a: PaintArgs): void {
     }
     const up = c >= o;
     (up ? upA : downA).push(cx - halfWick, top, wickW, Math.max(1, bot - top));
-    (up ? upB : downB).push(cx - halfBody, bTop, bodyW, bBot - bTop);
+    if (byVolume && maxVol > 0) {
+      const v = st.volume[j]!;
+      const w = Math.max(wickW, Math.round(Math.min(sd - 1, sd * 0.95) * (0.2 + (0.8 * (Number.isFinite(v) ? v : 0)) / maxVol)));
+      (up ? upB : downB).push(cx - Math.floor(w / 2), bTop, w, bBot - bTop);
+    } else {
+      (up ? upB : downB).push(cx - halfBody, bTop, bodyW, bBot - bTop);
+    }
   }
   ctx.fillRects(upA, col.wickUp);
   ctx.fillRects(downA, col.wickDown);
@@ -447,6 +462,125 @@ function paintColumns(a: PaintArgs, volume: boolean): void {
   ctx.fillRects(downA, downColor);
 }
 
+const ptsHigh = new PointBuffer();
+const ptsLow = new PointBuffer();
+
+/** HLC area: close line with fills from close up to high and down to low. */
+function paintHlcArea(a: PaintArgs): void {
+  const { ctx, ts, ps, series, from, to, theme } = a;
+  const st = series.store;
+  const dpr = ctx.pixelRatio;
+  const oy = a.y0;
+  const col = series.colors(theme);
+  pts.clear();
+  ptsHigh.clear();
+  ptsLow.clear();
+  const push = (x: number, h: number, l: number, c: number): void => {
+    pts.push(x, oy + ps.priceToY(c));
+    ptsHigh.push(x, oy + ps.priceToY(h));
+    ptsLow.push(x, oy + ps.priceToY(l));
+  };
+  if (ts.barSpacing * dpr >= 2) {
+    for (let i = from; i <= to; i++) {
+      const j = series.indexFor(i);
+      if (j >= 0) push(a.x0 + ts.indexToX(i), st.high[j]!, st.low[j]!, st.close[j]!);
+    }
+  } else {
+    eachBucket(a, (b) => push((b.xL + b.w / 2) / dpr, b.high, b.low, b.close));
+  }
+  if (pts.count === 0) return;
+  ctx.fillBetween(pts.xs, ptsHigh.ys, pts.ys, pts.count, theme.baselineTopFill);
+  ctx.fillBetween(pts.xs, pts.ys, ptsLow.ys, pts.count, theme.baselineBottomFill);
+  ctx.polyline(pts.xs, ptsHigh.ys, pts.count, { color: col.up, width: 1 });
+  ctx.polyline(pts.xs, ptsLow.ys, pts.count, { color: col.down, width: 1 });
+  ctx.polyline(pts.xs, pts.ys, pts.count, { color: col.line, width: series.options.lineWidth });
+}
+
+/**
+ * Kagi: vertical segments joined by horizontal connectors. The line turns
+ * thick (yang, up colour) when it rises above the previous shoulder and thin
+ * (yin, down colour) when it falls below the previous waist.
+ */
+function paintKagi(a: PaintArgs): void {
+  const { ctx, ts, ps, series, from, to, theme } = a;
+  const st = series.store;
+  const col = series.colors(theme);
+  const oy = a.y0;
+  const thick = Math.max(2, series.options.lineWidth + 1);
+  const thin = 1.25;
+  let yang = st.length > 0 && st.close[0]! >= st.open[0]!;
+  let shoulder = -Infinity;
+  let waist = Infinity;
+  const seg = (x1: number, p1: number, x2: number, p2: number, isYang: boolean): void => {
+    ctx.line(x1, oy + ps.priceToY(p1), x2, oy + ps.priceToY(p2), { color: isYang ? col.up : col.down, width: isYang ? thick : thin });
+  };
+  let prevX = NaN;
+  for (let j = 0; j <= Math.min(to, st.length - 1); j++) {
+    const o = st.open[j]!;
+    const c = st.close[j]!;
+    const visible = j >= from - 1;
+    const x = a.x0 + ts.indexToX(j);
+    if (visible && !Number.isNaN(prevX)) seg(prevX, o, x, o, yang);
+    if (c >= o) {
+      if (!yang && c > shoulder) {
+        if (visible) {
+          seg(x, o, x, shoulder, false);
+          seg(x, shoulder, x, c, true);
+        }
+        yang = true;
+      } else if (visible) seg(x, o, x, c, yang);
+      shoulder = c;
+    } else {
+      if (yang && c < waist) {
+        if (visible) {
+          seg(x, o, x, waist, true);
+          seg(x, waist, x, c, false);
+        }
+        yang = false;
+      } else if (visible) seg(x, o, x, c, yang);
+      waist = c;
+    }
+    prevX = x;
+  }
+}
+
+/** Point & figure: columns of X (rising) and O (falling) boxes. */
+function paintPnf(a: PaintArgs): void {
+  const { ctx, ts, ps, series, from, to, theme } = a;
+  const st = series.store;
+  const col = series.colors(theme);
+  const oy = a.y0;
+  const box = series.options.boxSize ?? 0;
+  const half = Math.max(1, Math.min(ts.barSpacing * 0.42, 14));
+  for (let i = from; i <= to; i++) {
+    const j = series.indexFor(i);
+    if (j < 0) continue;
+    const up = st.close[j]! >= st.open[j]!;
+    const color = up ? col.up : col.down;
+    const x = a.x0 + ts.indexToX(i);
+    const lo = st.low[j]!;
+    const hi = st.high[j]!;
+    const boxes = box > 0 ? Math.max(1, Math.round((hi - lo) / box)) : 1;
+    const boxPx = Math.abs(ps.priceToY(lo) - ps.priceToY(lo + (box || hi - lo)));
+    if (box <= 0 || boxPx < 4 || half < 2.5) {
+      const y1 = oy + ps.priceToY(hi);
+      const y2 = oy + ps.priceToY(lo);
+      ctx.fillRect(x - half, Math.min(y1, y2), half * 2, Math.max(1, Math.abs(y2 - y1)), color);
+      continue;
+    }
+    const r = Math.min(half, boxPx / 2) * 0.8;
+    for (let k = 0; k < boxes; k++) {
+      const yc = oy + ps.priceToY(lo + (k + 0.5) * box);
+      if (up) {
+        ctx.line(x - r, yc - r, x + r, yc + r, { color, width: 1.5 });
+        ctx.line(x - r, yc + r, x + r, yc - r, { color, width: 1.5 });
+      } else {
+        ctx.circles([x], [yc], 1, r, 'rgba(0,0,0,0)', { color, width: 1.5 });
+      }
+    }
+  }
+}
+
 export const PAINTERS: Record<SeriesType, SeriesPainter> = {
   candles: paintCandles,
   'hollow-candles': paintCandles,
@@ -459,4 +593,8 @@ export const PAINTERS: Record<SeriesType, SeriesPainter> = {
   baseline: paintBaseline,
   columns: (a) => paintColumns(a, false),
   volume: (a) => paintColumns(a, true),
+  'volume-candles': paintCandles,
+  'hlc-area': paintHlcArea,
+  kagi: paintKagi,
+  pnf: paintPnf,
 };

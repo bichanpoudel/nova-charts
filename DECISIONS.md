@@ -57,3 +57,19 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D25. Built-in "Go to live" button in the engine.** Every embedder gets it (option `zoom.goToLiveButton`), along with a `liveEdgeChange` event for hosts that want their own button.
 
 **D26. Playwright always builds and serves a fresh preview on port 4180.** A reused server on 4173 had silently tested a stale build during the audit.
+
+**D27. UI stack: Radix primitives, Tailwind v3.4, zustand.** Radix (MIT) supplies accessible dialogs, menus, popovers, tooltips and context menus (focus trapping, roving focus, ARIA). Styling is our own. Tailwind v4 was tried and rejected because it depends on `lightningcss` (MPL-2.0); v3.4's tree is MIT/ISC. Colours come from a preset (`packages/ui/tailwind-preset.js`) whose values are `color-mix(var(--nv-*))`, so opacity modifiers work and `tokens.json` stays the single source.
+
+**D28. The terminal is a library component.** `<Terminal adapter storage brand …>` in `@nova-charts/ui`. The demo is a thin host, so white-label customers ship the same shell.
+
+**D29. Chart types as transforms.** Heikin Ashi, Renko, Kagi, Line break, Range and Point & figure are pure functions from source columns to synthetic columns. Box sizes default to ATR(14) rounded to the tick size. Non-time-based bars carry the completing source bar's time (+1 ms per extra bar, so times stay strictly increasing). Footprint, session volume profile and TPO need trade-level data: they are listed with a "needs trades" badge and, when chosen, show an explanation and fall back to candles until order-flow data exists (§10).
+
+**D30. Market status comes from the symbol's session spec.** Regular, pre and post windows, weekdays, holidays and IANA zone are all supplied by the data adapter. Status and the next change are computed DST-correctly. A Sunday–Thursday +05:45 exchange in the mock shows that regional markets need no code changes.
+
+**D31. Layout documents are versioned (`version: 1`), and undo/redo snapshots the whole document.** That is simple and robust (documents are small). Switching the active chart is not an undo step. Autosave debounces 1.2 s. Thumbnails are 240 px JPEGs, dropped if storage quota runs out. `LayoutStorage` is an interface (localStorage and memory today, IndexedDB/REST later).
+
+**D32. Unbuilt features are visible but disabled, with an explicit label** ("coming with the indicator library", …). The UI never pretends a feature exists.
+
+**D33. Keyboard routing.** Letters typed on the chart open symbol search pre-filled; digits open the interval box; `/`, `.`, `?`, Ctrl+K, Ctrl+S, Ctrl+Z/Y, Shift+F/Alt+F, Alt+R/G/I/S. Keys are ignored while typing in inputs or while a dialog or menu is open. The interval box's text lives in the store, so fast typing cannot race a render (bug A11).
+
+**D34. Interim choices, revisited later.** Save as / Delete / template names use native prompt/confirm (P2: styled dialogs). UI strings are inline English until the i18n pass (§11), which extracts them into message files.

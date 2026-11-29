@@ -1,0 +1,232 @@
+import { BRAND } from '@nova-charts/core';
+import type { DataAdapter, SymbolInfo } from '@nova-charts/data';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { StoreApi } from 'zustand';
+import { BottomBar, resolveDisplayZone } from './BottomBar';
+import { ChartView } from './chart/ChartView';
+import { chartRegistry } from './chart/registry';
+import { CommandPalette, GoToDateDialog, ShortcutsDialog, type Command } from './dialogs';
+import { cn, TooltipProvider } from './primitives';
+import { LocalLayoutStorage, type LayoutStorage } from './state/storage';
+import { activeChart, createTerminalStore, gridShape, restoreLastLayout, StoreContext, useTerminal, useTerminalApi, type TerminalState } from './state/store';
+import { applyUiTokens } from './tokens-css';
+import { IntervalTypeBox } from './topbar/IntervalMenu';
+import { layoutThumbnail, OpenLayoutDialog } from './topbar/LayoutMenus';
+import { snapshotCanvas } from './topbar/SnapshotMenu';
+import { SymbolSearchDialog } from './topbar/SymbolSearch';
+import { TopBar } from './TopBar';
+
+export interface TerminalProps {
+  adapter: DataAdapter;
+  /** Layout persistence. Defaults to localStorage. */
+  storage?: LayoutStorage;
+  /** Brand slot at the left of the top bar. `null` hides it. Defaults to the configured product name. */
+  brand?: ReactNode;
+  /** Initial symbol/interval when no layout is restored (deep links override). */
+  initialSymbol?: string;
+  initialInterval?: string;
+  /** Read `?symbol=&interval=&layout=` from the URL. Default true. */
+  deepLinks?: boolean;
+  /** Extra commands for the command palette. */
+  commands?: Command[];
+  /** Access to the terminal store (automation, embedding). */
+  onReady?: (api: StoreApi<TerminalState>) => void;
+  className?: string;
+}
+
+function isTyping(t: EventTarget | null): boolean {
+  const el = t as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; storage: LayoutStorage; brand: ReactNode; commands?: Command[] }): JSX.Element {
+  const api = useTerminalApi();
+  const layout = useTerminal((s) => s.layout);
+  const theme = useTerminal((s) => s.prefs.theme);
+  const clockZone = useTerminal((s) => s.prefs.clockZone);
+  const toast = useTerminal((s) => s.toast);
+  const chart = useTerminal(activeChart);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [info, setInfo] = useState<SymbolInfo | null>(null);
+
+  useLayoutEffect(() => applyUiTokens(theme), [theme]);
+
+  useEffect(() => {
+    let alive = true;
+    adapter.resolveSymbol(chart.symbol).then(
+      (i) => alive && setInfo(i),
+      () => alive && setInfo(null),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [adapter, chart.symbol]);
+
+  const toggleFullscreen = useCallback(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else if (el.requestFullscreen) void el.requestFullscreen().catch(() => setFullscreen((f) => !f));
+    else setFullscreen((f) => !f);
+  }, []);
+  useEffect(() => {
+    const on = (): void => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+
+  // Global keyboard shortcuts.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const s = api.getState();
+      const mod = e.ctrlKey || e.metaKey;
+      const dialogOpen = s.search.open || s.paletteOpen || s.shortcutsOpen || s.goToDateOpen || s.layoutsOpen || s.intervalBox !== null || !!document.querySelector('[role="dialog"],[role="menu"]');
+      if (mod && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        s.setUi({ paletteOpen: !s.paletteOpen });
+        return;
+      }
+      // Keys typed before the interval box took focus belong to it.
+      if (s.intervalBox !== null && !isTyping(e.target) && /^[0-9a-zA-Z]$/.test(e.key) && !mod && !e.altKey) {
+        e.preventDefault();
+        s.setUi({ intervalBox: s.intervalBox + e.key });
+        return;
+      }
+      if (dialogOpen || isTyping(e.target)) return;
+      const chartId = activeChart(s).id;
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void s.save(layoutThumbnail(chartId)).then(() => s.notify('Layout saved', 'success'));
+      } else if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        s.undo();
+      } else if (mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        s.redo();
+      } else if (mod) {
+        return;
+      } else if ((e.shiftKey && e.key === 'F') || (e.altKey && e.code === 'KeyF')) {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (e.altKey && e.code === 'KeyS') {
+        e.preventDefault();
+        const c = snapshotCanvas(s.layout.charts.map((x) => x.id));
+        if (c) {
+          const a = document.createElement('a');
+          a.download = `${BRAND.storagePrefix}-snapshot.png`;
+          a.href = c.toDataURL('image/png');
+          a.click();
+        }
+      } else if (e.altKey && e.code === 'KeyG') {
+        e.preventDefault();
+        s.setUi({ goToDateOpen: true });
+      } else if (e.altKey && e.code === 'KeyI') {
+        e.preventDefault();
+        s.updateChart({ inverted: !activeChart(s).inverted });
+      } else if (e.altKey && e.code === 'KeyR') {
+        // The focused chart handles Alt+R itself; this covers focus elsewhere.
+        if (!(e.target as HTMLElement)?.closest?.('.nova-chart')) {
+          e.preventDefault();
+          chartRegistry.get(chartId)?.resetScales();
+        }
+      } else if (e.altKey) {
+        return;
+      } else if (e.key === '/') {
+        e.preventDefault();
+        s.openSearch('symbol');
+      } else if (e.key === '?') {
+        e.preventDefault();
+        s.setUi({ shortcutsOpen: true });
+      } else if (e.key === '.') {
+        e.preventDefault();
+        s.setUi({ layoutsOpen: true });
+      } else if (/^[a-zA-Z]$/.test(e.key) && !e.shiftKey) {
+        e.preventDefault();
+        s.openSearch('symbol', e.key.toUpperCase());
+      } else if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        s.setUi({ intervalBox: e.key });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [api, toggleFullscreen]);
+
+  const { rows, cols } = gridShape(layout.grid);
+  const displayZone = clockZone === 'local' ? Intl.DateTimeFormat().resolvedOptions().timeZone : resolveDisplayZone(clockZone, info);
+
+  return (
+    <div ref={rootRef} className={cn('flex h-full min-h-0 flex-col bg-bg text-fg', fullscreen && 'fixed inset-0 z-40')} data-testid="terminal">
+      <TopBar brand={brand} storage={storage} fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />
+      <main
+        className="grid min-h-0 flex-1 gap-px bg-line"
+        style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+        aria-label="Charts"
+      >
+        {layout.charts.map((c, i) => (
+          <ChartView key={c.id} slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} />
+        ))}
+      </main>
+      <BottomBar info={info} />
+      <SymbolSearchDialog adapter={adapter} />
+      <CommandPalette adapter={adapter} storage={storage} {...(commands ? { extraCommands: commands } : {})} />
+      <ShortcutsDialog />
+      <GoToDateDialog displayZone={displayZone} />
+      <OpenLayoutDialog storage={storage} />
+      <IntervalTypeBox />
+      <div aria-live="polite" className="pointer-events-none fixed bottom-12 right-4 z-[80]">
+        {toast && (
+          <div
+            role="status"
+            data-testid="toast"
+            className={cn('rounded-md border bg-raised px-3 py-2 text-[13px] shadow-lg', toast.kind === 'error' ? 'border-down' : toast.kind === 'success' ? 'border-up' : 'border-line')}
+          >
+            {toast.text}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The complete trading terminal: top bar, chart grid, bottom bar and dialogs. */
+export function Terminal({ adapter, storage, brand, initialSymbol, initialInterval, deepLinks = true, commands, onReady, className }: TerminalProps): JSX.Element {
+  const [store] = useState(() => {
+    const st = storage ?? new LocalLayoutStorage();
+    const params = deepLinks && typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    const symbol = params?.get('symbol') ?? initialSymbol;
+    const interval = params?.get('interval') ?? initialInterval;
+    return {
+      storage: st,
+      api: createTerminalStore(st, { ...(symbol ? { symbol } : {}), ...(interval ? { interval } : {}) }),
+      params,
+    };
+  });
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      const { params, api, storage: st } = store;
+      const layoutId = params?.get('layout');
+      if (layoutId) await api.getState().openLayout(layoutId);
+      else if (!params?.get('symbol')) await restoreLastLayout(api, st);
+      setReady(true);
+      onReady?.(api);
+    })();
+    // Runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <StoreContext.Provider value={store.api}>
+      <TooltipProvider delayDuration={350} skipDelayDuration={150}>
+        <div className={cn('h-full', className)}>
+          {ready ? <Shell adapter={adapter} storage={store.storage} brand={brand === undefined ? <span className="px-1 text-[13px] font-semibold text-accent">{BRAND.name}</span> : brand} {...(commands ? { commands } : {})} /> : null}
+        </div>
+      </TooltipProvider>
+    </StoreContext.Provider>
+  );
+}

@@ -17,6 +17,8 @@ export interface RandomWalkOptions {
   baseVolume?: number;
 }
 
+const dayKey = (local: number): string => new Date(local).toISOString().slice(0, 10);
+
 const DAY = 86_400_000;
 const YEAR = 365.25 * DAY;
 
@@ -33,6 +35,8 @@ export function alignTime(t: number, interval: string): number {
   const p = parseInterval(interval);
   const d = new Date(t);
   switch (p.unit) {
+    case 'T':
+      return t; // tick bars have no grid
     case 'M': {
       const months = d.getUTCFullYear() * 12 + d.getUTCMonth();
       const aligned = months - (months % p.count);
@@ -67,11 +71,12 @@ export function inSession(t: number, interval: string, session: SessionSpec | un
   if (p.unit === 'D') {
     // Daily bars are stamped at 00:00 UTC of the trading date.
     const dow = new Date(t).getUTCDay();
-    return session.days.includes(dow);
+    return session.days.includes(dow) && !(session.holidays?.includes(dayKey(t)) ?? false);
   }
   const local = tz.toLocal(t);
   const dow = new Date(local).getUTCDay();
   if (!session.days.includes(dow)) return false;
+  if (session.holidays?.includes(dayKey(local))) return false;
   const minute = Math.floor((((local % DAY) + DAY) % DAY) / 60_000);
   return minute >= session.open && minute < session.close;
 }
@@ -89,12 +94,16 @@ export function generateRandomWalk(o: RandomWalkOptions): BarColumns {
   let t = alignTime(o.endTime, o.interval);
   let guard = 0;
   const maxSteps = count * 40 + 1000;
+  const pi = parseInterval(o.interval);
+  // Tick bars: irregular spacing, roughly 0.4 s per trade on average.
+  const gapRand = mulberry32((o.seed ^ 0x9e3779b9) >>> 0);
+  const tickGap = (): number => Math.max(1, Math.round(-Math.log(1 - gapRand()) * pi.count * 400));
   while (n < count && guard++ < maxSteps) {
     if (inSession(t, o.interval, o.session, tz)) {
       times[count - 1 - n] = t;
       n++;
     }
-    t = stepBack(t, o.interval);
+    t = pi.isTick ? t - tickGap() : stepBack(t, o.interval);
   }
   const offset = count - n;
   const len = n;

@@ -27,6 +27,8 @@ export interface ChartTheme {
   readonly volumeUp: string;
   readonly volumeDown: string;
   readonly sessionBreak: string;
+  /** Background of shaded bars (e.g. extended hours). */
+  readonly sessionShade: string;
   readonly paneSeparator: string;
   readonly paneSeparatorHover: string;
   readonly labelText: string;

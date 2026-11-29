@@ -1,6 +1,6 @@
 import type { Bar, BarColumns } from '@nova-charts/core';
 
-export type SymbolType = 'crypto' | 'stock' | 'forex' | 'index' | 'futures' | 'fund';
+export type SymbolType = 'crypto' | 'stock' | 'forex' | 'index' | 'futures' | 'fund' | 'bond' | 'economy';
 
 /** Trading session. Times are minutes from local midnight in `timeZone`. */
 export type SessionSpec =
@@ -12,7 +12,15 @@ export type SessionSpec =
       open: number;
       close: number;
       timeZone: string;
+      /** Exchange-local dates (YYYY-MM-DD) with no trading. */
+      holidays?: readonly string[];
     };
+
+/** Pre- and post-market windows, minutes from local midnight in the session time zone. */
+export interface ExtendedSession {
+  pre?: readonly [number, number];
+  post?: readonly [number, number];
+}
 
 export interface SymbolInfo {
   /** Unique id, conventionally `EXCHANGE:TICKER`. */
@@ -26,6 +34,10 @@ export interface SymbolInfo {
   /** Exchange time zone (IANA). */
   timezone: string;
   session: SessionSpec;
+  /** Extended-hours windows (equities). */
+  extendedSession?: ExtendedSession;
+  /** ISO 3166 country code of the listing (for flags/badges). */
+  country?: string;
   pricePrecision: number;
   minMove: number;
   supportedIntervals: readonly string[];
@@ -38,6 +50,14 @@ export interface SymbolSearchResult {
   name: string;
   exchange: string;
   type: SymbolType;
+  country?: string;
+}
+
+export interface ExchangeInfo {
+  code: string;
+  name: string;
+  country: string;
+  timezone: string;
 }
 
 export interface SymbolSearchFilters {
@@ -49,8 +69,15 @@ export interface SymbolSearchFilters {
 export interface GetBarsOptions {
   /** Return exactly this many bars ending at `to`, ignoring `from`, when supported. */
   countBack?: number;
+  /** Include pre/post-market bars when the symbol has an extended session. */
+  extendedHours?: boolean;
   /** True on the first request for a symbol/interval pair. */
   firstRequest?: boolean;
+}
+
+export interface SubscribeOptions {
+  /** Stream pre/post-market updates too. */
+  extendedHours?: boolean;
 }
 
 export interface GetBarsResult {
@@ -86,8 +113,10 @@ export interface DataAdapter {
   /** Bars with `from <= time <= to` (UTC ms). */
   getBars(symbol: SymbolInfo, interval: string, from: number, to: number, options?: GetBarsOptions): Promise<GetBarsResult>;
   /** Stream live updates. `onBar` receives either an update of the last bar or a new bar. Returns a subscription id. */
-  subscribe(symbol: SymbolInfo, interval: string, onBar: (bar: Bar) => void): string;
+  subscribe(symbol: SymbolInfo, interval: string, onBar: (bar: Bar) => void, options?: SubscribeOptions): string;
   unsubscribe(subscriptionId: string): void;
+  /** Exchanges for search filters. */
+  getExchanges?(): Promise<ExchangeInfo[]>;
   getMarks?(symbol: SymbolInfo, from: number, to: number): Promise<Mark[]>;
   getEvents?(symbol: SymbolInfo, from: number, to: number): Promise<TimeEvent[]>;
   /** Release sockets and timers. */
