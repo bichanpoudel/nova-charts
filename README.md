@@ -2,15 +2,26 @@
 
 A white-label, open-source financial charting platform with its own high-performance rendering engine. MIT licensed, with no required branding.
 
-> **Status:** Phase 1 (core engine) is complete. See [PROGRESS.md](PROGRESS.md) for what's done and what's next, and [DECISIONS.md](DECISIONS.md) for the reasoning behind the architecture.
+> **Status:** core engine, terminal shell (top bar, header, bottom bar, layouts) and the drawing framework with 96 tools are done. Indicators are next. See [PROGRESS.md](PROGRESS.md) and [DECISIONS.md](DECISIONS.md).
+
+## Documentation
+
+| Guide | For |
+| --- | --- |
+| [Getting started](docs/GETTING-STARTED.md) | Run the demo; embed a chart, the web component or the full terminal |
+| [Data adapters](docs/DATA-ADAPTERS.md) | Connect your own market data (REST, WebSocket, CSV) |
+| [Drawings](docs/DRAWINGS.md) | Draw from code, save/load, smart analyses, write custom tools |
+| [Automation](docs/AUTOMATION.md) | Drive the terminal from scripts, tests or LLM tool calls |
+| [AGENTS.md](AGENTS.md) and [llms.txt](llms.txt) | AI coding agents and LLMs working with this repo |
 
 ## Packages
 
 | Package | What it is |
 | --- | --- |
-| `@nova-charts/core` | Framework-agnostic engine: scales, renderer, series, interaction. Zero dependencies, 26.5 KB gzip. |
-| `@nova-charts/data` | `DataAdapter` interface and adapters (deterministic mock today; CSV and exchange feeds next). |
-| `@nova-charts/ui` | React components (`<NovaChart>` wrapper today; the full terminal UI in Phase 4). |
+| `@nova-charts/core` | Framework-agnostic engine: scales, renderer, series, interaction. Zero dependencies, about 34 KB gzip. |
+| `@nova-charts/data` | `DataAdapter` interface and a deterministic mock adapter. |
+| `@nova-charts/drawings` | Drawing framework: 96 tools, smart analyses (trendlines, S/R, FVG, order blocks…), custom tool API. |
+| `@nova-charts/ui` | React: `<NovaChart>` wrapper and the full `<Terminal>`. |
 | `apps/demo` | Demo terminal and performance test bench. |
 
 ## Quick start

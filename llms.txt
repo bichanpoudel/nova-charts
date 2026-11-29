@@ -1,0 +1,35 @@
+# Nova Charts
+
+> White-label, MIT-licensed financial charting engine (TypeScript, Canvas 2D, zero dependencies) plus a React trading terminal with 96 drawing tools. Market data comes from a pluggable DataAdapter. Times are UTC milliseconds; bars are { time, open, high, low, close, volume }.
+
+Packages: @nova-charts/core (engine), @nova-charts/data (DataAdapter contract, MockAdapter), @nova-charts/drawings (DrawingManager, tools, smart analyses), @nova-charts/ui (React <Terminal>, <NovaChart>). Not on npm yet: use the pnpm workspace, or `pnpm build` and `pnpm pack`.
+
+Minimal chart:
+  const chart = createChart(el, { theme: 'dark' });
+  chart.addSeries('candles').setData(bars);
+
+Full terminal:
+  <Terminal adapter={new MockAdapter()} initialSymbol="NOVX:BTCUSD" initialInterval="1m" onReady={(api) => ...} />
+
+Intervals: count + unit, where unit is T (ticks), s, m, h, D, W or M. Examples: 1m, 15m, 4h, 1D.
+
+## Docs
+
+- [README](README.md): overview, packages, quick start
+- [Getting started](docs/GETTING-STARTED.md): run the demo; embed a bare chart, the web component, the React chart or the full terminal
+- [Data adapters](docs/DATA-ADAPTERS.md): the DataAdapter contract, a REST + WebSocket template, static/CSV data
+- [Drawings](docs/DRAWINGS.md): DrawingManager, drawing from code with make(), tool ids, save/load, smart analyses, custom tools
+- [Automation](docs/AUTOMATION.md): terminal store actions, deep links, mapping LLM tool calls to chart actions
+- [AGENTS.md](AGENTS.md): repo map, commands and rules for AI coding agents
+
+## Source of truth
+
+- [packages/core/src/index.ts](packages/core/src/index.ts): every engine export
+- [packages/data/src/types.ts](packages/data/src/types.ts): DataAdapter and SymbolInfo types
+- [packages/drawings/src/types.ts](packages/drawings/src/types.ts): Drawing, ToolDefinition, Shape
+- [packages/ui/src/state/store.ts](packages/ui/src/state/store.ts): TerminalState actions
+
+## Optional
+
+- [PROGRESS.md](PROGRESS.md): what is built and what is next
+- [DECISIONS.md](DECISIONS.md): architecture decisions
