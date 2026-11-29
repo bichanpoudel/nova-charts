@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { formatCompact, formatCountdown, formatPercent, formatPrice, TimeZoneResolver, type Bar } from '@nova-charts/core';
 import { marketStatus, type MarketStatus, type SymbolInfo } from '@nova-charts/data';
 import { useEffect, useState } from 'react';
@@ -60,6 +61,8 @@ function MarketStatusPill({ info }: { info: SymbolInfo }): JSX.Element {
 }
 
 export interface ChartHeaderProps {
+  /** Extra rows under the symbol line (indicator legends). */
+  extra?: ReactNode;
   info: SymbolInfo | null;
   interval: string;
   bar: Bar | null;
@@ -69,7 +72,7 @@ export interface ChartHeaderProps {
   onRemoveCompare(symbol: string): void;
 }
 
-export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolClick, onRemoveCompare }: ChartHeaderProps): JSX.Element | null {
+export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolClick, onRemoveCompare, extra }: ChartHeaderProps): JSX.Element | null {
   const [compact, setCompact] = useState(false);
   if (!info) return null;
   const prec = info.pricePrecision;
@@ -137,6 +140,7 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
           ))}
         </div>
       )}
+      {extra}
     </div>
   );
 }

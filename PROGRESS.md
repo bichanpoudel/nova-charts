@@ -11,10 +11,11 @@
 | Engine additions for 3–4 | tick intervals, 6 transform chart types + 4 painters, bar shading, price-to-bar lock, `priceScaleChange` event | `transforms.test.ts`, `market-status.test.ts` |
 | 7. Drawing framework, 96 drawing tools + 10 smart analyses, left toolbar, floating toolbar, settings, object tree | done (indicator-dependent bits wait for §6; describe-to-draw waits for §11.7) | `drawings.test.ts`, `e2e/drawings.spec.ts` |
 | Docs for users and AI agents | done | `docs/` (getting started, data adapters, drawings, automation), `AGENTS.md`, `llms.txt`; examples checked by `packages/ui/src/docs-examples.test.ts` |
-| 6. Indicators dialog + 150 indicators | next | |
+| 6. Indicators: library, dialog, legends, settings | done: 157 indicators in `@nova-charts/indicators`, `IndicatorManager`, dialog (Ctrl+I), pane legends, settings, undo, saved in layouts | `indicators.test.ts`, `e2e/indicators.spec.ts`, `audit/visual-indicators.png` |
+| Papaya Script (Pine-compatible scripting) | next | |
 | 5, 8–13 | pending | |
 
-Test counts: 96 unit, 31 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 107 unit, 33 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

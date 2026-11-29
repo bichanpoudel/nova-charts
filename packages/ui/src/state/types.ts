@@ -1,5 +1,6 @@
 import type { ChartStyle, PriceScaleMode, ThemeMode, ZoomAnchor } from '@nova-charts/core';
 import type { Drawing, DrawingStyle, MagnetMode, ParamValue } from '@nova-charts/drawings';
+import type { IndicatorInstance } from '@nova-charts/indicators';
 
 /** One chart in a layout. Serialisable. */
 export interface ChartSlot {
@@ -13,6 +14,8 @@ export interface ChartSlot {
   extendedHours: boolean;
   /** Overlay symbols (compare). */
   compare: string[];
+  /** Indicators on this chart, in pane order. Optional for layouts saved before indicators existed. */
+  indicators?: IndicatorInstance[];
 }
 
 export type GridId = '1' | '2h' | '2v' | '3' | '4' | '6' | '8' | '16' | `custom:${number}x${number}`;

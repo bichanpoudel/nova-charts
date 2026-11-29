@@ -19,6 +19,7 @@ import { allTools } from '@nova-charts/drawings';
 import { DrawingSettingsDialog } from './drawings/DrawingSettings';
 import { FavoritesBar, LeftToolbar, toolShortcut } from './drawings/LeftToolbar';
 import { ObjectTree } from './drawings/ObjectTree';
+import { IndicatorSettingsDialog, IndicatorsDialog } from './indicators/IndicatorDialogs';
 
 export interface TerminalProps {
   adapter: DataAdapter;
@@ -91,6 +92,11 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
       if (mod && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
         s.setUi({ paletteOpen: !s.paletteOpen });
+        return;
+      }
+      if (mod && !e.altKey && !e.shiftKey && e.code === 'KeyI' && !isTyping(e.target)) {
+        e.preventDefault();
+        s.setUi({ indicatorsOpen: !s.indicatorsOpen });
         return;
       }
       // Keys typed before the interval box took focus belong to it.
@@ -214,6 +220,8 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
       </div>
       <FavoritesBar />
       <DrawingSettingsDialog />
+      <IndicatorsDialog />
+      <IndicatorSettingsDialog />
       <BottomBar info={info} />
       <SymbolSearchDialog adapter={adapter} />
       <CommandPalette adapter={adapter} storage={storage} {...(commands ? { extraCommands: commands } : {})} />

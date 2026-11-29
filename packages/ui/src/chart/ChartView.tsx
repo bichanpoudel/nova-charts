@@ -19,6 +19,7 @@ import { cn, Kbd, shortcutLabel } from '../primitives';
 import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
 import { useChartDrawings } from '../drawings/useChartDrawings';
+import { useChartIndicators } from '../indicators/useChartIndicators';
 import { ChartHeader, COMPARE_COLORS } from './ChartHeader';
 import { applyRange, barsForRange, rangeInfo } from './ranges';
 import { chartRegistry } from './registry';
@@ -106,6 +107,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
 
   useEffect(() => chartRef.current?.setTheme(theme), [theme]);
   const drawingsUi = useChartDrawings(chartRef, slot, active);
+  const indicatorsUi = useChartIndicators(chartRef, slot, index);
   useEffect(() => chartRef.current?.applyOptions({ zoom: { anchor: prefs.zoomAnchor }, timeScale: { rightOffset: prefs.rightOffset } }), [prefs.zoomAnchor, prefs.rightOffset]);
   useEffect(() => {
     const c = chartRef.current;
@@ -376,7 +378,9 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
       </ContextMenu.Root>
 
       {drawingsUi.overlay}
+      {indicatorsUi.paneLegends}
       <ChartHeader
+        extra={indicatorsUi.overlayLegend}
         info={info}
         interval={slot.interval}
         bar={bar.bar}

@@ -337,12 +337,16 @@ function buildLinePoints(a: PaintArgs): void {
   const oy = a.y0;
   pts.clear();
   const sd = ts.barSpacing * dpr;
+  const breaks = series.type === 'line';
   if (sd >= 2) {
     for (let i = from; i <= to; i++) {
       const j = series.indexFor(i);
       if (j < 0) continue;
       const v = sourceValue(st, j, src);
-      if (!Number.isFinite(v)) continue;
+      if (!Number.isFinite(v)) {
+        if (breaks && pts.count > 0 && !Number.isNaN(pts.xs[pts.count - 1]!)) pts.push(NaN, NaN);
+        continue;
+      }
       pts.push(ox + ts.indexToX(i), oy + ps.priceToY(v));
     }
     return;
@@ -460,6 +464,41 @@ function paintColumns(a: PaintArgs, volume: boolean): void {
   }
   ctx.fillRects(upA, upColor);
   ctx.fillRects(downA, downColor);
+}
+
+/** Histogram: columns from zero, up colour for values >= 0. Dense views keep the largest |v| per device column. */
+function paintHistogram(a: PaintArgs): void {
+  const { ctx, ts, ps, series, from, to, theme } = a;
+  const dpr = ctx.pixelRatio;
+  const st = series.store;
+  const oy = a.y0;
+  const sd = ts.barSpacing * dpr;
+  const base = Math.round((oy + Math.max(0, Math.min(a.height, ps.priceToY(0)))) * dpr);
+  const w = sd < LOD_SPACING_DEV ? 1 : bodyGeometry(sd, dpr).bodyW;
+  const half = Math.floor(w / 2);
+  clearAll();
+  let col = NaN;
+  let best = NaN;
+  const flush = (): void => {
+    if (!Number.isFinite(best)) return;
+    const y = Math.round((oy + ps.priceToY(best)) * dpr);
+    (best >= 0 ? upA : downA).push(col - half, Math.min(y, base), w, Math.max(1, Math.abs(base - y)));
+  };
+  for (let i = from; i <= to; i++) {
+    const j = series.indexFor(i);
+    if (j < 0) continue;
+    const v = st.close[j]!;
+    if (!Number.isFinite(v)) continue;
+    const cx = Math.round((a.x0 + ts.indexToX(i)) * dpr);
+    if (cx !== col) {
+      flush();
+      col = cx;
+      best = v;
+    } else if (Math.abs(v) > Math.abs(best)) best = v;
+  }
+  flush();
+  ctx.fillRects(upA, series.options.upColor ?? theme.up);
+  ctx.fillRects(downA, series.options.downColor ?? theme.down);
 }
 
 const ptsHigh = new PointBuffer();
@@ -597,4 +636,5 @@ export const PAINTERS: Record<SeriesType, SeriesPainter> = {
   'hlc-area': paintHlcArea,
   kagi: paintKagi,
   pnf: paintPnf,
+  histogram: paintHistogram,
 };

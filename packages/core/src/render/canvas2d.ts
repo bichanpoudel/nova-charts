@@ -139,9 +139,21 @@ class Canvas2DContext implements DrawContext {
     c.lineJoin = style.join ?? 'round';
     c.lineCap = style.cap ?? 'round';
     c.beginPath();
-    c.moveTo(xs[0]!, ys[0]!);
-    for (let i = 1; i < count; i++) c.lineTo(xs[i]!, ys[i]!);
-    if (count === 1) c.lineTo(xs[0]! + 0.01, ys[0]!);
+    // A NaN point breaks the line (indicator gaps); the next point starts a new segment.
+    let pen = false;
+    for (let i = 0; i < count; i++) {
+      const x = xs[i]!;
+      if (Number.isNaN(x)) {
+        pen = false;
+        continue;
+      }
+      if (pen) c.lineTo(x, ys[i]!);
+      else {
+        c.moveTo(x, ys[i]!);
+        if (i + 1 >= count || Number.isNaN(xs[i + 1]!)) c.lineTo(x + 0.01, ys[i]!);
+        pen = true;
+      }
+    }
     c.stroke();
     c.setLineDash([]);
   }

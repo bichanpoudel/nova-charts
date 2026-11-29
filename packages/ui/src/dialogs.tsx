@@ -32,6 +32,7 @@ export function buildCommands(api: StoreApi<TerminalState>, extra: Command[] = [
     { id: 'reset', label: 'Reset chart view', group: 'Chart', shortcut: 'Alt+R', run: () => chartRegistry.get(chartId())?.resetScales() },
     { id: 'live', label: 'Go to live', group: 'Chart', shortcut: 'End', run: () => chartRegistry.get(chartId())?.timeScale().scrollToRealtime() },
     { id: 'fit', label: 'Fit all data', group: 'Chart', run: () => chartRegistry.get(chartId())?.timeScale().fitContent() },
+    { id: 'indicators', label: 'Indicators…', group: 'Chart', shortcut: 'Ctrl+I', keywords: 'study studies rsi macd', run: () => s().setUi({ indicatorsOpen: true }) },
     { id: 'goto', label: 'Go to date…', group: 'Chart', shortcut: 'Alt+G', run: () => s().setUi({ goToDateOpen: true }) },
     { id: 'log', label: 'Price scale: logarithmic', group: 'Scale', keywords: 'log', run: () => s().updateChart({ scaleMode: 'log' }) },
     { id: 'pct', label: 'Price scale: percent', group: 'Scale', run: () => s().updateChart({ scaleMode: 'percent' }) },
@@ -198,6 +199,7 @@ export const SHORTCUTS: ReadonlyArray<{ group: string; items: Array<[string, str
     items: [
       ['Ctrl+K', 'Quick search / command palette'],
       ['/', 'Symbol search'],
+      ['Ctrl+I', 'Indicators'],
       ['Type a letter', 'Symbol search pre-filled'],
       ['Type a number', 'Change interval'],
       ['Ctrl+S', 'Save layout'],

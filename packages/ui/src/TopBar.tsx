@@ -144,7 +144,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
       {show('mid') && (
         <>
           <Divider />
-          <BarButton label="Indicators (coming with the indicator library)" iconOnly={false} disabled>
+          <BarButton label="Indicators" shortcut="Ctrl+I" iconOnly={false} onClick={() => s.setUi({ indicatorsOpen: true })} data-testid="indicators-button">
             <IconIndicators /> {show('wide') && <span className="text-[13px]">Indicators</span>}
           </BarButton>
           <TemplatesMenu />

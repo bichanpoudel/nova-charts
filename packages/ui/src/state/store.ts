@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import type { LayoutStorage } from './storage';
 import type { Drawing } from '@nova-charts/drawings';
+import type { IndicatorInstance } from '@nova-charts/indicators';
 import type { ChartSlot, GridId, LayoutDoc, Notice, Prefs, SaveStatus } from './types';
 
 export const GRID_PRESETS: ReadonlyArray<{ id: GridId; label: string; rows: number; cols: number }> = [
@@ -94,6 +95,10 @@ export interface TerminalState {
   activeTool: string | null;
   /** Drawing whose settings dialog is open. */
   drawingSettings: { chartId: string; drawingId: string } | null;
+  /** Indicators dialog open. */
+  indicatorsOpen: boolean;
+  /** Indicator whose settings dialog is open (on the active chart). */
+  indicatorSettings: { chartId: string; indicatorId: string } | null;
   rangeRequest: { chartId: string; range: RangeId; nonce: number } | null;
   dateRequest: { chartId: string; time: number; nonce: number } | null;
 
@@ -121,10 +126,14 @@ export interface TerminalState {
   markNoticesRead(): void;
   openSearch(mode?: SearchMode, initial?: string): void;
   closeSearch(): void;
-  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings'>>): void;
+  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings' | 'indicatorsOpen' | 'indicatorSettings'>>): void;
   /** Replace the drawings of a symbol (undoable). */
   setDrawings(symbol: string, drawings: Drawing[]): void;
   setActiveTool(type: string | null): void;
+  /** Add an indicator to a chart (default: active). Returns its id. */
+  addIndicator(type: string, inputs?: IndicatorInstance['inputs'], index?: number): string;
+  updateIndicator(id: string, patch: Partial<Omit<IndicatorInstance, 'id' | 'type'>>, index?: number): void;
+  removeIndicator(id: string, index?: number): void;
   requestRange(range: RangeId): void;
   requestDate(time: number): void;
 }
@@ -178,6 +187,8 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       intervalBox: null,
       activeTool: null,
       drawingSettings: null,
+      indicatorsOpen: false,
+      indicatorSettings: null,
       rangeRequest: null,
       dateRequest: null,
 
@@ -327,6 +338,26 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       },
       setActiveTool(type) {
         set({ activeTool: type });
+      },
+      addIndicator(type, inputs = {}, index) {
+        const { layout } = get();
+        const slot = layout.charts[index ?? layout.active];
+        const id = newId('i');
+        if (!slot) return id;
+        get().updateChart({ indicators: [...(slot.indicators ?? []), { id, type, inputs: { ...inputs } }] }, index);
+        return id;
+      },
+      updateIndicator(id, patch, index) {
+        const { layout } = get();
+        const slot = layout.charts[index ?? layout.active];
+        if (!slot) return;
+        get().updateChart({ indicators: (slot.indicators ?? []).map((x) => (x.id === id ? { ...x, ...patch } : x)) }, index);
+      },
+      removeIndicator(id, index) {
+        const { layout } = get();
+        const slot = layout.charts[index ?? layout.active];
+        if (!slot) return;
+        get().updateChart({ indicators: (slot.indicators ?? []).filter((x) => x.id !== id) }, index);
       },
       requestRange(range) {
         const c = get().layout.charts[get().layout.active];

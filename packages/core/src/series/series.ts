@@ -20,7 +20,8 @@ export type SeriesType =
   | 'volume-candles'
   | 'hlc-area'
   | 'kagi'
-  | 'pnf';
+  | 'pnf'
+  | 'histogram';
 
 export const SERIES_TYPES: readonly SeriesType[] = [
   'candles',
@@ -38,6 +39,7 @@ export const SERIES_TYPES: readonly SeriesType[] = [
   'hlc-area',
   'kagi',
   'pnf',
+  'histogram',
 ];
 
 export type PriceSource = 'open' | 'high' | 'low' | 'close' | 'hl2' | 'hlc3' | 'ohlc4';
@@ -281,6 +283,10 @@ export class Series {
     }
     if (this.options.source === 'close') {
       this.rmmClose.query(a, b, out);
+      if (this.type === 'histogram') {
+        out[0] = Math.min(out[0], 0);
+        out[1] = Math.max(out[1], 0);
+      }
       if (this.type === 'baseline' && this.options.baseValue !== undefined) {
         out[0] = Math.min(out[0], this.options.baseValue);
         out[1] = Math.max(out[1], this.options.baseValue);

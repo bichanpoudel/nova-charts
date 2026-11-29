@@ -21,3 +21,5 @@ export {
 export type { ChartSlot, LayoutDoc, GridId, Prefs, Notice, SaveStatus } from './state/types';
 export { parseTypedInterval, intervalLongName, INTERVAL_GROUPS } from './topbar/IntervalMenu';
 export * from './icons';
+export { indicatorRegistry } from './indicators/useChartIndicators';
+export { IndicatorsDialog, IndicatorSettingsDialog } from './indicators/IndicatorDialogs';

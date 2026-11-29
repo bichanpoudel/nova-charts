@@ -87,3 +87,13 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D40. Selection and input conventions.** Ctrl/Cmd+drag on empty chart = box select (plain drag must keep panning). Shift+drag = quick measure. Shift while placing = 45° angle steps. Alt while placing = bypass magnet. Selecting a grouped drawing selects its group. Delete/copy/paste/clone work terminal-wide while a drawing is selected, so clicking the floating toolbar doesn't break the keyboard.
 
 **D41. Smart tools emit ordinary drawings in one group.** Analyses (pivots, FVG, BOS/CHoCH, zones, harmonics, sessions) are pure functions over the visible bars and return regular drawings (rectangles, lines, markers, XABCD), grouped so they can be moved, hidden or removed together and undone in one step. They are snapshots, not live indicators; live versions belong to the indicator library (§6).
+
+## Indicators
+
+**D-I1. Indicators are data plus a pure `compute`.** A definition lists inputs, plots and levels and returns one `Float64Array` per plot over the whole series, NaN where undefined. The same function runs in the chart, in tests and on a server (`computeIndicator`). Instances (`{ id, type, inputs, colors, hidden }`) are plain JSON inside the layout, so they undo, save and sync like any other layout change.
+
+**D-I2. Plots are ordinary core series.** Lines, step lines, areas, columns and a new `histogram` series type (grows from zero, coloured by sign). Line series now break at NaN, so SuperTrend, PSAR and stops draw as separate segments. No indicator-specific painting in the engine.
+
+**D-I3. Full recompute, throttled.** Each live update recomputes all indicators at most every 150 ms. All 157 together take about 250 ms on 20k bars, so a typical chart with a few indicators costs a few ms per update. Incremental (last-bar) updates can come later if profiling asks for it.
+
+**D-I4. Indicators compute on the displayed bars.** With Heikin Ashi or Renko selected, indicators use those bars. Forward-shifted plots (Ichimoku spans, Alligator) are not drawn beyond the last bar yet.
