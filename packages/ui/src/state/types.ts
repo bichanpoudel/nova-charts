@@ -74,6 +74,9 @@ export interface Prefs {
   toolShortcuts: Record<string, string>;
   objectTreeOpen: boolean;
   recentEmoji: string[];
+  /** Watchlist symbols and panel visibility. */
+  watchlist: string[];
+  watchlistOpen: boolean;
   /** Starred indicator types (shown first in the dialog). */
   favoriteIndicators: string[];
   /** Price alerts (watched while the terminal is open). */

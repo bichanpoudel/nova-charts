@@ -1,7 +1,8 @@
 import type { Chart } from '@nova-charts/core';
 import { IndicatorManager, onIndicatorsChange, registerBuiltInIndicators, type IndicatorInstance, type IndicatorLegendRow } from '@nova-charts/indicators';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { IconClose, IconEye, IconSettings } from '../icons';
+import { getIndicator } from '@nova-charts/indicators';
+import { IconChevronDown, IconChevronRight, IconClose, IconExitFullscreen, IconEye, IconFullscreen, IconSettings } from '../icons';
 import { cn, Tip } from '../primitives';
 import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
@@ -19,7 +20,15 @@ export const indicatorRegistry = {
   get: (id: string | undefined): IndicatorManager | undefined => (id ? managers.get(id) : undefined),
 };
 
-function LegendRow({ row, chartId, index }: { row: IndicatorLegendRow; chartId: string; index: number }): JSX.Element {
+interface PaneControls {
+  canUp: boolean;
+  canDown: boolean;
+  maximized: boolean;
+  move(dir: -1 | 1): void;
+  maximize(): void;
+}
+
+function LegendRow({ row, chartId, index, pane }: { row: IndicatorLegendRow; chartId: string; index: number; pane?: PaneControls }): JSX.Element {
   const api = useTerminalApi();
   const s = api.getState();
   const btn = 'inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg';
@@ -33,6 +42,25 @@ function LegendRow({ row, chartId, index }: { row: IndicatorLegendRow; chartId: 
           </span>
         ))}
       <span className="hidden items-center group-focus-within:flex group-hover:flex">
+        {pane && (
+          <>
+            <Tip label="Move pane up">
+              <button type="button" className={btn} disabled={!pane.canUp} aria-label={`Move ${row.title} up`} onClick={() => pane.move(-1)} data-testid="pane-up">
+                <IconChevronDown size={16} className="rotate-180" />
+              </button>
+            </Tip>
+            <Tip label="Move pane down">
+              <button type="button" className={btn} disabled={!pane.canDown} aria-label={`Move ${row.title} down`} onClick={() => pane.move(1)} data-testid="pane-down">
+                <IconChevronDown size={16} />
+              </button>
+            </Tip>
+            <Tip label={pane.maximized ? 'Restore panes' : 'Maximize pane'}>
+              <button type="button" className={btn} aria-label={pane.maximized ? 'Restore panes' : `Maximize ${row.title}`} onClick={pane.maximize} data-testid="pane-max">
+                {pane.maximized ? <IconExitFullscreen size={15} /> : <IconFullscreen size={15} />}
+              </button>
+            </Tip>
+          </>
+        )}
         <Tip label={row.hidden ? 'Show' : 'Hide'}>
           <button type="button" className={btn} aria-label={`${row.hidden ? 'Show' : 'Hide'} ${row.title}`} onClick={() => s.updateIndicator(row.id, { hidden: !row.hidden }, index)}>
             <IconEye size={16} />
@@ -71,6 +99,7 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
   const listRef = useRef<readonly IndicatorInstance[]>(NONE);
   listRef.current = slot.indicators ?? NONE;
   const raf = useRef(0);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -148,19 +177,60 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       paneLegends: null,
     };
   }
+  const paneIds = rows.filter((r) => !r.overlay).sort((a, b) => a.paneIndex - b.paneIndex).map((r) => r.id);
+  const movePane = (id: string, dir: -1 | 1): void => {
+    // Reorder the instance list: swap with the neighbouring pane indicator (overlays keep their place).
+    const cur = list ?? NONE;
+    const isPane = (i: IndicatorInstance): boolean => getIndicator(i.type)?.overlay === false;
+    const order = cur.filter(isPane).map((i) => i.id);
+    const at = order.indexOf(id);
+    const to = at + dir;
+    if (at < 0 || to < 0 || to >= order.length) return;
+    [order[at], order[to]] = [order[to]!, order[at]!];
+    let k = 0;
+    const next = cur.map((i) => {
+      if (!isPane(i)) return i;
+      const want = order[k++];
+      return cur.find((x) => x.id === want) ?? i;
+    });
+    api.getState().updateChart({ indicators: next }, index);
+  };
+  const controls = (id: string): PaneControls => {
+    const at = paneIds.indexOf(id);
+    return {
+      canUp: at > 0,
+      canDown: at >= 0 && at < paneIds.length - 1,
+      maximized: mgrRef.current?.maximizedId() === id,
+      move: (dir) => movePane(id, dir),
+      maximize: () => {
+        mgrRef.current?.toggleMaximize(id);
+        setRows(mgrRef.current?.legend(crossIndex.current) ?? []);
+      },
+    };
+  };
   return {
     overlayLegend: overlays.length ? (
       <div className="flex flex-col items-start">
-        {overlays.map((r) => (
-          <LegendRow key={r.id} row={r} chartId={slot.id} index={index} />
-        ))}
+        {!collapsed && overlays.map((r) => <LegendRow key={r.id} row={r} chartId={slot.id} index={index} />)}
+        {overlays.length > 1 || collapsed ? (
+          <button
+            type="button"
+            className="pointer-events-auto mt-0.5 inline-flex h-6 items-center gap-1 rounded-sm px-1 text-[12px] text-muted hover:bg-hover hover:text-fg"
+            onClick={() => setCollapsed(!collapsed)}
+            aria-expanded={!collapsed}
+            data-testid="legend-collapse"
+          >
+            {collapsed ? <IconChevronRight size={14} /> : <IconChevronDown size={14} />}
+            {collapsed ? `${overlays.length} indicators` : 'Collapse'}
+          </button>
+        ) : null}
       </div>
     ) : null,
     paneLegends: panes.length ? (
       <>
         {panes.map((r) => (
           <div key={r.id} className="pointer-events-none absolute left-2 z-[1]" style={{ top: (tops[r.paneIndex] ?? 0) + 4 }}>
-            <LegendRow row={r} chartId={slot.id} index={index} />
+            <LegendRow row={r} chartId={slot.id} index={index} pane={controls(r.id)} />
           </div>
         ))}
       </>

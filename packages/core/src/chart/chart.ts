@@ -538,6 +538,16 @@ export class Chart implements InteractionHost {
     this.invalidate(INV_MAIN | INV_OVERLAY);
   }
 
+  /** Move a pane to another position (the price pane, index 0, stays first). */
+  movePane(from: number, to: number): void {
+    if (from <= 0 || to <= 0 || from >= this.panes.length || to >= this.panes.length || from === to) return;
+    const [p] = this.panes.splice(from, 1);
+    this.panes.splice(to, 0, p as Pane);
+    this.panes.forEach((q, i) => q.series.forEach((s) => (s.paneIndex = i)));
+    this.invalidate(INV_MAIN | INV_OVERLAY | INV_DRAWINGS);
+    this.emitter.emit('priceScaleChange', { paneIndex: to });
+  }
+
   pane(index: number): Pane | undefined {
     return this.panes[index];
   }

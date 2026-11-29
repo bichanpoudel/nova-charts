@@ -19,6 +19,7 @@ import {
   IconTemplates,
   IconTrash,
   IconUndo,
+  IconWatchlist,
 } from './icons';
 import { BarButton, Divider, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from './primitives';
 import { activeChart, useTerminal, useTerminalApi } from './state/store';
@@ -100,6 +101,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
   const api = useTerminalApi();
   const chart = useTerminal(activeChart);
   const replayOn = useTerminal((st) => st.replay);
+  const watchOpen = useTerminal((st) => st.prefs.watchlistOpen);
   const theme = useTerminal((s) => s.prefs.theme);
   const canUndo = useTerminal((s) => s.past.length > 0);
   const canRedo = useTerminal((s) => s.future.length > 0);
@@ -179,6 +181,9 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
           <IconCommand />
         </BarButton>
       )}
+      <BarButton label="Watchlist" shortcut="Alt+W" active={watchOpen} onClick={() => s.setPrefs({ watchlistOpen: !watchOpen })} data-testid="watchlist-button">
+        <IconWatchlist />
+      </BarButton>
       {show('mid') && (
         <BarButton label="Chart settings" onClick={() => s.setUi({ settingsOpen: true })} data-testid="settings-button">
           <IconSettings />

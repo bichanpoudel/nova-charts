@@ -23,6 +23,7 @@ import { IndicatorSettingsDialog, IndicatorsDialog } from './indicators/Indicato
 import { useScriptRegistry } from './indicators/scripts';
 import { AppDialogHost } from './AppDialog';
 import { BrandMark } from './icons';
+import { Watchlist } from './Watchlist';
 import { isSafeSymbol, isValidInterval } from './state/sanitize';
 import { ChartSettingsDialog } from './ChartSettings';
 import { AlertEngine, AlertsDialog } from './alerts';
@@ -172,6 +173,9 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
           a.href = c.toDataURL('image/png');
           a.click();
         }
+      } else if (e.altKey && e.code === 'KeyW') {
+        e.preventDefault();
+        s.setPrefs({ watchlistOpen: !s.prefs.watchlistOpen });
       } else if (e.altKey && e.code === 'KeyA') {
         e.preventDefault();
         s.setUi({ alertDialog: {} });
@@ -234,6 +238,7 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
           ))}
         </main>
         <ObjectTree />
+        <Watchlist adapter={adapter} />
       </div>
       <PapayaEditor />
       <FavoritesBar />

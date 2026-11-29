@@ -111,6 +111,37 @@ export class IndicatorManager {
       if (cur) this.removeEntry(inst.id);
       this.createEntry(inst, def, key);
     }
+    // Pane order follows list order.
+    let k = 1;
+    for (const inst of list) {
+      const e = this.entries.get(inst.id);
+      if (!e?.pane) continue;
+      const at = this.paneIndexOf(inst.id);
+      if (at > 0 && at !== k) this.chart.movePane(at, k);
+      k++;
+    }
+    if (this.maximized && !this.entries.has(this.maximized)) this.applyMaximize(null);
+  }
+
+  private maximized: string | null = null;
+
+  /** The indicator whose pane is maximized, if any. */
+  maximizedId(): string | null {
+    return this.maximized;
+  }
+
+  /** Give one indicator pane (nearly) all the height, or restore the normal split. */
+  toggleMaximize(id: string): void {
+    this.applyMaximize(this.maximized === id ? null : id);
+  }
+
+  private applyMaximize(id: string | null): void {
+    const target = id ? this.entries.get(id)?.pane : null;
+    this.maximized = target ? id : null;
+    for (let i = 0; i < this.chart.paneCount(); i++) {
+      const p = this.chart.pane(i)!;
+      p.setStretch(target ? (p === target ? 1 : 0.05) : i === 0 ? 1 : 0.3);
+    }
   }
 
   recompute(): void {

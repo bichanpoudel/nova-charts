@@ -69,6 +69,7 @@ export const IconLock = make(<><rect x="5.5" y="10.5" width="13" height="9.5" rx
 export const IconKeyboard = make(<><rect x="3" y="6.5" width="18" height="11" rx="2" /><path d="M7 10.5h.01M10.3 10.5h.01M13.7 10.5h.01M17 10.5h.01M8 14h8" /></>, 'IconKeyboard');
 export const IconCommand = make(<path d="M9 6.5a2.5 2.5 0 1 0-2.5 2.5H9zM9 9h6v6H9zM15 9h2.5A2.5 2.5 0 1 0 15 6.5zM15 15v2.5a2.5 2.5 0 1 0 2.5-2.5zM9 15H6.5A2.5 2.5 0 1 0 9 17.5z" />, 'IconCommand');
 export const IconHistory = make(<><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4.5 4.5v3.2h3.2M12 8v4.5l3 1.5" /></>, 'IconHistory');
+export const IconWatchlist = make(<><path d="M9 6.5h11M9 12h11M9 17.5h11" /><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" strokeWidth={2.5} /></>, 'IconWatchlist');
 export const IconEye = make(<><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>, 'IconEye');
 
 // ---- chart type icons -----------------------------------------------------------

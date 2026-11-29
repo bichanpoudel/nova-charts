@@ -63,6 +63,8 @@ export const DEFAULT_PREFS: Prefs = {
   recentEmoji: [],
   scripts: [],
   favoriteIndicators: [],
+  watchlist: [],
+  watchlistOpen: false,
   alerts: [],
   alertSound: true,
   alertDesktop: false,

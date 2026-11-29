@@ -209,6 +209,19 @@ export class MockAdapter implements DataAdapter {
   private readonly now: () => number;
   private readonly subs = new Map<string, ReturnType<typeof setInterval>>();
   private readonly lastBars = new Map<string, Bar>();
+  /** One live price per symbol, shared by every interval's stream. */
+  private readonly live = new Map<string, { price: number; t: number }>();
+
+  private livePrice(d: MockSymbolDef): number {
+    let l = this.live.get(d.info.symbol);
+    if (!l) {
+      const h = (hashString(`${d.info.symbol}|anchor`) % 10_000) / 10_000;
+      const mm = d.info.minMove;
+      l = { price: Math.round((d.startPrice * (0.85 + 0.3 * h)) / mm) * mm, t: 0 };
+      this.live.set(d.info.symbol, l);
+    }
+    return l.price;
+  }
   private seq = 0;
 
   constructor(options: MockAdapterOptions = {}) {
@@ -290,6 +303,19 @@ export class MockAdapter implements DataAdapter {
     });
     if (d.baseVolume === 0) cols.volume.fill(NaN);
     const n = cols.length;
+    // Requests that reach the live edge end at the symbol's shared live price, so every interval
+    // (and the watchlist) shows the same price. Scaling keeps the shape of the walk.
+    if (n > 0 && end >= this.now() - ms) {
+      const k = this.livePrice(d) / cols.close[n - 1]!;
+      const mm = d.info.minMove;
+      const r = (v: number): number => Math.round((v * k) / mm) * mm;
+      for (let i = 0; i < n; i++) {
+        cols.open[i] = r(cols.open[i]!);
+        cols.high[i] = r(cols.high[i]!);
+        cols.low[i] = r(cols.low[i]!);
+        cols.close[i] = r(cols.close[i]!);
+      }
+    }
     if (n > 0) {
       this.lastBars.set(`${d.info.symbol}|${interval}`, {
         time: cols.time[n - 1]!,
@@ -326,7 +352,14 @@ export class MockAdapter implements DataAdapter {
       const now = this.now();
       const barTime = pi.isTick ? now : alignTime(now, interval);
       if (!inSession(pi.isTick ? now : barTime, pi.isTick ? '1s' : interval, session, tz)) return;
-      const price = round(last.close * Math.exp(sigma * g()));
+      // Advance the symbol's shared price at most once per tick period; every stream reads it.
+      this.livePrice(d);
+      const shared = this.live.get(d.info.symbol)!;
+      if (now - shared.t >= this.tickMs * 0.9) {
+        shared.price = round(shared.price * Math.exp(sigma * g()));
+        shared.t = now;
+      }
+      const price = shared.price;
       const volume = d.baseVolume === 0 ? NaN : Math.round((d.baseVolume || 1000) * (this.tickMs / Math.max(1000, pi.ms)) * Math.exp(0.5 * g()) + 1);
       // Tick bars complete after `count` trades; time bars when the clock enters the next period.
       const newBar = pi.isTick ? ++ticksInBar > pi.count : barTime > last.time;

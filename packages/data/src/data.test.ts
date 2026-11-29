@@ -99,3 +99,18 @@ describe('MockAdapter', () => {
     await expect(adapter.resolveSymbol('NOPE')).rejects.toThrow();
   });
 });
+
+describe('mock adapter consistency', () => {
+  it('every interval ends at the same live price', async () => {
+    const a = new MockAdapter();
+    const info = await a.resolveSymbol('NOVX:BTCUSD');
+    const now = Date.now();
+    const last = (iv: string): number => {
+      const c = a.getBarsSync(info, iv, 0, now, { countBack: 50 });
+      return c.close[c.length - 1]!;
+    };
+    const p = last('1m');
+    expect(last('1h')).toBeCloseTo(p, 6);
+    expect(last('1D')).toBeCloseTo(p, 6);
+  });
+});
