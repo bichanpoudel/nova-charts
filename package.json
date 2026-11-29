@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "size": "node scripts/size.mjs",
-    "licenses": "node scripts/licenses.mjs"
+    "licenses": "node scripts/licenses.mjs",
+    "docs:gen": "vitest run -c scripts/vitest.docs.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -209,6 +209,9 @@ export const SHORTCUTS: ReadonlyArray<{ group: string; items: Array<[string, str
       ['?', 'This cheat sheet'],
       ['Shift+F', 'Fullscreen'],
       ['Alt+S', 'Download snapshot'],
+      ['Alt+A', 'Alerts'],
+      ['Alt+W', 'Watchlist'],
+      ['Space / Shift+→', 'Replay: play-pause / next bar'],
     ],
   },
   {
@@ -224,6 +227,7 @@ export const SHORTCUTS: ReadonlyArray<{ group: string; items: Array<[string, str
       ['Alt+R', 'Reset chart view'],
       ['Alt+G', 'Go to date'],
       ['Alt+I', 'Invert price scale'],
+      ['Double-click the chart', 'Hide / show all indicators'],
       ['Double-click an axis', 'Reset that axis'],
       ['Drag an axis', 'Scale that axis'],
     ],

@@ -17,10 +17,11 @@
 | Alerts | done: price alerts (crosses / up / down / above / below, once or repeating), engine independent of open charts, in-app + sound + optional desktop notification, alert lines on the chart, create from top bar, Alt+A or right-click | `alerts.test.ts`, `e2e/alerts-replay.spec.ts` |
 | Bar replay | done: pick a start bar, play / pause (Space), step (Shift+→), 1–20 bars/s, indicators recompute, exit back to live | `e2e/alerts-replay.spec.ts`, `audit/visual-replay.png` |
 | Security hardening | done: layout sanitizer for imports, storage and deep links; inline-only images; script time/recursion limits; production CSP; docs/SECURITY.md | `sanitize.test.ts`, `papaya.test.ts` |
-| Next | indicator alerts, server-side alerts, order entry hooks, mobile layout pass | |
+| Iteration: canvas, panels, docs | done: double-click clears indicators off the canvas (pill to restore); left toolbar fits the screen; brand mark + favicon; indicator pane move/maximize; collapsible legend; watchlist with live quotes; consistent mock prices across intervals; full documentation (user guide, API, architecture, generated references via `pnpm docs:gen`) | `e2e/panels.spec.ts`, `e2e/indicators.spec.ts`, `docs/` |
+| Next | indicator-based alerts, server-side alerts, order entry hooks, mobile layout pass, indicator-on-indicator | |
 | 5, 8–13 | pending | |
 
-Test counts: 129 unit, 40 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 130 unit, 42 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

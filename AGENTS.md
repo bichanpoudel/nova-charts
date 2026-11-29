@@ -35,6 +35,7 @@ pnpm test          # Vitest unit tests
 pnpm e2e           # Playwright (uses the installed Chrome), includes performance gates
 pnpm size          # core bundle gzip budget
 pnpm licenses      # fails on any non-permissive dependency
+pnpm docs:gen      # regenerate docs/reference after adding indicators, tools or Papaya built-ins
 pnpm dev           # demo at http://localhost:5173
 ```
 

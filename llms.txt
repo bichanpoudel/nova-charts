@@ -15,6 +15,12 @@ Intervals: count + unit, where unit is T (ticks), s, m, h, D, W or M. Examples: 
 
 ## Docs
 
+- [Docs index](docs/README.md)
+- [User guide](docs/USER-GUIDE.md): every terminal feature and shortcut
+- [API reference](docs/API.md): public API of all packages
+- [Architecture](docs/ARCHITECTURE.md)
+- [Indicator reference](docs/reference/INDICATORS.md), [Drawing tools](docs/reference/DRAWING-TOOLS.md), [Papaya functions](docs/reference/PAPAYA-FUNCTIONS.md)
+- [Security](docs/SECURITY.md)
 - [README](README.md): overview, packages, quick start
 - [Getting started](docs/GETTING-STARTED.md): run the demo; embed a bare chart, the web component, the React chart or the full terminal
 - [Data adapters](docs/DATA-ADAPTERS.md): the DataAdapter contract, a REST + WebSocket template, static/CSV data

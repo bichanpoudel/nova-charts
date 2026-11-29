@@ -6,8 +6,13 @@ A white-label, open-source financial charting platform with its own high-perform
 
 ## Documentation
 
+Start at **[docs/README.md](docs/README.md)** for the full index.
+
 | Guide | For |
 | --- | --- |
+| [User guide](docs/USER-GUIDE.md) | Everything the terminal does, with shortcuts |
+| [API reference](docs/API.md) | Every package's public API |
+| [Architecture](docs/ARCHITECTURE.md) | How it fits together |
 | [Getting started](docs/GETTING-STARTED.md) | Run the demo; embed a chart, the web component or the full terminal |
 | [Data adapters](docs/DATA-ADAPTERS.md) | Connect your own market data (REST, WebSocket, CSV) |
 | [Drawings](docs/DRAWINGS.md) | Draw from code, save/load, smart analyses, write custom tools |
@@ -22,7 +27,7 @@ A white-label, open-source financial charting platform with its own high-perform
 - 157 indicators with fills, levels and per-pane legends; favourites; double-click the chart to hide/show them.
 - Papaya Script: write your own indicators in a language compatible with Pine Script® syntax, with a built-in editor.
 - 96 drawing tools plus smart analyses (auto trendlines, S/R, order blocks, FVG, harmonics).
-- Price alerts with sound and desktop notifications; free bar replay.
+- Price alerts with sound and desktop notifications; free bar replay; live watchlist.
 - Layouts, grids up to 16 charts, templates, undo/redo, command palette, keyboard shortcuts, light/dark themes, full rebranding through one JSON file.
 
 ## Packages
@@ -49,6 +54,7 @@ pnpm e2e            # browser tests + performance gate (Playwright, uses install
 pnpm build          # build all packages and the demo
 pnpm size           # gzip size budget for the core bundle
 pnpm licenses       # regenerate LICENSES.md and fail on non-permissive licenses
+pnpm docs:gen       # regenerate docs/reference from the code
 pnpm typecheck
 ```
 

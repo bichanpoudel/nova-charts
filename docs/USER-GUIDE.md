@@ -1,0 +1,112 @@
+# User guide
+
+Everything you can do in the Nova Charts terminal, screen by screen. Press **?** at any time to see the keyboard shortcuts, or **Ctrl+K** to search every command.
+
+## The screen
+
+```
+┌ Top bar: logo · symbol · intervals · chart type · Indicators · templates · alerts · replay · undo/redo · layout · watchlist · settings ┐
+│ Left      │ Chart (price pane + indicator panes)                                                      │ Watchlist  │
+│ toolbar   │                                                                                           │ (Alt+W)    │
+└ Bottom bar: Papaya Script · date ranges · go to date · clock and time zone · sessions · Auto / Log / % / Lock ┘
+```
+
+## Symbols and timeframes
+
+- **Change symbol:** click the symbol in the top bar, press **/**, or just start typing a ticker. Use the exchange and type filters in the search box; recent symbols appear first.
+- **Compare:** the **+** next to the symbol overlays other symbols as lines (shown as percent change).
+- **Interval:** pick one from the top bar, or type a number on the chart (`5` then Enter = 5 minutes; `4h`, `1D`, `1W` work too). Star intervals to keep them in the top bar.
+- **Date range:** the bottom bar's 1D … All buttons pick a sensible interval and zoom to that period. The calendar button (Alt+G) jumps to a date.
+
+## Moving around the chart
+
+| Action | How |
+| --- | --- |
+| Scroll in time | Drag the chart, ← →, or Shift+wheel |
+| Zoom | Wheel (keeps the latest bar fixed) or Ctrl+wheel (zooms at the pointer), ↑ ↓, pinch on touch |
+| Scale prices | Drag the price axis; double-click it to return to auto-scale |
+| Back to now | End, or the round "go to live" button |
+| Reset everything | Alt+R |
+| Read a price | Move the pointer: the crosshair label shows the exact price under it (switch to *Magnet* in settings to snap to open/high/low/close) |
+
+## Chart types
+
+Candles, hollow candles, bars, line (with markers, step), area, HLC area, baseline, columns, high-low, Heikin Ashi, Renko, Kagi, Line break, Range, Point & figure. Choose from the chart-type button. Templates (the grid button) save a style and scale combination for reuse.
+
+## Indicators
+
+- **Add:** **Indicators** in the top bar or **Ctrl+I**. Search by name, browse categories, press Enter or click to add. Star (☆) your favourites to keep them at the top. The full list is in [reference/INDICATORS.md](reference/INDICATORS.md).
+- **Legend:** each indicator shows its values at the crosshair. Hover a legend row for:
+  - 👁 hide/show · ⚙ settings · ✕ remove;
+  - on indicators in their own pane, also ▲ ▼ move the pane and ⤢ maximize it.
+- **Settings:** change inputs and colours; **Defaults** resets them. Every change can be undone (Ctrl+Z).
+- **Clean chart:** **double-click the chart** to clear every indicator off the canvas: panes, lines and legends. Double-click again, or click the "N indicators hidden" pill, to bring them back.
+- **Collapse** the on-chart legend with its "Collapse" toggle when you run many overlays.
+
+## Drawing
+
+The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and Gann, patterns and Elliott waves, forecasting and positions (long/short with risk-reward), volume profiles and VWAP, measurers, shapes and brushes, text and notes, emoji, and smart tools. The full list is in [reference/DRAWING-TOOLS.md](reference/DRAWING-TOOLS.md).
+
+- Click a group to use its last tool; click its small corner arrow for every tool in the group (with a search box). Star tools to put them on a floating favourites bar.
+- **Shift** while drawing snaps angles; **Alt** bypasses the magnet; **Shift+drag** on the chart measures quickly.
+- Click a drawing to select it: a floating toolbar changes colour, width, style and lock state. Double-click for full settings (Fibonacci levels, text, visibility per timeframe).
+- **Ctrl+C / Ctrl+V / Ctrl+D** copy, paste and clone; **Del** deletes. **Ctrl+drag** selects several.
+- The **object tree** (bottom of the toolbar) lists every drawing and indicator, with show, lock and delete controls.
+- **Smart tools** (sparkle icon) find trendlines, support and resistance zones, supply and demand, order blocks, fair value gaps, BOS/CHoCH, equal highs and lows, liquidity sweeps, session boxes and harmonic patterns in the visible range.
+- Drawings belong to the symbol: they appear on every chart and timeframe showing it.
+
+## Alerts
+
+- **Create:** the alarm-clock button, **Alt+A**, or right-click the chart → *Add alert at …* (pre-filled with that price).
+- Conditions: crosses, crosses up, crosses down, is above, is below. Choose *Once* or *Every time* (at most once a minute).
+- When an alert fires you get an in-app notice (the bell keeps a history), an optional sound and an optional desktop notification.
+- Active alerts appear as dashed amber lines on the chart. Pause, resume or delete them in the Alerts window.
+- Alerts run while the terminal is open in your browser.
+
+## Bar replay
+
+1. Click the replay button in the top bar.
+2. Click the bar to start from. Everything after it disappears.
+3. **▶** plays (Space), **▶|** steps one bar (Shift+→); choose 1–20 bars per second. Indicators update bar by bar.
+4. **⇤ Start** picks a new starting bar; **✕** returns to live data.
+
+## Watchlist
+
+**Alt+W** or the list button. It shows each symbol's last price and change since the previous close, updating live. Click a row to open that symbol; **+** adds symbols; hover a row to remove it.
+
+## Papaya Script: your own indicators
+
+Click **Papaya Script** in the bottom bar. Write an indicator in a language compatible with Pine Script® syntax, or start from an example, then press **Ctrl+Enter** to put it on the chart. Errors show live with their line number. Saved scripts appear in the Indicators dialog under *Papaya scripts*. Language guide: [PAPAYA-SCRIPT.md](PAPAYA-SCRIPT.md).
+
+## Layouts
+
+- **Grid:** the grid button splits the screen into 2–16 charts. The active chart has a highlighted frame; symbols, intervals, crosshair and drawings can be synced.
+- **Save:** Ctrl+S (autosave is on by default). Use *Save as*, *Rename*, *Make a copy*, *Export* and *Import* from the layout menu; **.** opens the layout list.
+- **Snapshots:** the camera button (Alt+S) downloads or copies an image of the chart.
+
+## Chart settings
+
+The gear button: candle colours, background, grid lines, axis text size (Small to Huge), volume, last-price line, bar countdown, and crosshair mode. Changes apply immediately to every chart; **Reset to defaults** undoes them.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+K | Command palette |
+| / or any letter | Symbol search |
+| Ctrl+I | Indicators |
+| Alt+A | Alerts |
+| Alt+W | Watchlist |
+| A number | Change interval |
+| Ctrl+S / . | Save / open layout |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Shift+F | Fullscreen |
+| Alt+S | Snapshot |
+| Alt+R / Alt+G / Alt+I | Reset view / go to date / invert scale |
+| End / Home | Latest / first bar |
+| Alt+T, H, J, V, C, F | Trend line, horizontal line, horizontal ray, vertical line, cross line, Fib retracement |
+| Alt+Shift+R | Rectangle |
+| Del, Ctrl+C/V/D | Delete, copy, paste, clone drawings |
+| Space, Shift+→ | Replay play/pause, next bar |
+| Double-click chart | Hide/show indicators |
+| ? | All shortcuts |
