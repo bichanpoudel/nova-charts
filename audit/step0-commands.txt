@@ -1,0 +1,22 @@
+## install
+
+Done in 371ms using pnpm v9.15.9
+## build
+packages/core build: [32m✓ built in 176ms[39m
+apps/demo build: [32m✓ built in 443ms[39m
+## typecheck
+. typecheck: packages/data typecheck: Done
+. typecheck: apps/demo typecheck: Done
+. typecheck: Done
+packages/ui typecheck: Done
+packages/data typecheck: Done
+apps/demo typecheck: Done
+## unit
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m48 passed[39m[22m[90m (48)[39m
+## e2e
+  8 passed (29.4s)
+## size
+ok   packages/core/dist/index.js: 93.3 KB raw, 26.5 KB gzip (budget 150 KB)
+## licenses
+LICENSES.md written: 108 packages, all permissive.

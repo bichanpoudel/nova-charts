@@ -20,6 +20,14 @@ export interface RandomWalkOptions {
 const DAY = 86_400_000;
 const YEAR = 365.25 * DAY;
 
+/** UTC ms for the first of a month. Unlike Date.UTC, years 0-99 are not mapped to 1900-1999. */
+function utcMonthStart(year: number, month: number): number {
+  const d = new Date(0);
+  d.setUTCFullYear(year, month, 1);
+  d.setUTCHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
 /** Align a UTC time down to the start of its bar period. */
 export function alignTime(t: number, interval: string): number {
   const p = parseInterval(interval);
@@ -28,7 +36,7 @@ export function alignTime(t: number, interval: string): number {
     case 'M': {
       const months = d.getUTCFullYear() * 12 + d.getUTCMonth();
       const aligned = months - (months % p.count);
-      return Date.UTC(Math.floor(aligned / 12), aligned % 12, 1);
+      return utcMonthStart(Math.floor(aligned / 12), aligned % 12);
     }
     case 'W': {
       // Weeks start on Monday 00:00 UTC.
@@ -46,7 +54,7 @@ function stepBack(t: number, interval: string): number {
   const p = parseInterval(interval);
   if (p.unit === 'M') {
     const d = new Date(t);
-    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - p.count, 1);
+    return utcMonthStart(d.getUTCFullYear(), d.getUTCMonth() - p.count);
   }
   return t - p.ms;
 }

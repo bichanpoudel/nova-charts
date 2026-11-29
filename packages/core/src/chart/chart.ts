@@ -4,7 +4,7 @@ import type { BarStore } from '../model/bar-store';
 import { Canvas2DBackend } from '../render/canvas2d';
 import type { DrawContext, RenderBackend } from '../render/types';
 import type { PriceScale, PriceScaleOptions } from '../scales/price-scale';
-import { TimeScale, type TimeScaleOptions, type TimeTick, type LogicalRange } from '../scales/time-scale';
+import { TimeScale, type TimeScaleOptions, type TimeTick, type LogicalRange, type ZoomAnchor } from '../scales/time-scale';
 import { PAINTERS } from '../series/painters';
 import { Series, sourceValue, type SeriesOptions, type SeriesType } from '../series/series';
 import { resolveTheme, type ChartTheme, type ThemeMode } from '../theme/theme';
@@ -27,6 +27,15 @@ export interface GridOptions {
   horizontal: boolean;
 }
 
+export interface ZoomOptions {
+  /** What stays fixed on wheel/keyboard zoom. Ctrl/Cmd + wheel always anchors at the cursor. */
+  anchor: ZoomAnchor;
+  /** Momentum after a fling: touch only (default), always, or never. */
+  inertia: 'touch' | 'always' | 'off';
+  /** Show a built-in "Go to live" button when the last bar is off-screen. */
+  goToLiveButton: boolean;
+}
+
 export interface LegendOptions {
   visible: boolean;
   /** Main title (e.g. the symbol). */
@@ -47,7 +56,7 @@ export interface ChartOptions {
   rightPriceScale: Partial<PriceScaleOptions>;
   leftPriceScale: Partial<PriceScaleOptions>;
   legend: LegendOptions;
-  kineticScroll: boolean;
+  zoom: ZoomOptions;
   /** Track the container size with a ResizeObserver. */
   autoSize: boolean;
   width?: number;
@@ -58,7 +67,8 @@ export interface ChartOptions {
   locale: ChartLocale;
 }
 
-export type ChartOptionsInput = Partial<Omit<ChartOptions, 'crosshair' | 'grid' | 'legend'>> & {
+export type ChartOptionsInput = Partial<Omit<ChartOptions, 'crosshair' | 'grid' | 'legend' | 'zoom'>> & {
+  zoom?: Partial<ZoomOptions>;
   crosshair?: Partial<CrosshairOptions>;
   grid?: Partial<GridOptions>;
   legend?: Partial<LegendOptions>;
@@ -73,7 +83,7 @@ export const DEFAULT_CHART_OPTIONS: ChartOptions = {
   rightPriceScale: {},
   leftPriceScale: { visible: false },
   legend: { visible: true, title: '', subtitle: '' },
-  kineticScroll: true,
+  zoom: { anchor: 'live', inertia: 'touch', goToLiveButton: true },
   autoSize: true,
   ariaLabel: `${BRAND.name} price chart`,
   locale: EN_LOCALE,
@@ -106,6 +116,8 @@ export interface ChartEvents {
   visibleRangeChange: LogicalRange;
   resize: { width: number; height: number };
   dataChange: { series: Series; kind: 'reset' | 'append' | 'replace' };
+  /** Fired when the last bar scrolls on or off screen. */
+  liveEdgeChange: { visible: boolean };
 }
 
 export interface RenderStats {
@@ -180,6 +192,8 @@ export class Chart implements InteractionHost {
   private readonly timeTicks: TimeTick[] = [];
   private readonly breaks: number[] = [];
   private destroyed = false;
+  private liveVisible = true;
+  private liveButton: HTMLButtonElement | null = null;
   private readonly stats: RenderStats = {
     lastFrameMs: 0,
     lastMainMs: 0,
@@ -224,6 +238,60 @@ export class Chart implements InteractionHost {
       this.ro.observe(container);
     }
     this.countdownTimer = setInterval(() => this.onCountdownTick(), 1000);
+    this.liveButton = this.createLiveButton();
+  }
+
+  private createLiveButton(): HTMLButtonElement {
+    const doc = this.root.ownerDocument;
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.className = `${BRAND.cssPrefix}-go-live`;
+    b.setAttribute('aria-label', 'Go to live (End)');
+    b.title = 'Go to live (End)';
+    // Own icon: two right chevrons into a bar, 1.5px stroke.
+    b.innerHTML =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l5 5-5 5M11 7l5 5-5 5M19.5 6v12"/></svg>';
+    b.style.cssText =
+      'position:absolute;display:none;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:999px;cursor:pointer;z-index:2;transition:opacity 160ms;';
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.ts.scrollToRealtime();
+      this.root.focus();
+    });
+    this.root.appendChild(b);
+    return b;
+  }
+
+  private updateLiveButton(): void {
+    const visible = this.ts.isLiveEdgeVisible();
+    if (visible !== this.liveVisible) {
+      this.liveVisible = visible;
+      this.emitter.emit('liveEdgeChange', { visible });
+    }
+    const b = this.liveButton;
+    if (!b) return;
+    const show = !visible && this.options.zoom.goToLiveButton;
+    b.style.display = show ? 'flex' : 'none';
+    if (!show) return;
+    const th = this.theme;
+    const main = this.panes[0];
+    b.style.background = th.crosshairLabelBg;
+    b.style.color = th.crosshairLabelText;
+    b.style.border = `1px solid ${th.axisBorder}`;
+    b.style.left = `${this.leftW + this.ts.width - 30 - 12}px`;
+    b.style.top = `${(main ? main.top + main.height : this.height - this.timeAxisH) - 30 - 12}px`;
+  }
+
+  /** Reset the time scale (spacing and live edge) and every price scale to auto. */
+  resetScales(): void {
+    this.ts.reset();
+    for (const p of this.panes) for (const sc of p.scales.values()) sc.reset();
+  }
+
+  /** Whether the last bar is currently on screen. */
+  isLiveEdgeVisible(): boolean {
+    return this.ts.isLiveEdgeVisible();
   }
 
   // ======================================================================
@@ -517,8 +585,13 @@ export class Chart implements InteractionHost {
     else if (region.kind === 'time-axis') this.ts.reset();
   }
 
-  kineticEnabled(): boolean {
-    return this.options.kineticScroll;
+  inertiaEnabled(pointerType: string): boolean {
+    const m = this.options.zoom.inertia;
+    return m === 'always' || (m === 'touch' && pointerType !== 'mouse');
+  }
+
+  zoomAnchor(): ZoomAnchor {
+    return this.options.zoom.anchor;
   }
 
   invalidateMain(): void {
@@ -597,6 +670,7 @@ export class Chart implements InteractionHost {
     this.stats.frames++;
     this.stats.avgFrameMs = this.stats.frames === 1 ? dt : this.stats.avgFrameMs * 0.9 + dt * 0.1;
     if (level & INV_MAIN) {
+      this.updateLiveButton();
       const r = this.ts.getVisibleLogicalRange();
       if (r.from !== this.lastRange.from || r.to !== this.lastRange.to) {
         this.lastRange = r;
@@ -1118,6 +1192,7 @@ function mergeOptions(base: ChartOptions, input: ChartOptionsInput): ChartOption
     crosshair: { ...base.crosshair, ...(input.crosshair ?? {}) },
     grid: { ...base.grid, ...(input.grid ?? {}) },
     legend: { ...base.legend, ...(input.legend ?? {}) },
+    zoom: { ...base.zoom, ...(input.zoom ?? {}) },
     timeScale: { ...base.timeScale, ...(input.timeScale ?? {}) },
     rightPriceScale: { ...base.rightPriceScale, ...(input.rightPriceScale ?? {}) },
     leftPriceScale: { ...base.leftPriceScale, ...(input.leftPriceScale ?? {}) },

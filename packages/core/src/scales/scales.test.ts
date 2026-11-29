@@ -148,6 +148,34 @@ describe('TimeScale', () => {
     expect(ts.xToIndex(x)).toBeCloseTo(idx, 9);
   });
 
+  it('live-edge zoom keeps the last bar fixed (zoom in and out, many steps)', () => {
+    const ts = timeScaleWith(5000, 60_000);
+    const x0 = ts.indexToX(4999);
+    for (const f of [1.1, 1.3, 0.5, 0.8, 2, 0.25, 0.9, 1.07]) {
+      ts.zoomAnchored(f, 'live');
+      expect(ts.indexToX(4999)).toBeCloseTo(x0, 6);
+    }
+  });
+
+  it('live-edge zoom falls back to the right edge when viewing history', () => {
+    const ts = timeScaleWith(5000, 60_000);
+    ts.scrollByPixels(3000);
+    expect(ts.isLiveEdgeVisible()).toBe(false);
+    const idx = ts.xToIndex(ts.width);
+    ts.zoomAnchored(1.5, 'live');
+    expect(ts.xToIndex(ts.width)).toBeCloseTo(idx, 6);
+  });
+
+  it('cursor and centre anchors keep their point fixed', () => {
+    const ts = timeScaleWith(5000, 60_000);
+    const i = ts.xToIndex(250);
+    ts.zoomAnchored(1.4, 'cursor', 250);
+    expect(ts.xToIndex(250)).toBeCloseTo(i, 6);
+    const c = ts.xToIndex(500);
+    ts.zoomAnchored(0.6, 'center');
+    expect(ts.xToIndex(500)).toBeCloseTo(c, 6);
+  });
+
   it('scrolls by pixels (drag right reveals history)', () => {
     const ts = timeScaleWith(1000, 60_000);
     const x = ts.indexToX(900);

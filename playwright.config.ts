@@ -13,15 +13,16 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: 'http://localhost:4180',
     ...(channel ? { channel } : {}),
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   },
   webServer: {
-    command: 'node node_modules/vite/bin/vite.js build apps/demo && node node_modules/vite/bin/vite.js preview apps/demo --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env['CI'],
+    command: 'node node_modules/vite/bin/vite.js build apps/demo && node node_modules/vite/bin/vite.js preview apps/demo --port 4180 --strictPort',
+    url: 'http://localhost:4180',
+    // Always build fresh: reusing a stale server silently tests old code.
+    reuseExistingServer: false,
     timeout: 180_000,
   },
 });

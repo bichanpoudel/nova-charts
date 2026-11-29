@@ -37,6 +37,9 @@ export interface TimeTick {
   label: string;
 }
 
+/** What stays fixed when zooming: the live (last) bar, the cursor, or the screen centre. */
+export type ZoomAnchor = 'live' | 'cursor' | 'center';
+
 export interface LogicalRange {
   from: number;
   to: number;
@@ -192,6 +195,35 @@ export class TimeScale {
     return { from, to };
   }
 
+  /** True when the last bar's centre is on screen (drives the "Go to live" button). */
+  isLiveEdgeVisible(): boolean {
+    if (this.count === 0) return true;
+    const x = this.indexToX(this.count - 1);
+    return x >= 0 && x <= this.width;
+  }
+
+  /**
+   * Pane x kept fixed by live-edge zooming: the last bar when it is on screen,
+   * otherwise the right edge (the newest visible history).
+   */
+  liveAnchorX(): number {
+    if (this.count === 0) return this.width;
+    const x = this.indexToX(this.count - 1);
+    return x >= 0 && x <= this.width ? x : this.width;
+  }
+
+  /** Resolve an anchor mode to a pane x coordinate. */
+  anchorX(mode: ZoomAnchor, cursorX?: number): number {
+    if (mode === 'cursor' && cursorX !== undefined) return cursorX;
+    if (mode === 'center') return this.width / 2;
+    return this.liveAnchorX();
+  }
+
+  /** Zoom with an anchor mode. factor > 1 zooms in. */
+  zoomAnchored(factor: number, mode: ZoomAnchor, cursorX?: number): void {
+    this.zoomAt(this.anchorX(mode, cursorX), factor);
+  }
+
   isLastBarVisible(): boolean {
     if (this.count === 0) return true;
     const x = this.indexToX(this.count - 1);
@@ -249,9 +281,9 @@ export class TimeScale {
     this.onChange();
   }
 
-  /** Zoom anchored at the right edge. */
+  /** Zoom keeping the live (last) bar fixed. */
   zoom(factor: number): void {
-    this.zoomAt(this.width, factor);
+    this.zoomAt(this.liveAnchorX(), factor);
   }
 
   setBarSpacing(spacing: number): void {

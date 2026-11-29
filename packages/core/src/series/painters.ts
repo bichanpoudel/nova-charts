@@ -1,4 +1,5 @@
 import type { BarStore } from '../model/bar-store';
+import { bucketSize } from '../model/decimation';
 import { PointBuffer, RectBatch } from '../render/batch';
 import type { DrawContext } from '../render/types';
 import type { PriceScale } from '../scales/price-scale';
@@ -46,43 +47,136 @@ function clearAll(): void {
   downC.clear();
 }
 
-/** Per-device-column OHLC aggregation for dense data. Calls `flush` per column. */
-function aggregateColumns(
-  a: PaintArgs,
-  flush: (col: number, open: number, high: number, low: number, close: number, prevClose: number) => void,
-): void {
+/** Aggregated values of one decimation bucket, in device-pixel geometry. */
+interface BucketStat {
+  /** Left device-pixel column and width (buckets tile without gaps). */
+  xL: number;
+  w: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  /** Source value of the first bar, min/max of the source value, and their order. */
+  first: number;
+  min: number;
+  max: number;
+  minFirst: boolean;
+  /** Source value of the last bar. */
+  last: number;
+  maxVolume: number;
+  volumeUp: boolean;
+  /** Direction of the max-value bar vs its previous close. */
+  maxUp: boolean;
+}
+
+const stat: BucketStat = {
+  xL: 0,
+  w: 1,
+  open: 0,
+  high: 0,
+  low: 0,
+  close: 0,
+  first: 0,
+  min: 0,
+  max: 0,
+  minFirst: true,
+  last: 0,
+  maxVolume: 0,
+  volumeUp: true,
+  maxUp: true,
+};
+
+/**
+ * Visit decimation buckets for dense data. Buckets are aligned to bar indices
+ * (not pixels), so panning does not reshuffle bars between columns (no shimmer).
+ * Identity-aligned close-sourced series read from the per-zoom-level cache.
+ */
+function eachBucket(a: PaintArgs, cb: (s: BucketStat) => void): void {
   const { ts, series, from, to } = a;
-  const st = series.store;
   const dpr = a.ctx.pixelRatio;
+  const sp = ts.barSpacing;
+  const k = bucketSize(sp * dpr);
   const ox = a.x0;
-  let col = NaN;
-  let o = 0;
-  let h = 0;
-  let l = 0;
-  let c = 0;
-  let pc = NaN;
-  let lastClose = NaN;
-  for (let i = from; i <= to; i++) {
-    const j = series.indexFor(i);
-    if (j < 0) continue;
-    const cc = Math.floor((ox + ts.indexToX(i)) * dpr);
-    const hi = st.high[j]!;
-    const lo = st.low[j]!;
-    if (cc !== col) {
-      if (!Number.isNaN(col)) flush(col, o, h, l, c, pc);
-      col = cc;
-      pc = lastClose;
-      o = st.open[j]!;
-      h = hi;
-      l = lo;
-    } else {
-      if (hi > h) h = hi;
-      if (lo < l) l = lo;
+  const bFrom = Math.floor(from / k);
+  const bTo = Math.floor(to / k);
+  const geometry = (b: number): void => {
+    const i0 = b * k;
+    const xL = Math.floor((ox + ts.indexToX(i0) - sp / 2) * dpr);
+    const xR = Math.floor((ox + ts.indexToX(i0 + k - 1) + sp / 2) * dpr);
+    stat.xL = xL;
+    stat.w = Math.max(1, xR - xL);
+  };
+  if (series.map === null && series.options.source === 'close') {
+    const B = series.decimator().get(k, to);
+    const last = Math.min(bTo, B.n - 1);
+    for (let b = bFrom; b <= last; b++) {
+      geometry(b);
+      stat.open = B.open[b]!;
+      stat.high = B.high[b]!;
+      stat.low = B.low[b]!;
+      stat.close = B.close[b]!;
+      stat.first = B.firstClose[b]!;
+      stat.min = B.minClose[b]!;
+      stat.max = B.maxClose[b]!;
+      stat.minFirst = B.minFirst[b] === 1;
+      stat.last = stat.close;
+      stat.maxVolume = B.maxVolume[b]!;
+      stat.volumeUp = B.volumeUp[b] === 1;
+      stat.maxUp = B.closeUp[b] === 1;
+      cb(stat);
     }
-    c = st.close[j]!;
-    lastClose = c;
+    return;
   }
-  if (!Number.isNaN(col)) flush(col, o, h, l, c, pc);
+  // Uncached path (time-aligned overlays, non-close sources).
+  const st = series.store;
+  const src = series.options.source;
+  for (let b = bFrom; b <= bTo; b++) {
+    const i0 = Math.max(from, b * k);
+    const i1 = Math.min(to, b * k + k - 1);
+    let any = false;
+    let iMin = 0;
+    let iMax = 0;
+    for (let i = i0; i <= i1; i++) {
+      const j = series.indexFor(i);
+      if (j < 0) continue;
+      const v = sourceValue(st, j, src);
+      const up = st.close[j]! >= st.open[j]!;
+      const vol = st.volume[j]!;
+      if (!any) {
+        any = true;
+        stat.open = st.open[j]!;
+        stat.high = st.high[j]!;
+        stat.low = st.low[j]!;
+        stat.first = stat.min = stat.max = v;
+        iMin = iMax = i;
+        stat.maxVolume = vol;
+        stat.volumeUp = up;
+        stat.maxUp = j === 0 || st.close[j]! >= st.close[j - 1]!;
+      } else {
+        if (st.high[j]! > stat.high) stat.high = st.high[j]!;
+        if (st.low[j]! < stat.low) stat.low = st.low[j]!;
+        if (v < stat.min) {
+          stat.min = v;
+          iMin = i;
+        }
+        if (v > stat.max) {
+          stat.max = v;
+          iMax = i;
+          stat.maxUp = j === 0 || st.close[j]! >= st.close[j - 1]!;
+        }
+        if (vol > stat.maxVolume) {
+          stat.maxVolume = vol;
+          stat.volumeUp = up;
+        }
+      }
+      stat.close = st.close[j]!;
+      stat.last = v;
+    }
+    if (!any) continue;
+    stat.minFirst = iMin <= iMax;
+    geometry(b);
+    cb(stat);
+  }
 }
 
 function bodyGeometry(spacingDev: number, dpr: number): { bodyW: number; wickW: number } {
@@ -104,12 +198,12 @@ function paintCandles(a: PaintArgs): void {
   const sd = ts.barSpacing * dpr;
   clearAll();
   if (sd < LOD_SPACING_DEV) {
-    aggregateColumns(a, (c, o, h, l, cl) => {
-      const y1 = (oy + ps.priceToY(h)) * dpr;
-      const y2 = (oy + ps.priceToY(l)) * dpr;
+    eachBucket(a, (b) => {
+      const y1 = (oy + ps.priceToY(b.high)) * dpr;
+      const y2 = (oy + ps.priceToY(b.low)) * dpr;
       const top = Math.round(Math.min(y1, y2));
       const bot = Math.round(Math.max(y1, y2));
-      (cl >= o ? upA : downA).push(c, top, 1, Math.max(1, bot - top));
+      (b.close >= b.open ? upA : downA).push(b.xL, top, b.w, Math.max(1, bot - top));
     });
     ctx.fillRects(upA, col.wickUp);
     ctx.fillRects(downA, col.wickDown);
@@ -182,11 +276,11 @@ function paintBars(a: PaintArgs, withTicks: boolean): void {
   const sd = ts.barSpacing * dpr;
   clearAll();
   if (sd < LOD_SPACING_DEV) {
-    aggregateColumns(a, (c, o, h, l, cl) => {
-      const y1 = (oy + ps.priceToY(h)) * dpr;
-      const y2 = (oy + ps.priceToY(l)) * dpr;
+    eachBucket(a, (b) => {
+      const y1 = (oy + ps.priceToY(b.high)) * dpr;
+      const y2 = (oy + ps.priceToY(b.low)) * dpr;
       const top = Math.round(Math.min(y1, y2));
-      (cl >= o ? upA : downA).push(c, top, 1, Math.max(1, Math.round(Math.max(y1, y2)) - top));
+      (b.close >= b.open ? upA : downA).push(b.xL, top, b.w, Math.max(1, Math.round(Math.max(y1, y2)) - top));
     });
     ctx.fillRects(upA, col.up);
     ctx.fillRects(downA, col.down);
@@ -238,50 +332,19 @@ function buildLinePoints(a: PaintArgs): void {
     }
     return;
   }
-  // M4: per device column emit first, min, max, last (in occurrence order).
-  let col = NaN;
-  let first = 0;
-  let last = 0;
-  let mn = 0;
-  let mx = 0;
-  let iMin = 0;
-  let iMax = 0;
-  const flush = (): void => {
-    const x = (col + 0.5) / dpr;
-    pts.push(x, oy + ps.priceToY(first));
-    if (iMin < iMax) {
-      pts.push(x, oy + ps.priceToY(mn));
-      pts.push(x, oy + ps.priceToY(mx));
+  // M4 per bucket: first, min, max, last in occurrence order.
+  eachBucket(a, (b) => {
+    const x = (b.xL + b.w / 2) / dpr;
+    pts.push(x, oy + ps.priceToY(b.first));
+    if (b.minFirst) {
+      pts.push(x, oy + ps.priceToY(b.min));
+      pts.push(x, oy + ps.priceToY(b.max));
     } else {
-      pts.push(x, oy + ps.priceToY(mx));
-      pts.push(x, oy + ps.priceToY(mn));
+      pts.push(x, oy + ps.priceToY(b.max));
+      pts.push(x, oy + ps.priceToY(b.min));
     }
-    pts.push(x, oy + ps.priceToY(last));
-  };
-  for (let i = from; i <= to; i++) {
-    const j = series.indexFor(i);
-    if (j < 0) continue;
-    const v = sourceValue(st, j, src);
-    if (!Number.isFinite(v)) continue;
-    const c = Math.floor((ox + ts.indexToX(i)) * dpr);
-    if (c !== col) {
-      if (!Number.isNaN(col)) flush();
-      col = c;
-      first = mn = mx = v;
-      iMin = iMax = i;
-    } else {
-      if (v < mn) {
-        mn = v;
-        iMin = i;
-      }
-      if (v > mx) {
-        mx = v;
-        iMax = i;
-      }
-    }
-    last = v;
-  }
-  if (!Number.isNaN(col)) flush();
+    pts.push(x, oy + ps.priceToY(b.last));
+  });
 }
 
 function paintLine(a: PaintArgs): void {
@@ -353,36 +416,18 @@ function paintColumns(a: PaintArgs, volume: boolean): void {
   const sd = ts.barSpacing * dpr;
   const upColor = volume ? (series.options.upColor ?? theme.volumeUp) : (series.options.upColor ?? theme.up);
   const downColor = volume ? (series.options.downColor ?? theme.volumeDown) : (series.options.downColor ?? theme.down);
-  const baseDev = Math.round((oy + (volume ? ps.priceToY(0) : a.height)) * dpr);
+  // Columns grow from the scale's low end: the pane bottom, or the top when the scale is inverted.
+  const baseDev = Math.round((oy + (volume ? ps.priceToY(0) : ps.options.inverted ? 0 : a.height)) * dpr);
   const val = volume ? st.volume : st.close;
   clearAll();
   if (sd < LOD_SPACING_DEV) {
-    let col = NaN;
-    let best = -Infinity;
-    let up = true;
-    const flush = (): void => {
-      if (!(best > -Infinity)) return;
-      const y = Math.round((oy + ps.priceToY(best)) * dpr);
-      const top = Math.min(y, baseDev);
-      (up ? upA : downA).push(col, top, 1, Math.max(1, Math.abs(baseDev - y)));
-    };
-    for (let i = from; i <= to; i++) {
-      const j = series.indexFor(i);
-      if (j < 0) continue;
-      const v = val[j]!;
-      if (!Number.isFinite(v)) continue;
-      const c = Math.floor((a.x0 + ts.indexToX(i)) * dpr);
-      if (c !== col) {
-        if (!Number.isNaN(col)) flush();
-        col = c;
-        best = -Infinity;
-      }
-      if (v > best) {
-        best = v;
-        up = volume ? st.close[j]! >= st.open[j]! : j === 0 || st.close[j]! >= st.close[j - 1]!;
-      }
-    }
-    if (!Number.isNaN(col)) flush();
+    eachBucket(a, (b) => {
+      const v = volume ? b.maxVolume : b.max;
+      if (!Number.isFinite(v)) return;
+      const y = Math.round((oy + ps.priceToY(v)) * dpr);
+      const up = volume ? b.volumeUp : b.maxUp;
+      (up ? upA : downA).push(b.xL, Math.min(y, baseDev), b.w, Math.max(1, Math.abs(baseDev - y)));
+    });
   } else {
     const { bodyW } = bodyGeometry(sd, dpr);
     const half = Math.floor(bodyW / 2);

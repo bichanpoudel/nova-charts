@@ -83,8 +83,12 @@ export class BarStore implements BarColumns {
     this.emit(0, 'reset');
   }
 
-  /** Replace all data from columns (zero-copy when capacity allows; arrays are adopted). */
+  /**
+   * Replace all data from columns. Sorted input is adopted zero-copy; unsorted
+   * or duplicate times are repaired (sorted, last duplicate wins) into new arrays.
+   */
   setColumns(cols: BarColumns): void {
+    if (!isStrictlyIncreasing(cols.time, cols.length)) cols = repairColumns(cols);
     this.time = cols.time;
     this.open = cols.open;
     this.high = cols.high;
@@ -175,4 +179,35 @@ export class BarStore implements BarColumns {
     for (let i = 0; i < this.length; i++) out[i] = this.at(i) as Bar;
     return out;
   }
+}
+
+function isStrictlyIncreasing(t: Float64Array, n: number): boolean {
+  for (let i = 1; i < n; i++) if (!(t[i]! > t[i - 1]!)) return false;
+  return true;
+}
+
+/** Stable sort by time; for equal times the later input row wins. NaN times are dropped. */
+function repairColumns(c: BarColumns): BarColumns {
+  const idx: number[] = [];
+  for (let i = 0; i < c.length; i++) if (Number.isFinite(c.time[i]!)) idx.push(i);
+  idx.sort((a, b) => c.time[a]! - c.time[b]! || a - b);
+  const keep: number[] = [];
+  for (const i of idx) {
+    if (keep.length > 0 && c.time[keep[keep.length - 1]!] === c.time[i]) keep[keep.length - 1] = i;
+    else keep.push(i);
+  }
+  const pick = (src: Float64Array): Float64Array => {
+    const out = new Float64Array(keep.length);
+    for (let k = 0; k < keep.length; k++) out[k] = src[keep[k]!]!;
+    return out;
+  };
+  return {
+    time: pick(c.time),
+    open: pick(c.open),
+    high: pick(c.high),
+    low: pick(c.low),
+    close: pick(c.close),
+    volume: pick(c.volume),
+    length: keep.length,
+  };
 }

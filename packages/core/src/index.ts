@@ -11,6 +11,7 @@ export {
   type CrosshairMoveEvent,
   type CrosshairMode,
   type CrosshairOptions,
+  type ZoomOptions,
   type GridOptions,
   type LegendOptions,
   type RenderStats,
@@ -23,8 +24,9 @@ export type { HitRegion, HitRegionKind } from './chart/interaction';
 export type { Bar, BarColumns, UpdateResult } from './model/bar';
 export { BarStore } from './model/bar-store';
 export { RangeMinMax } from './model/range-minmax';
+export { Decimator, decimatorFor, bucketSize, type Buckets } from './model/decimation';
 
-export { TimeScale, DEFAULT_TIME_SCALE_OPTIONS, type TimeScaleOptions, type TimeTick, type LogicalRange } from './scales/time-scale';
+export { TimeScale, DEFAULT_TIME_SCALE_OPTIONS, type TimeScaleOptions, type TimeTick, type LogicalRange, type ZoomAnchor } from './scales/time-scale';
 export {
   PriceScale,
   DEFAULT_PRICE_SCALE_OPTIONS,

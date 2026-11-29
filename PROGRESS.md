@@ -1,5 +1,18 @@
 # Progress
 
+## Iteration 2
+
+| Step | Status | Evidence |
+| --- | --- | --- |
+| 0. Audit | done | `AUDIT.md`, `audit/` screenshots and logs |
+| P0/P1 defects A1–A5 | fixed, each with a regression test | `AUDIT.md` defect table |
+| 2. Zoom and scroll | done except remembered right offset (needs settings, §5) | `e2e/zoom.spec.ts`, `scales.test.ts`, `decimation.test.ts` |
+| 3–4. Top bar, header, bottom bar | next | |
+| 5–13 | pending | |
+
+Test counts: 60 unit, 12 browser; lint clean.
+
+
 ## Phase 1 — core: done
 
 Acceptance check, *pan/zoom 100k bars at 60 fps*: **passed.** `e2e/perf.spec.ts`, Chrome, 1440×900 viewport, synchronous render cost per frame:

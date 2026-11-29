@@ -41,3 +41,19 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D18. Playwright runs against the installed Chrome (`channel: 'chrome'`).** No browser download is needed. Override with `PW_CHANNEL=msedge` or set it empty for bundled Chromium.
 
 **D19. Prices are formatted without thousands grouping.** Mixed grouped and ungrouped labels on one axis looked inconsistent; volumes use compact notation (1.2K, 3.4M).
+
+## Iteration 2
+
+**D20. Audit before features.** `AUDIT.md` lists every spec item with status, severity and file. `scripts/audit-ui.mjs` clicks every control against a running preview and saves screenshots to `audit/`.
+
+**D21. ESLint 10 flat config.** typescript-eslint (recommended + `no-explicit-any` as an error + consistent type imports) and react-hooks rules. `pnpm lint` runs with `--max-warnings=0`. Intentional hook dependency exceptions carry an inline reason.
+
+**D22. Live-edge zoom anchoring is the default.** Wheel and keyboard zoom keep the last bar's pixel position fixed, so the blank space after it stays constant in pixels. When the last bar is off-screen (viewing history), the right edge is the anchor instead, because anchoring to an invisible point would throw the view away. `zoom.anchor` = `live | cursor | center`. Ctrl/Cmd+wheel (and trackpad pinch, which browsers report as ctrl+wheel) anchors at the cursor. Trackpad pinch deltas are small (< 50) and get a higher gain than mouse-wheel notches.
+
+**D23. Inertia on touch only by default** (`zoom.inertia = 'touch' | 'always' | 'off'`). Mouse flings stopping dead matches desktop expectations.
+
+**D24. Index-aligned decimation buckets, cached per zoom level.** Buckets of `k = ceil(1 / spacingDevicePx)` bars aligned to absolute bar indices, so panning never reshuffles bars between pixel columns (no shimmer). Each bucket's pixel span is `floor(right edge) − floor(left edge)`, so buckets tile without gaps or overlaps. The cache holds at most 6 zoom levels per store (LRU), and a live update rebuilds only the buckets it touched. Time-aligned overlay series and non-close sources take an uncached path with the same alignment.
+
+**D25. Built-in "Go to live" button in the engine.** Every embedder gets it (option `zoom.goToLiveButton`), along with a `liveEdgeChange` event for hosts that want their own button.
+
+**D26. Playwright always builds and serves a fresh preview on port 4180.** A reused server on 4173 had silently tested a stale build during the audit.

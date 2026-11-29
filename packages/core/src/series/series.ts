@@ -1,5 +1,6 @@
 import type { Bar, BarColumns } from '../model/bar';
 import { BarStore } from '../model/bar-store';
+import { decimatorFor, type Decimator } from '../model/decimation';
 import { RangeMinMax } from '../model/range-minmax';
 import type { ChartTheme } from '../theme/theme';
 import { detectPrecision } from '../util/number-format';
@@ -160,6 +161,11 @@ export class Series {
     this.rmmLowHigh.sync(st.low, st.high, st.length, from);
     this.rmmClose.sync(st.close, st.close, st.length, from);
     this.rmmVolume.sync(st.volume, st.volume, st.length, from);
+  }
+
+  /** Per-zoom-level min/max decimation cache (shared store data, created lazily). */
+  decimator(): Decimator {
+    return decimatorFor(this.store);
   }
 
   get precision(): number {

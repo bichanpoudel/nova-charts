@@ -40,6 +40,22 @@ describe('BarStore', () => {
     expect(s.lowerBound(99)).toBe(3);
   });
 
+  it('repairs unsorted / duplicate columns instead of adopting them (audit A3)', () => {
+    const s = new BarStore();
+    const f = (a: number[]) => new Float64Array(a);
+    s.setColumns({
+      time: f([3, 1, 2, 2, NaN]),
+      open: f([30, 10, 20, 21, 0]),
+      high: f([30, 10, 20, 21, 0]),
+      low: f([30, 10, 20, 21, 0]),
+      close: f([30, 10, 20, 21, 0]),
+      volume: f([1, 1, 1, 1, 1]),
+      length: 5,
+    });
+    expect(Array.from(s.time.subarray(0, s.length))).toEqual([1, 2, 3]);
+    expect(Array.from(s.close.subarray(0, s.length))).toEqual([10, 21, 30]);
+  });
+
   it('notifies listeners with the first changed index', () => {
     const s = new BarStore();
     const events: string[] = [];

@@ -58,6 +58,14 @@ describe('generateRandomWalk', () => {
     }
   });
 
+  it('long monthly histories stay strictly increasing past year 100 (audit A2)', () => {
+    const a = generateRandomWalk({ ...opts, interval: '1M', count: 30_000 });
+    expect(a.length).toBe(30_000);
+    for (let i = 1; i < a.length; i++) expect(a.time[i]!).toBeGreaterThan(a.time[i - 1]!);
+    expect(new Date(a.time[a.length - 1]!).getUTCFullYear()).toBe(2024);
+    expect(new Date(a.time[0]!).getUTCFullYear()).toBeLessThan(0); // 2500 years back, before year 0
+  });
+
   it('aligns weeks to Monday and months to the 1st', () => {
     expect(new Date(alignTime(END, '1W')).getUTCDay()).toBe(1);
     expect(alignTime(END, '1M')).toBe(Date.UTC(2024, 5, 1));

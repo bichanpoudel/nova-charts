@@ -64,6 +64,7 @@ export function App(): JSX.Element {
   const volRef = useRef<Series | null>(null);
   const adapter = useMemo(() => new MockAdapter({ tickMs: 400 }), []);
   // Creation-time options only; later changes go through the chart API in effects.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- creation-time options only; later changes go through effects
   const initialOptions = useMemo(() => ({ theme, timeZone, crosshair: { mode: crosshair } }), []);
 
   useLayoutEffect(() => applyUiTokens(theme), [theme]);
@@ -79,6 +80,7 @@ export function App(): JSX.Element {
       setAutoScale(s.isAutoScale());
     });
     window.__nova = { chart: c, ready: false, runBenchmark: (m, d) => runBenchmark(c, m, d) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount; type changes are applied by an effect
   }, []);
 
   // Load data whenever the symbol, interval or size changes.

@@ -1,4 +1,4 @@
-import type { TimeScale } from '../scales/time-scale';
+import type { TimeScale, ZoomAnchor } from '../scales/time-scale';
 import type { PriceScale } from '../scales/price-scale';
 
 export type HitRegionKind = 'pane' | 'price-axis' | 'time-axis' | 'separator' | 'none';
@@ -28,7 +28,12 @@ export interface InteractionHost {
   setHoverSeparator(index: number): void;
   onClick(x: number, y: number): void;
   onDoubleClick(region: HitRegion): void;
-  kineticEnabled(): boolean;
+  /** Whether a fling with this pointer type should continue with inertia. */
+  inertiaEnabled(pointerType: string): boolean;
+  /** Default zoom anchor (wheel, keyboard, time-axis drag). */
+  zoomAnchor(): ZoomAnchor;
+  /** Reset time and price scales (Alt+R). */
+  resetScales(): void;
   invalidateMain(): void;
 }
 
@@ -56,6 +61,7 @@ export class InteractionController {
   private drag: DragMode | null = null;
   private velocity: Array<{ t: number; x: number }> = [];
   private kineticRaf = 0;
+  private pointerType = 'mouse';
   private readonly disposers: Array<() => void> = [];
 
   constructor(host: InteractionHost) {
@@ -104,6 +110,7 @@ export class InteractionController {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     this.stopKinetic();
     const p = this.local(e);
+    this.pointerType = e.pointerType;
     this.pointers.set(e.pointerId, p);
     try {
       this.host.root.setPointerCapture(e.pointerId);
@@ -196,7 +203,7 @@ export class InteractionController {
       case 'time-scale': {
         const dx = p.x - d.lastX;
         d.lastX = p.x;
-        if (dx !== 0) ts.zoom(Math.exp(-dx * 0.006));
+        if (dx !== 0) ts.zoomAnchored(Math.exp(-dx * 0.006), this.keyboardAnchor());
         break;
       }
       case 'separator': {
@@ -234,7 +241,7 @@ export class InteractionController {
     this.setCursor('crosshair');
     if (d?.kind === 'pan') {
       if (!d.moved) this.host.onClick(p.x, p.y);
-      else if (this.host.kineticEnabled()) this.startKinetic();
+      else if (this.host.inertiaEnabled(this.pointerType)) this.startKinetic();
     }
     if (e.pointerType !== 'mouse') this.host.clearPointer();
   }
@@ -289,15 +296,28 @@ export class InteractionController {
       return;
     }
     if (dy !== 0) {
-      const k = e.ctrlKey ? 0.01 : 0.0018; // ctrlKey = trackpad pinch
-      const anchor = region.kind === 'time-axis' ? ts.width : p.x - this.host.paneLeft();
-      ts.zoomAt(anchor, Math.exp(-dy * k));
+      // Ctrl/Cmd temporarily anchors at the cursor (trackpad pinch also sends ctrlKey).
+      const mode: ZoomAnchor = e.ctrlKey || e.metaKey ? 'cursor' : this.host.zoomAnchor();
+      const k = e.ctrlKey && Math.abs(dy) < 50 ? 0.01 : 0.0018;
+      ts.zoomAnchored(Math.exp(-dy * k), mode, p.x - this.host.paneLeft());
     }
+  }
+
+  /** Anchor for zooms that have no cursor position. */
+  private keyboardAnchor(): ZoomAnchor {
+    const a = this.host.zoomAnchor();
+    return a === 'cursor' ? 'live' : a;
   }
 
   private onKey(e: KeyboardEvent): void {
     const ts = this.host.ts;
     const step = Math.max(40, ts.width * 0.1);
+    if (e.altKey && (e.key === 'r' || e.key === 'R')) {
+      this.host.resetScales();
+      e.preventDefault();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     let handled = true;
     switch (e.key) {
       case 'ArrowLeft':
@@ -309,11 +329,11 @@ export class InteractionController {
       case 'ArrowUp':
       case '+':
       case '=':
-        ts.zoom(1.2);
+        ts.zoomAnchored(1.2, this.keyboardAnchor());
         break;
       case 'ArrowDown':
       case '-':
-        ts.zoom(1 / 1.2);
+        ts.zoomAnchored(1 / 1.2, this.keyboardAnchor());
         break;
       case 'Home':
         ts.setVisibleLogicalRange({ from: 0, to: Math.max(10, ts.width / ts.barSpacing) });
