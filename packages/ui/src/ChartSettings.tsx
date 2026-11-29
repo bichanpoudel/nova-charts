@@ -15,8 +15,8 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   return (
     <div className="flex items-center justify-between gap-6 border-b border-line/60 py-3 last:border-0">
       <div className="min-w-0">
-        <div className="text-[14px]">{label}</div>
-        {hint && <div className="mt-0.5 text-[12px] text-muted">{hint}</div>}
+        <div className="text-[15px]">{label}</div>
+        {hint && <div className="mt-0.5 text-[13px] text-muted">{hint}</div>}
       </div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
@@ -31,9 +31,9 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={cn('relative h-6 w-11 rounded-full transition-colors', on ? 'bg-accent' : 'bg-hover border border-line')}
+      className={cn('relative h-7 w-11 rounded-full transition-colors', on ? 'bg-accent' : 'bg-hover border border-line')}
     >
-      <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left]', on ? 'left-[22px]' : 'left-0.5')} />
+      <span className={cn('absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left]', on ? 'left-[22px]' : 'left-0.5')} />
     </button>
   );
 }
@@ -41,9 +41,9 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 function ColorField({ value, fallback, onChange, label }: { value: string | null; fallback: string; onChange: (v: string | null) => void; label: string }): JSX.Element {
   return (
     <>
-      <input type="color" className="h-9 w-12 cursor-pointer rounded-md border border-line bg-transparent p-1" value={value ?? fallback} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+      <input type="color" className="h-10 w-12 cursor-pointer rounded-md border border-line bg-transparent p-1" value={value ?? fallback} onChange={(e) => onChange(e.target.value)} aria-label={label} />
       {value && (
-        <button type="button" className="h-9 rounded-md px-2 text-[13px] text-muted hover:bg-hover" onClick={() => onChange(null)}>
+        <button type="button" className="h-10 rounded-md px-2 text-[14px] text-muted hover:bg-hover" onClick={() => onChange(null)}>
           Default
         </button>
       )}
@@ -55,7 +55,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-line p-0.5">
       {options.map(([v, l]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cn('h-8 rounded px-3 text-[13px]', value === v ? 'bg-accent text-accent-fg' : 'hover:bg-hover')}>
+        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cn('h-9 rounded px-3 text-[14px]', value === v ? 'bg-accent text-accent-fg' : 'hover:bg-hover')}>
           {l}
         </button>
       ))}
@@ -77,7 +77,7 @@ export function ChartSettingsDialog(): JSX.Element {
       <div className="flex h-[min(520px,calc(100vh-160px))]" data-testid="chart-settings">
         <nav className="w-56 shrink-0 border-r border-line p-2" aria-label="Settings sections">
           {TABS.map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setTab(id)} className={cn('mb-0.5 block w-full rounded-md px-3 py-2.5 text-left text-[14px]', tab === id ? 'bg-hover font-semibold' : 'hover:bg-hover/60')} data-testid={`settings-tab-${id}`}>
+            <button key={id} type="button" onClick={() => setTab(id)} className={cn('mb-0.5 block w-full rounded-md px-3 py-2.5 text-left text-[15px]', tab === id ? 'bg-hover font-semibold' : 'hover:bg-hover/60')} data-testid={`settings-tab-${id}`}>
               {label}
             </button>
           ))}
@@ -110,12 +110,12 @@ export function ChartSettingsDialog(): JSX.Element {
               <Row label="Text size" hint="Price and time axis labels">
                 <Segmented
                   label="Text size"
-                  value={String(look.fontSize) as '11' | '12' | '13' | '14'}
+                  value={String(look.fontSize) as '12' | '13' | '14' | '15'}
                   options={[
-                    ['11', 'Small'],
-                    ['12', 'Normal'],
-                    ['13', 'Large'],
-                    ['14', 'Huge'],
+                    ['12', 'Small'],
+                    ['13', 'Normal'],
+                    ['14', 'Large'],
+                    ['15', 'Huge'],
                   ]}
                   onChange={(v) => set({ fontSize: Number(v) })}
                 />
@@ -146,7 +146,7 @@ export function ChartSettingsDialog(): JSX.Element {
                 />
               </Row>
               <Row label="Double-click on the chart" hint="Hides all indicators; double-click again to show them">
-                <span className="text-[13px] text-muted">Always on</span>
+                <span className="text-[14px] text-muted">Always on</span>
               </Row>
             </>
           )}

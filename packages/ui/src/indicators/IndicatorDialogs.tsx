@@ -43,10 +43,10 @@ export function IndicatorsDialog(): JSX.Element {
     <Modal open={open} onOpenChange={(o) => api.getState().setUi({ indicatorsOpen: o })} title="Indicators" wide>
       <div className="flex h-[min(560px,calc(100vh-140px))] flex-col" data-testid="indicators-dialog">
         <div className="flex items-center gap-2 border-b border-line px-4 py-2">
-          <IconSearch size={18} />
+          <IconSearch size={20} />
           <input
             autoFocus
-            className="h-9 flex-1 bg-transparent outline-none"
+            className="h-10 flex-1 bg-transparent outline-none"
             placeholder={`Search ${all.length} indicators`}
             value={q}
             onChange={(e) => {
@@ -70,7 +70,7 @@ export function IndicatorsDialog(): JSX.Element {
           />
           <button
             type="button"
-            className="h-8 shrink-0 rounded-sm border border-line px-2 text-[13px] hover:bg-hover"
+            className="h-9 shrink-0 rounded-sm border border-line px-2 text-[14px] hover:bg-hover"
             onClick={() => api.getState().setUi({ indicatorsOpen: false, editorOpen: true, editorScriptId: null })}
             data-testid="indicator-new-script"
           >
@@ -90,7 +90,7 @@ export function IndicatorsDialog(): JSX.Element {
               <li key={d.id} role="option" aria-selected={i === sel} className="group relative">
                 <button
                   type="button"
-                  className={cn('absolute left-2 top-1/2 z-[1] -translate-y-1/2 px-1 text-[16px] leading-none', favs.includes(d.id) ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100 focus:opacity-100')}
+                  className={cn('absolute left-2 top-1/2 z-[1] -translate-y-1/2 px-1 text-[17px] leading-none', favs.includes(d.id) ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100 focus:opacity-100')}
                   onClick={() => toggleFav(d.id)}
                   aria-label={favs.includes(d.id) ? `Remove ${d.name} from favourites` : `Add ${d.name} to favourites`}
                   aria-pressed={favs.includes(d.id)}
@@ -110,8 +110,8 @@ export function IndicatorsDialog(): JSX.Element {
                   <span className="flex-1">
                     <Highlight text={d.name} query={q} />
                   </span>
-                  <span className="text-[12px] text-muted">{d.overlay ? 'on chart' : 'new pane'}</span>
-                  {counts.get(d.id) ? <span className="rounded-sm bg-accent px-1.5 text-[12px] text-accent-fg">{counts.get(d.id)}</span> : null}
+                  <span className="text-[13px] text-muted">{d.overlay ? 'on chart' : 'new pane'}</span>
+                  {counts.get(d.id) ? <span className="rounded-sm bg-accent px-1.5 text-[13px] text-accent-fg">{counts.get(d.id)}</span> : null}
                 </button>
               </li>
             ))}
@@ -155,15 +155,15 @@ export function IndicatorSettingsDialog(): JSX.Element {
       {def && (
         <form onSubmit={submit} className="flex flex-col" data-testid="indicator-settings">
           <div className="max-h-[60vh] overflow-y-auto px-4 py-2">
-            {def.description && <p className="pb-2 text-[13px] text-muted">{def.description}</p>}
-            {def.inputs.length > 0 && <div className="pt-1 text-[12px] font-semibold uppercase text-muted">Inputs</div>}
+            {def.description && <p className="pb-2 text-[14px] text-muted">{def.description}</p>}
+            {def.inputs.length > 0 && <div className="pt-1 text-[13px] font-semibold uppercase text-muted">Inputs</div>}
             {def.inputs.map((i) => (
               <label key={i.key} className="flex items-center justify-between gap-3 py-1.5">
                 <span className="text-muted">{i.label}</span>
                 {i.kind === 'bool' ? (
                   <input type="checkbox" checked={!!inputs[i.key]} onChange={(e) => setInputs({ ...inputs, [i.key]: e.target.checked })} />
                 ) : i.kind === 'source' || i.kind === 'select' ? (
-                  <select className="nv-input h-8 w-32" value={String(inputs[i.key])} onChange={(e) => setInputs({ ...inputs, [i.key]: e.target.value })}>
+                  <select className="nv-input h-9 w-32" value={String(inputs[i.key])} onChange={(e) => setInputs({ ...inputs, [i.key]: e.target.value })}>
                     {(i.options ?? []).map((o) => (
                       <option key={o} value={o}>
                         {o}
@@ -173,7 +173,7 @@ export function IndicatorSettingsDialog(): JSX.Element {
                 ) : (
                   <input
                     type="number"
-                    className="nv-input h-8 w-32"
+                    className="nv-input h-9 w-32"
                     value={String(inputs[i.key])}
                     min={i.min}
                     max={i.max}
@@ -187,7 +187,7 @@ export function IndicatorSettingsDialog(): JSX.Element {
                 )}
               </label>
             ))}
-            <div className="pt-2 text-[12px] font-semibold uppercase text-muted">Style</div>
+            <div className="pt-2 text-[13px] font-semibold uppercase text-muted">Style</div>
             {def.plots.map((p) => (
               <label key={p.key} className="flex items-center justify-between gap-3 py-1.5">
                 <span className="text-muted">{p.title}</span>
@@ -198,7 +198,7 @@ export function IndicatorSettingsDialog(): JSX.Element {
           <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-3">
             <button
               type="button"
-              className="h-9 rounded-sm px-3 text-muted hover:bg-hover"
+              className="h-10 rounded-sm px-3 text-muted hover:bg-hover"
               onClick={() => {
                 setInputs(resolveInputs(def, {}));
                 setColors({});
@@ -207,10 +207,10 @@ export function IndicatorSettingsDialog(): JSX.Element {
               Defaults
             </button>
             <span className="flex gap-2">
-              <button type="button" className="h-9 rounded-sm border border-line px-4 hover:bg-hover" onClick={close}>
+              <button type="button" className="h-10 rounded-sm border border-line px-4 hover:bg-hover" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="h-9 rounded-sm bg-accent px-4 text-accent-fg" data-testid="indicator-settings-ok">
+              <button type="submit" className="h-10 rounded-sm bg-accent px-4 text-accent-fg" data-testid="indicator-settings-ok">
                 OK
               </button>
             </span>

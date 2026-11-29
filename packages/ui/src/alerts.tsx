@@ -181,12 +181,12 @@ export function AlertsDialog(): JSX.Element {
     const s = api.getState();
     s.setPrefs({ alerts: s.prefs.alerts.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
   };
-  const field = 'nv-input h-10 w-full text-[14px]';
+  const field = 'nv-input h-10 w-full text-[15px]';
   return (
     <Modal open={!!req} onOpenChange={(o) => !o && close()} title="Alerts" wide>
       <div className="grid max-h-[min(600px,calc(100vh-140px))] grid-cols-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" data-testid="alerts-dialog">
         <form onSubmit={create} className="flex flex-col gap-3 border-line p-5 md:border-r">
-          <div className="text-[13px] font-semibold uppercase tracking-wide text-muted">New alert on {symbol.split(':').pop()}</div>
+          <div className="text-[14px] font-semibold uppercase tracking-wide text-muted">New alert on {symbol.split(':').pop()}</div>
           <label className="flex flex-col gap-1.5">
             <span className="text-muted">Condition</span>
             <select className={field} value={condition} onChange={(e) => setCondition(e.target.value as AlertCondition)} data-testid="alert-condition">
@@ -205,7 +205,7 @@ export function AlertsDialog(): JSX.Element {
             <span className="text-muted">Message (optional)</span>
             <input className={field} maxLength={200} value={message} placeholder="e.g. Breakout above resistance" onChange={(e) => setMessage(e.target.value)} />
           </label>
-          <div className="flex flex-wrap gap-4 pt-1 text-[14px]">
+          <div className="flex flex-wrap gap-4 pt-1 text-[15px]">
             <label className="flex items-center gap-2">
               <input type="radio" checked={once} onChange={() => setOnce(true)} /> Once
             </label>
@@ -213,7 +213,7 @@ export function AlertsDialog(): JSX.Element {
               <input type="radio" checked={!once} onChange={() => setOnce(false)} /> Every time (max once a minute)
             </label>
           </div>
-          <div className="flex flex-wrap gap-4 text-[14px]">
+          <div className="flex flex-wrap gap-4 text-[15px]">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={sound} onChange={(e) => api.getState().setPrefs({ alertSound: e.target.checked })} /> Play sound
             </label>
@@ -224,10 +224,10 @@ export function AlertsDialog(): JSX.Element {
           <button type="submit" className="mt-2 h-11 rounded-md bg-accent font-medium text-accent-fg hover:bg-accent-hover" data-testid="alert-create">
             Create alert
           </button>
-          <p className="text-[12px] text-muted">Alerts run while this page is open. Connect a server-side alert service through your data adapter for 24/7 alerts.</p>
+          <p className="text-[13px] text-muted">Alerts run while this page is open. Connect a server-side alert service through your data adapter for 24/7 alerts.</p>
         </form>
         <div className="flex min-h-0 flex-col p-5">
-          <div className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-muted">Your alerts ({alerts.length})</div>
+          <div className="mb-2 text-[14px] font-semibold uppercase tracking-wide text-muted">Your alerts ({alerts.length})</div>
           {alerts.length === 0 && <p className="py-8 text-center text-muted">No alerts yet.</p>}
           <ul className="flex flex-col gap-2" data-testid="alert-list">
             {[...alerts].reverse().map((a) => (
@@ -238,7 +238,7 @@ export function AlertsDialog(): JSX.Element {
                   aria-checked={a.active}
                   aria-label={a.active ? 'Pause alert' : 'Resume alert'}
                   onClick={() => update(a.id, { active: !a.active })}
-                  className={cn('relative h-5 w-9 shrink-0 rounded-full', a.active ? 'bg-accent' : 'border border-line bg-hover')}
+                  className={cn('relative h-6 w-10 shrink-0 rounded-full', a.active ? 'bg-accent' : 'border border-line bg-hover')}
                 >
                   <span className={cn('absolute top-0.5 h-4 w-4 rounded-full bg-white transition-[left]', a.active ? 'left-[18px]' : 'left-0.5')} />
                 </button>
@@ -246,13 +246,13 @@ export function AlertsDialog(): JSX.Element {
                   <div className="truncate font-medium">
                     {a.symbol.split(':').pop()} · {CONDITION_LABEL[a.condition]} {a.price}
                   </div>
-                  <div className="truncate text-[12px] text-muted">
+                  <div className="truncate text-[13px] text-muted">
                     {a.message || (a.once ? 'Once' : 'Every time')}
                     {a.triggeredAt ? ` · last fired ${new Date(a.triggeredAt).toLocaleString()}` : ''}
                   </div>
                 </div>
-                <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-down" aria-label="Delete alert" onClick={() => api.getState().setPrefs({ alerts: api.getState().prefs.alerts.filter((x) => x.id !== a.id) })}>
-                  <IconTrash size={16} />
+                <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-down" aria-label="Delete alert" onClick={() => api.getState().setPrefs({ alerts: api.getState().prefs.alerts.filter((x) => x.id !== a.id) })}>
+                  <IconTrash size={18} />
                 </button>
               </li>
             ))}

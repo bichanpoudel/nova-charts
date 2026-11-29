@@ -110,4 +110,6 @@ const midline: ToolDefinition = {
 registerTool(midline);   // shows up in the terminal toolbar under its category too
 ```
 
+Custom edit handles: give the tool a `handles(drawing, toScreen)` function returning `{ p, drag(origAnchors, to) => anchors, shape? }[]` (the position tools use this for their target, stop, entry and width handles).
+
 Shape kinds: `line`, `poly`, `rect`, `circle`, `ellipse`, `arc`, `path`, `text`, `image`. Data-aware tools get bars through `ctx.data` (see `BarData` in `packages/drawings/src/types.ts`). The built-in tools in `packages/drawings/src/tools/` are working examples.

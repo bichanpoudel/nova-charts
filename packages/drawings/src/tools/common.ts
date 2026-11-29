@@ -34,7 +34,7 @@ export function label(x: number, y: number, text: string, extra: Partial<Extract
 
 /** A pill label with background colour (for prices, measurements). */
 export function pill(x: number, y: number, text: string, bg: string, extra: Partial<Extract<Shape, { k: 'text' }>> = {}): Shape {
-  return { k: 'text', x, y, text, bg, color: '#FFFFFF', size: 11, pad: 4, align: 'center', baseline: 'middle', radius: 3, noHit: true, ...extra };
+  return { k: 'text', x, y, text, bg, color: '#FFFFFF', size: 12, pad: 4, align: 'center', baseline: 'middle', radius: 3, noHit: true, ...extra };
 }
 
 /** Text the user typed (style.text) next to a point. */

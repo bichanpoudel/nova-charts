@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Framework-agnostic, high-performance financial charting engine (Canvas 2D, layered, high-DPI).",
   "license": "MIT",
   "type": "module",

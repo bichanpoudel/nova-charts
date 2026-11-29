@@ -84,7 +84,7 @@ function profileShapes(c: ToolContext, i0: number, i1: number, xLeft: number, xR
   }
   const pocY = c.toScreen({ time: 0, price: vp.low + (vp.poc + 0.5) * vp.step }).y;
   out.push(seg({ x: xLeft, y: pocY }, { x: xRight, y: pocY }, { color: '#F2A541', width: 1.5, noHit: true }));
-  out.push(label(xRight + 4, pocY, 'POC', { size: 10, color: '#F2A541', noHit: true }));
+  out.push(label(xRight + 4, pocY, 'POC', { size: 11, color: '#F2A541', noHit: true }));
   const vah = c.toScreen({ time: 0, price: vp.low + (vp.vaHigh + 1) * vp.step }).y;
   const val = c.toScreen({ time: 0, price: vp.low + vp.vaLow * vp.step }).y;
   out.push(seg({ x: xLeft, y: vah }, { x: xRight, y: vah }, { dash: 'dashed', width: 1, noHit: true }), seg({ x: xLeft, y: val }, { x: xRight, y: val }, { dash: 'dashed', width: 1, noHit: true }));
@@ -158,6 +158,31 @@ function position(side: 'long' | 'short'): ToolDefinition {
       if (i === 1) pts[2] = { ...pts[2]!, time: pts[1]!.time };
       if (i === 2) pts[1] = { ...pts[1]!, time: pts[2]!.time };
     },
+    // Target and stop on the left edge, width on the right edge, entry at the left middle.
+    handles: (d, toScreen) => {
+      if (d.points.length < 3) return [{ p: toScreen(d.points[0]!), drag: (o, to) => [to, ...o.slice(1)] }];
+      const [e, t, s] = d.points as [Anchor, Anchor, Anchor];
+      const pe = toScreen(e);
+      const pt = toScreen(t);
+      const ps = toScreen(s);
+      return [
+        { p: { x: pe.x, y: pt.y }, drag: (o, to) => [o[0]!, { ...o[1]!, price: to.price }, o[2]!] },
+        { p: { x: pe.x, y: ps.y }, drag: (o, to) => [o[0]!, o[1]!, { ...o[2]!, price: to.price }] },
+        {
+          p: { x: pt.x, y: pe.y },
+          shape: 'square',
+          drag: (o, to) => {
+            const time = Math.max(to.time, o[0]!.time + 1);
+            return [o[0]!, { ...o[1]!, time }, { ...o[2]!, time }];
+          },
+        },
+        {
+          p: pe,
+          // Entry price and start time; target and stop stay where they are (drag the body to move everything).
+          drag: (o, to) => [{ time: Math.min(to.time, o[1]!.time - 1), price: to.price }, o[1]!, o[2]!],
+        },
+      ];
+    },
     shapes: (c) => {
       if (c.d.points.length < 3) return [{ k: 'circle', c: c.pts[0]!, r: 4, fill: c.d.style.color }];
       const [e, t, s] = c.d.points as [Anchor, Anchor, Anchor];
@@ -195,7 +220,7 @@ function position(side: 'long' | 'short'): ToolDefinition {
         out.push(
           label(cx, pe.y, `Entry ${priceText(c, e.price)} · Qty ${qty}\nR:R ${(risk > 0 ? reward / risk : 0).toFixed(2)}${pnl}`, {
             align: 'center',
-            size: 11,
+            size: 12,
             bg: alpha('#10151D', 0.85),
             color: '#E6EAF2',
             pad: 4,
@@ -308,7 +333,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Projection',
     category: 'forecast',
     group: 'Forecasting',
-    icon: 'M3 18L9 6l4 6 8-2',
+    icon: 'M5.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M11.9 6a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M15.9 12a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M4.85 16.3L9.15 7.7M11.05 7.58L12.95 10.42M14 12l7-2',
     points: 3,
     shapes: (c) => {
       const [a, b, p] = c.d.points as [Anchor, Anchor, Anchor];
@@ -336,7 +361,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
       if (d > Math.PI) d -= Math.PI * 2;
       if (d < -Math.PI) d += Math.PI * 2;
       for (let k = 0; k <= 32; k++) pts.push({ x: o.x + Math.cos(a0 + (d * k) / 32) * r, y: o.y + Math.sin(a0 + (d * k) / 32) * r });
-      return [{ k: 'poly', pts, closed: true, fill: c.d.style.fill }, label(o.x, o.y - 10, `${Math.abs((d * 180) / Math.PI).toFixed(1)}°`, { align: 'center', size: 11, noHit: true })];
+      return [{ k: 'poly', pts, closed: true, fill: c.d.style.fill }, label(o.x, o.y - 10, `${Math.abs((d * 180) / Math.PI).toFixed(1)}°`, { align: 'center', size: 12, noHit: true })];
     },
   },
   {
@@ -344,7 +369,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Anchored VWAP',
     category: 'forecast',
     group: 'Volume',
-    icon: 'M6 4v16M6 14c3-1 5-6 8-6s4 3 6 2',
+    icon: 'M7.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M7.6 17c2.4-1 3.4-7 6.4-7s3.5 3 6.5 2',
     points: 1,
     params: { bands: 1 },
     paramSpecs: [{ key: 'bands', label: 'Standard deviation bands', kind: 'number', min: 0, max: 3, step: 0.5 }],
@@ -374,7 +399,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Fixed range volume profile',
     category: 'forecast',
     group: 'Volume',
-    icon: 'M4 4v16M4 6h9M4 10h14M4 14h10M4 18h6M20 4v16',
+    icon: 'M4 3v18M20 3v18M4 6h9M4 10h14M4 14h10M4 18h6',
     points: 2,
     params: { rows: 24 },
     paramSpecs: [{ key: 'rows', label: 'Rows', kind: 'number', min: 4, max: 200 }],
@@ -454,7 +479,7 @@ function measurer(kind: 'price' | 'date' | 'both'): (c: ToolContext) => Shape[] 
 }
 
 export const MEASURE_TOOLS: ToolDefinition[] = [
-  { type: 'price-range', label: 'Price range', category: 'measure', icon: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4', points: 2, shapes: measurer('price') },
-  { type: 'date-range', label: 'Date range', category: 'measure', icon: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4', points: 2, shapes: measurer('date') },
-  { type: 'date-price-range', label: 'Date and price range', category: 'measure', icon: 'M4 4h16v16H4zM12 6v12M6 12h12', points: 2, shapes: measurer('both') },
+  { type: 'price-range', label: 'Price range', category: 'measure', icon: 'M12 3v18M8.5 6.5L12 3l3.5 3.5M8.5 17.5L12 21l3.5-3.5M5 3h14M5 21h14', points: 2, shapes: measurer('price') },
+  { type: 'date-range', label: 'Date range', category: 'measure', icon: 'M3 12h18M6.5 8.5L3 12l3.5 3.5M17.5 8.5L21 12l-3.5 3.5M3 5v14M21 5v14', points: 2, shapes: measurer('date') },
+  { type: 'date-price-range', label: 'Date and price range', category: 'measure', icon: 'M4 4h16v16H4zM12 7v10M9.5 9.5L12 7l2.5 2.5M7 12h10M14.5 9.5L17 12l-2.5 2.5', points: 2, shapes: measurer('both') },
 ];

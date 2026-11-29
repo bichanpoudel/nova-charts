@@ -38,7 +38,7 @@ Candles, hollow candles, bars, line (with markers, step), area, HLC area, baseli
 - **Add:** **Indicators** in the top bar or **Ctrl+I**. Search by name, browse categories, press Enter or click to add. Star (☆) your favourites to keep them at the top. The full list is in [reference/INDICATORS.md](reference/INDICATORS.md).
 - **Legend:** each indicator shows its values at the crosshair. Hover a legend row for:
   - 👁 hide/show · ⚙ settings · ✕ remove;
-  - on indicators in their own pane, also ▲ ▼ move the pane and ⤢ maximize it.
+  - on indicators in their own pane, also ▲ ▼ move the pane and ⤢ maximize it (the other panes collapse; click ⤢ again to restore).
 - **Settings:** change inputs and colours; **Defaults** resets them. Every change can be undone (Ctrl+Z).
 - **Clean chart:** **double-click the chart** to clear every indicator off the canvas: panes, lines and legends. Double-click again, or click the "N indicators hidden" pill, to bring them back.
 - **Collapse** the on-chart legend with its "Collapse" toggle when you run many overlays.
@@ -49,7 +49,8 @@ The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and 
 
 - Click a group to use its last tool; click its small corner arrow for every tool in the group (with a search box). Star tools to put them on a floating favourites bar.
 - **Shift** while drawing snaps angles; **Alt** bypasses the magnet; **Shift+drag** on the chart measures quickly.
-- Click a drawing to select it: a floating toolbar changes colour, width, style and lock state. Double-click for full settings (Fibonacci levels, text, visibility per timeframe).
+- Click a drawing to select it: a floating toolbar changes colour, width, style and lock state. Drag the round handles to reshape it. Double-click for full settings (Fibonacci levels, text, visibility per timeframe).
+- **Long / short position:** drag the left-edge handles to set the target and stop, the middle-left handle to move the entry, and the square right-edge handle to change the width. The box shows risk:reward, quantity from your account size and risk %, and live P&L.
 - **Ctrl+C / Ctrl+V / Ctrl+D** copy, paste and clone; **Del** deletes. **Ctrl+drag** selects several.
 - The **object tree** (bottom of the toolbar) lists every drawing and indicator, with show, lock and delete controls.
 - **Smart tools** (sparkle icon) find trendlines, support and resistance zones, supply and demand, order blocks, fair value gaps, BOS/CHoCH, equal highs and lows, liquidity sweeps, session boxes and harmonic patterns in the visible range.
@@ -83,6 +84,10 @@ Click **Papaya Script** in the bottom bar. Write an indicator in a language comp
 - **Grid:** the grid button splits the screen into 2–16 charts. The active chart has a highlighted frame; symbols, intervals, crosshair and drawings can be synced.
 - **Save:** Ctrl+S (autosave is on by default). Use *Save as*, *Rename*, *Make a copy*, *Export* and *Import* from the layout menu; **.** opens the layout list.
 - **Snapshots:** the camera button (Alt+S) downloads or copies an image of the chart.
+
+## About the link in the corner
+
+The small "Nova Charts · open source" link at the bottom left of the chart opens the project's code on GitHub. Site owners can remove it.
 
 ## Chart settings
 

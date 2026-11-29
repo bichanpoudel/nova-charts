@@ -10,11 +10,11 @@ export function ReplayBar({ chartId, total }: { chartId: string; total: number }
   const r = useTerminal((s) => (s.replay?.chartId === chartId ? s.replay : null));
   if (!r) return null;
   const s = api.getState();
-  const btn = 'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-3 text-[14px] hover:bg-hover disabled:opacity-40';
+  const btn = 'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-3 text-[15px] hover:bg-hover disabled:opacity-40';
   if (r.phase === 'pick') {
     return (
       <div className="absolute left-1/2 top-16 z-[3] flex -translate-x-1/2 items-center gap-3 rounded-lg border border-accent bg-raised px-4 py-2.5 shadow-xl" role="status" data-testid="replay-pick">
-        <span className="text-[14px]">Click a bar on the chart to start replay from there</span>
+        <span className="text-[15px]">Click a bar on the chart to start replay from there</span>
         <button type="button" className={btn} onClick={() => s.setReplay(null)}>
           Cancel
         </button>
@@ -30,7 +30,7 @@ export function ReplayBar({ chartId, total }: { chartId: string; total: number }
         </button>
       </Tip>
       <Tip label={r.playing ? 'Pause' : 'Play'} shortcut="Space">
-        <button type="button" className="inline-flex h-10 w-12 items-center justify-center rounded-md bg-accent text-[14px] text-accent-fg hover:bg-accent-hover disabled:opacity-40" disabled={atEnd} onClick={() => s.setReplay({ playing: !r.playing })} data-testid="replay-play" aria-label={r.playing ? 'Pause' : 'Play'}>
+        <button type="button" className="inline-flex h-10 w-12 items-center justify-center rounded-md bg-accent text-[15px] text-accent-fg hover:bg-accent-hover disabled:opacity-40" disabled={atEnd} onClick={() => s.setReplay({ playing: !r.playing })} data-testid="replay-play" aria-label={r.playing ? 'Pause' : 'Play'}>
           {r.playing ? '❚❚' : '▶'}
         </button>
       </Tip>
@@ -39,9 +39,9 @@ export function ReplayBar({ chartId, total }: { chartId: string; total: number }
           ▶|
         </button>
       </Tip>
-      <label className="flex items-center gap-1.5 px-2 text-[13px] text-muted">
+      <label className="flex items-center gap-1.5 px-2 text-[14px] text-muted">
         Speed
-        <select className="nv-input h-9" value={r.speed} onChange={(e) => s.setReplay({ speed: Number(e.target.value) })} aria-label="Replay speed">
+        <select className="nv-input h-10" value={r.speed} onChange={(e) => s.setReplay({ speed: Number(e.target.value) })} aria-label="Replay speed">
           {SPEEDS.map((v) => (
             <option key={v} value={v}>
               {v} bar{v > 1 ? 's' : ''}/s
@@ -49,12 +49,12 @@ export function ReplayBar({ chartId, total }: { chartId: string; total: number }
           ))}
         </select>
       </label>
-      <span className="px-2 font-mono text-[13px] text-muted" data-testid="replay-pos">
+      <span className="px-2 font-mono text-[14px] text-muted" data-testid="replay-pos">
         {r.index + 1} / {total}
       </span>
       <Tip label="Exit replay and return to live data">
         <button type="button" className={btn} onClick={() => s.setReplay(null)} data-testid="replay-exit" aria-label="Exit replay">
-          <IconClose size={18} />
+          <IconClose size={20} />
         </button>
       </Tip>
     </div>

@@ -51,7 +51,7 @@ Conventions: times are UTC milliseconds; bars are `{ time, open, high, low, clos
 | `on(event, handler)` | Returns an unsubscribe function |
 | `destroy()` | Free everything |
 
-Events: `crosshairMove` `{ time, index, price, paneIndex, point, bar }`, `click` `{ x, y, time, index, price, paneIndex }`, `doubleClick` `{ paneIndex, x, y }`, `visibleRangeChange`, `dataChange` `{ series, kind }`, `resize`, `liveEdgeChange`, `priceScaleChange`.
+Events: `layout` `{ panes: [{ top, height }] }` (pane geometry changed), `crosshairMove` `{ time, index, price, paneIndex, point, bar }`, `click` `{ x, y, time, index, price, paneIndex }`, `doubleClick` `{ paneIndex, x, y }`, `visibleRangeChange`, `dataChange` `{ series, kind }`, `resize`, `liveEdgeChange`, `priceScaleChange`.
 
 ### Series
 
@@ -137,7 +137,7 @@ Language: [PAPAYA-SCRIPT.md](PAPAYA-SCRIPT.md). Functions: [reference/PAPAYA-FUN
 ## @nova-charts/ui
 
 ```tsx
-<Terminal adapter={adapter} storage={layoutStorage} brand={<MyLogo />} initialSymbol="EX:AAPL" initialInterval="1D" deepLinks onReady={(api) => …} />
+<Terminal adapter={adapter} storage={layoutStorage} brand={<MyLogo />} initialSymbol="EX:AAPL" initialInterval="1D" deepLinks attribution={false} onReady={(api) => …} />
 ```
 
 `api` is the terminal store (`api.getState()`, `api.subscribe()`). Main actions:

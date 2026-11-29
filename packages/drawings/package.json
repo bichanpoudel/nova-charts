@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/drawings",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Drawing framework and drawing tools for Nova Charts.",
   "license": "MIT",
   "type": "module",

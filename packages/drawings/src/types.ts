@@ -178,8 +178,19 @@ export interface ToolDefinition {
   init?(d: Drawing, ctx: ToolContext): void;
   /** Geometry to draw and hit-test. */
   shapes(ctx: ToolContext): Shape[];
+  /**
+   * Custom edit handles (default: one per anchor). Each returns its screen position and how
+   * dragging it to `to` changes the anchors (given the anchors at drag start).
+   */
+  handles?(d: Drawing, toScreen: (a: Anchor) => P): ToolHandle[];
   /** Mode tools (cursors, eraser) create no drawings. */
   mode?: 'cursor' | 'eraser' | 'laser' | 'dot' | 'arrow';
+}
+
+export interface ToolHandle {
+  p: P;
+  drag(orig: Anchor[], to: Anchor): Anchor[];
+  shape?: 'circle' | 'square';
 }
 
 export interface ToolCategory {
@@ -208,7 +219,7 @@ export const DEFAULT_STYLE: DrawingStyle = {
   fill: null,
   text: '',
   textColor: '#E6EAF2',
-  fontSize: 13,
+  fontSize: 14,
   bold: false,
   italic: false,
   extendLeft: false,

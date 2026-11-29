@@ -10,7 +10,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
     label: 'Brush',
     category: 'shapes',
     group: 'Brushes',
-    icon: 'M4 18c3-1 3-5 6-6s3 4 6 2 3-6 4-8',
+    icon: 'M18.5 3.5l2 2-9 9-2-2zM9 13.5c-2.2 0-3.5 1.6-3.5 3.5 0 1.6-1.5 3-1.5 3s3.8.4 5.4-1.2c1-1 1.6-2.3 1.6-3.3',
     points: 'free',
     defaults: { width: 2 },
     shapes: (c) => [{ k: 'path', cmds: smoothCmds(c.pts), hit: c.pts }],
@@ -20,7 +20,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
     label: 'Highlighter',
     category: 'shapes',
     group: 'Brushes',
-    icon: 'M4 16l9-9 4 4-9 9H4zM13 7l2-2 4 4-2 2',
+    icon: 'M9 15l-3 3h-3l1-4 9.5-9.5a2.1 2.1 0 0 1 3 3zM12 8l3 3M3 21h18',
     points: 'free',
     defaults: { width: 14, color: 'rgba(242,184,75,0.35)' },
     shapes: (c) => [{ k: 'path', cmds: smoothCmds(c.pts), hit: c.pts }],
@@ -83,7 +83,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
     label: 'Rectangle',
     category: 'shapes',
     group: 'Shapes',
-    icon: 'M4 6h16v12H4z',
+    icon: 'M4 6h16v12H4zM5.9 6a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M21.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0',
     shortcut: 'Alt+Shift+R',
     points: 2,
     defaults: { fill: 'rgba(91,140,255,0.14)' },
@@ -115,7 +115,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
     label: 'Path',
     category: 'shapes',
     group: 'Shapes',
-    icon: 'M4 18l5-8 5 5 6-9M17 6h3v3',
+    icon: 'M4.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M9.9 10a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M14.9 15a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M4.01 16.39L6.99 11.61M9.34 11.34L11.66 13.66M14.4 13.6L20 7M16.5 6.5H20V10',
     points: 'multi',
     shapes: (c) => {
       const n = c.pts.length;
@@ -151,7 +151,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
     label: 'Polyline',
     category: 'shapes',
     group: 'Shapes',
-    icon: 'M3 17l5-9 5 6 4-8 4 4',
+    icon: 'M4.9 17a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M9.9 8a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M14.9 14a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M18.9 6a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M22.9 10a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M3.92 15.34L7.08 9.66M9.22 9.46L11.78 12.54M13.85 12.3L16.15 7.7M18.34 7.34L19.66 8.66',
     points: 'multi',
     params: { closed: false },
     paramSpecs: [{ key: 'closed', label: 'Closed shape', kind: 'boolean' }],
@@ -162,7 +162,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
     label: 'Triangle',
     category: 'shapes',
     group: 'Shapes',
-    icon: 'M12 4l9 16H3z',
+    icon: 'M13.9 4a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M22.9 19a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M4.9 19a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M12.98 5.63L20.02 17.37M19.1 19L4.9 19M3.98 17.37L11.02 5.63',
     points: 3,
     defaults: { fill: 'rgba(91,140,255,0.14)' },
     shapes: (c) => [{ k: 'poly', pts: c.pts.slice(0, 3), closed: true, fill: c.d.style.fill }],
@@ -247,7 +247,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     label: 'Text',
     category: 'annotation',
     group: 'Text',
-    icon: 'M6 5h12M12 5v14M9 19h6',
+    icon: 'M5 7V4.5h14V7M12 4.5v15M9 19.5h6',
     points: 1,
     textEditable: true,
     defaults: { text: 'Text', textColor: '' },
@@ -282,7 +282,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     label: 'Note',
     category: 'annotation',
     group: 'Text',
-    icon: 'M5 4h14v12l-4 4H5zM15 20v-4h4',
+    icon: 'M5 4h14v12l-4 4H5zM15 20v-4h4M8 8h8M8 12h5',
     points: 1,
     textEditable: true,
     defaults: { text: 'Note', fill: '#F2B84B', textColor: '#1B1B1B' },
@@ -387,7 +387,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
       const p = c.pts[0]!;
       const t = priceText(c, c.d.points[0]!.price);
       const w = t.length * 7 + 14;
-      return [{ k: 'poly', pts: [p, { x: p.x + 8, y: p.y - 10 }, { x: p.x + 8 + w, y: p.y - 10 }, { x: p.x + 8 + w, y: p.y + 10 }, { x: p.x + 8, y: p.y + 10 }], closed: true, fill: c.d.style.color }, label(p.x + 14, p.y, t, { color: '#FFFFFF', size: 11, noHit: true })];
+      return [{ k: 'poly', pts: [p, { x: p.x + 8, y: p.y - 10 }, { x: p.x + 8 + w, y: p.y - 10 }, { x: p.x + 8 + w, y: p.y + 10 }, { x: p.x + 8, y: p.y + 10 }], closed: true, fill: c.d.style.color }, label(p.x + 14, p.y, t, { color: '#FFFFFF', size: 12, noHit: true })];
     },
   },
   {
@@ -431,7 +431,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     shapes: (c) => {
       const r = box(c.pts[0]!, c.pts[1]!);
       const src = String(c.d.params['src'] ?? '');
-      return src ? [{ k: 'image', src, ...r }, { k: 'rect', ...r, fill: null, width: 1 }] : [{ k: 'rect', ...r, dash: 'dashed', fill: 'rgba(91,140,255,0.06)' }, label(r.x + r.w / 2, r.y + r.h / 2, 'Choose an image in settings', { align: 'center', size: 11, noHit: true })];
+      return src ? [{ k: 'image', src, ...r }, { k: 'rect', ...r, fill: null, width: 1 }] : [{ k: 'rect', ...r, dash: 'dashed', fill: 'rgba(91,140,255,0.06)' }, label(r.x + r.w / 2, r.y + r.h / 2, 'Choose an image in settings', { align: 'center', size: 12, noHit: true })];
     },
   },
   {

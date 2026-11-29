@@ -40,6 +40,11 @@ export interface TerminalProps {
   initialInterval?: string;
   /** Read `?symbol=&interval=&layout=` from the URL. Default true. */
   deepLinks?: boolean;
+  /**
+   * Small "Nova Charts · open source" link inside each chart (bottom left). Default true;
+   * the MIT licence does not require it, so set false to remove it.
+   */
+  attribution?: boolean;
   /** Extra commands for the command palette. */
   commands?: Command[];
   /** Access to the terminal store (automation, embedding). */
@@ -54,7 +59,7 @@ function isTyping(t: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
 }
 
-function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; storage: LayoutStorage; brand: ReactNode; commands?: Command[] }): JSX.Element {
+function Shell({ adapter, storage, brand, commands, attribution = true }: { adapter: DataAdapter; storage: LayoutStorage; brand: ReactNode; commands?: Command[]; attribution?: boolean }): JSX.Element {
   useScriptRegistry();
   const api = useTerminalApi();
   const layout = useTerminal((s) => s.layout);
@@ -234,7 +239,7 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
           aria-label="Charts"
         >
           {layout.charts.map((c, i) => (
-            <ChartView key={c.id} slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} />
+            <ChartView key={c.id} slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} attribution={attribution && i === 0} />
           ))}
         </main>
         <ObjectTree />
@@ -261,7 +266,7 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
           <div
             role="status"
             data-testid="toast"
-            className={cn('rounded-md border bg-raised px-3 py-2 text-[14px] shadow-lg', toast.kind === 'error' ? 'border-down' : toast.kind === 'success' ? 'border-up' : 'border-line')}
+            className={cn('rounded-md border bg-raised px-3 py-2 text-[15px] shadow-lg', toast.kind === 'error' ? 'border-down' : toast.kind === 'success' ? 'border-up' : 'border-line')}
           >
             {toast.text}
           </div>
@@ -272,7 +277,7 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
 }
 
 /** The complete trading terminal: top bar, chart grid, bottom bar and dialogs. */
-export function Terminal({ adapter, storage, brand, initialSymbol, initialInterval, deepLinks = true, commands, onReady, className }: TerminalProps): JSX.Element {
+export function Terminal({ adapter, storage, brand, initialSymbol, initialInterval, deepLinks = true, commands, onReady, className, attribution = true }: TerminalProps): JSX.Element {
   const [store] = useState(() => {
     const st = storage ?? new LocalLayoutStorage();
     const params = deepLinks && typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -316,7 +321,7 @@ export function Terminal({ adapter, storage, brand, initialSymbol, initialInterv
     <StoreContext.Provider value={store.api}>
       <TooltipProvider delayDuration={350} skipDelayDuration={150}>
         <div className={cn('h-full', className)}>
-          {ready ? <Shell adapter={adapter} storage={store.storage} brand={brand === undefined ? <span className="flex items-center gap-2 px-1 text-[15px] font-semibold tracking-tight text-fg"><BrandMark size={26} />{BRAND.name}</span> : brand} {...(commands ? { commands } : {})} /> : null}
+          {ready ? <Shell adapter={adapter} storage={store.storage} attribution={attribution} brand={brand === undefined ? <span className="flex items-center gap-2 px-1 text-[16px] font-semibold tracking-tight text-fg"><BrandMark size={26} />{BRAND.name}</span> : brand} {...(commands ? { commands } : {})} /> : null}
         </div>
       </TooltipProvider>
     </StoreContext.Provider>

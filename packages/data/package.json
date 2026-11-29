@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/data",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Data adapter interface and adapters (mock random walk, CSV, exchange feeds) for Nova Charts.",
   "license": "MIT",
   "type": "module",

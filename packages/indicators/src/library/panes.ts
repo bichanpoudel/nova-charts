@@ -261,8 +261,9 @@ export const PANES: IndicatorDefinition[] = [
   }, levels(50, 0, -50)),
   pane('dpo', 'Detrended price oscillator', 'DPO', 'oscillators', [len(21)], [MAIN('DPO', C.green)], (b, p) => {
     const L2 = n(p, 'length');
+    // Non-centred DPO: close minus the SMA displaced (length / 2 + 1) bars back.
     const back = Math.floor(L2 / 2) + 1;
-    return [m.sub(m.shift(Cl(b), back), m.sma(Cl(b), L2))];
+    return [m.sub(Cl(b), m.shift(m.sma(Cl(b), L2), back))];
   }, levels(0)),
   pane('ppo', 'Percentage price oscillator', 'PPO', 'oscillators', [len(12, 'fast', 'Fast'), len(26, 'slow', 'Slow'), len(9, 'signal', 'Signal'), src()], [hist('hist', 'Histogram'), line('ppo', 'PPO', C.blue), SIG()], (b, p) => {
     const a = sourceOf(b, p);
@@ -274,7 +275,8 @@ export const PANES: IndicatorDefinition[] = [
   pane('apo', 'Absolute price oscillator', 'APO', 'oscillators', [len(10, 'fast', 'Fast'), len(20, 'slow', 'Slow'), src()], [MAIN('APO', C.teal)], (b, p) => [m.sub(m.ema(sourceOf(b, p), n(p, 'fast')), m.ema(sourceOf(b, p), n(p, 'slow')))], levels(0)),
   pane('trix', 'TRIX', 'TRIX', 'oscillators', [len(18), len(9, 'signal', 'Signal')], [MAIN('TRIX', C.red), SIG()], (b, p) => {
     const e = m.ema(m.ema(m.ema(Cl(b), n(p, 'length')), n(p, 'length')), n(p, 'length'));
-    return signalLine(m.roc(e, 1), n(p, 'signal'));
+    // 10000 × one-bar change of ln(triple EMA): the usual TRIX scale.
+    return signalLine(m.map(e, (v, i) => (i > 0 ? 10000 * (Math.log(v) - Math.log(e[i - 1]!)) : NaN)), n(p, 'signal'));
   }, levels(0)),
   pane('tsi', 'True strength index', 'TSI', 'oscillators', [len(25, 'long', 'Long'), len(13, 'short', 'Short'), len(13, 'signal', 'Signal')], [MAIN('TSI', C.blue), SIG()], (b, p) => {
     const ch = m.change(Cl(b));
@@ -311,7 +313,7 @@ export const PANES: IndicatorDefinition[] = [
   }, levels(0)),
   pane('stc', 'Schaff trend cycle', 'STC', 'oscillators', [len(23, 'fast', 'Fast'), len(50, 'slow', 'Slow'), len(10, 'cycle', 'Cycle')], [MAIN('STC', C.red)], (b, p) => [stc(Cl(b), n(p, 'fast'), n(p, 'slow'), n(p, 'cycle'))], levels(75, 25)),
   pane('laguerre-rsi', 'Laguerre RSI', 'LRSI', 'oscillators', [num('gamma', 'Gamma', 0.5, 0.05), src()], [MAIN('LRSI', C.purple)], (b, p) => [laguerre(sourceOf(b, p), n(p, 'gamma'))], levels(80, 20)),
-  pane('bop', 'Balance of power', 'BOP', 'oscillators', [len(14)], [MAIN('BOP', C.red)], (b, p) => [m.sma(m.map(Cl(b), (c, i) => (b.high[i] === b.low[i] ? 0 : (c - b.open[i]!) / (b.high[i]! - b.low[i]!))), n(p, 'length'))], levels(0)),
+  pane('bop', 'Balance of power', 'BOP', 'oscillators', [len(1, 'length', 'Smoothing')], [MAIN('BOP', C.red)], (b, p) => [m.sma(m.map(Cl(b), (c, i) => (b.high[i] === b.low[i] ? 0 : (c - b.open[i]!) / (b.high[i]! - b.low[i]!))), n(p, 'length'))], levels(0)),
   pane('percent-b', 'Bollinger bands %B', '%B', 'oscillators', [len(20), src(), num('mult', 'StdDev', 2)], [MAIN('%B', C.teal)], (b, p) => {
     const a = sourceOf(b, p);
     const ma = m.sma(a, n(p, 'length'));
@@ -504,7 +506,7 @@ export const PANES: IndicatorDefinition[] = [
   }, levels(0)),
   pane('klinger', 'Klinger oscillator', 'KVO', 'volume', [len(34, 'fast', 'Fast'), len(55, 'slow', 'Slow'), len(13, 'signal', 'Signal')], [MAIN('KVO', C.blue), SIG()], (b, p) => {
     const tp = m.source(b, 'hlc3');
-    const vf = m.map(V(b), (v, i) => (i === 0 ? 0 : tp[i]! > tp[i - 1]! ? v : -v));
+    const vf = m.map(V(b), (v, i) => (i === 0 ? 0 : tp[i]! >= tp[i - 1]! ? v : -v));
     const k = m.sub(m.ema(vf, n(p, 'fast')), m.ema(vf, n(p, 'slow')));
     return [k, m.ema(k, n(p, 'signal'))];
   }, levels(0)),

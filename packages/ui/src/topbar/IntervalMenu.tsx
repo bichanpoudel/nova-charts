@@ -77,7 +77,7 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
                 type="button"
                 onClick={() => set(iv)}
                 aria-pressed={chart.interval === iv}
-                className={cn('h-9 rounded-sm px-1.5 text-[14px] hover:bg-hover', chart.interval === iv ? 'text-accent' : 'text-fg')}
+                className={cn('h-10 rounded-sm px-1.5 text-[15px] hover:bg-hover', chart.interval === iv ? 'text-accent' : 'text-fg')}
               >
                 {iv}
               </button>
@@ -90,12 +90,12 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
           <Menu.Trigger asChild>
             <button
               type="button"
-              className="inline-flex h-9 items-center gap-0.5 rounded-sm px-1.5 text-[14px] hover:bg-hover"
+              className="inline-flex h-10 items-center gap-0.5 rounded-sm px-1.5 text-[15px] hover:bg-hover"
               aria-label={`Interval: ${intervalLongName(chart.interval)}`}
               data-testid="interval-menu"
             >
               {(compact || !favs.includes(chart.interval)) && <span className="text-accent">{chart.interval}</span>}
-              <IconChevronDown size={16} />
+              <IconChevronDown size={18} />
             </button>
           </Menu.Trigger>
         </Tip>
@@ -120,7 +120,7 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
                     onPointerUp={(e) => e.stopPropagation()}
                     className={cn('rounded-sm p-0.5 hover:bg-raised', favs.includes(iv) ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100 group-data-[highlighted]:opacity-100')}
                   >
-                    <IconStar size={16} fill={favs.includes(iv) ? 'currentColor' : 'none'} />
+                    <IconStar size={18} fill={favs.includes(iv) ? 'currentColor' : 'none'} />
                   </button>
                 </Menu.Item>
               ))}
@@ -128,7 +128,7 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
           ))}
           <MenuSep />
           <Menu.Item className="nv-item" onSelect={() => setCustomOpen(true)}>
-            <IconPlus size={16} />
+            <IconPlus size={18} />
             Add custom interval…
           </Menu.Item>
         </MenuContent>
@@ -149,8 +149,8 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
             <span className="text-muted">Interval (e.g. 7m, 90s, 8h, 2D, 250T)</span>
             <input className="nv-input" autoFocus value={customText} onChange={(e) => setCustomText(e.target.value)} aria-invalid={!!customText && !customValid} />
           </label>
-          <div className="text-[13px] text-muted">{customValid ? `Adds “${intervalLongName(customValid)}”` : 'Enter a number followed by T, s, m, h, D, W or M'}</div>
-          <button type="submit" disabled={!customValid} className="h-9 self-end rounded-sm bg-accent px-4 text-accent-fg disabled:opacity-40">
+          <div className="text-[14px] text-muted">{customValid ? `Adds “${intervalLongName(customValid)}”` : 'Enter a number followed by T, s, m, h, D, W or M'}</div>
+          <button type="submit" disabled={!customValid} className="h-10 self-end rounded-sm bg-accent px-4 text-accent-fg disabled:opacity-40">
             Add
           </button>
         </form>
@@ -179,21 +179,21 @@ export function IntervalTypeBox(): JSX.Element | null {
             }}
           >
             <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] text-muted">Change interval</span>
+              <span className="text-[14px] text-muted">Change interval</span>
               <input
                 autoFocus
                 onFocus={(e) => {
                   const n = e.currentTarget.value.length;
                   e.currentTarget.setSelectionRange(n, n);
                 }}
-                className="nv-input text-[16px]"
+                className="nv-input text-[17px]"
                 value={text}
                 onChange={(e) => api.getState().setUi({ intervalBox: e.target.value })}
                 aria-label="Interval"
                 data-testid="interval-box"
               />
             </label>
-            <div className="mt-2 text-[13px] text-muted">{parsed ? `${intervalLongName(parsed)} · Enter` : 'Not a valid interval'}</div>
+            <div className="mt-2 text-[14px] text-muted">{parsed ? `${intervalLongName(parsed)} · Enter` : 'Not a valid interval'}</div>
           </form>
         </Popover.Content>
       </Popover.Portal>

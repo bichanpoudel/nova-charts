@@ -69,7 +69,7 @@ export const DEFAULT_PREFS: Prefs = {
   alertSound: true,
   alertDesktop: false,
   editorHeight: 320,
-  chart: { upColor: null, downColor: null, background: null, gridVertical: true, gridHorizontal: true, crosshair: 'free', fontSize: 12, showVolume: true, showPriceLine: true, showCountdown: true },
+  chart: { upColor: null, downColor: null, background: null, gridVertical: true, gridHorizontal: true, crosshair: 'free', fontSize: 13, showVolume: true, showPriceLine: true, showCountdown: true },
 };
 
 const PREFS_KEY = `${BRAND.storagePrefix}:prefs`;

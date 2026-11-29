@@ -104,6 +104,32 @@ describe('library', () => {
     expect(last(computeIndicator('vwap', flat, { source: 'close' }).vwap!)).toBeCloseTo(50);
   });
 
+  it('formulas match their standard definitions (DPO, KVO, TRIX, Williams %R, CCI)', () => {
+    const b = cols(walk(400));
+    const c = b.close;
+    // DPO (non-centred): close - SMA(n) displaced n/2+1 bars back
+    const dpo = computeIndicator('dpo', b, { length: 20 }).v!;
+    const sma20 = ta.sma(c, 20);
+    expect(dpo[300]).toBeCloseTo(c[300]! - sma20[300 - 11]!, 9);
+    // TRIX = 10000 * change(ln(EMA(EMA(EMA(close)))))
+    const e3 = ta.ema(ta.ema(ta.ema(c, 18), 18), 18);
+    expect(computeIndicator('trix', b).v![300]).toBeCloseTo(10000 * (Math.log(e3[300]!) - Math.log(e3[299]!)), 9);
+    // Williams %R = -100 * (HH - close) / (HH - LL)
+    const hh = ta.highest(b.high.slice(0, b.length), 14)[300]!;
+    const ll = ta.lowest(b.low.slice(0, b.length), 14)[300]!;
+    expect(computeIndicator('williams-r', b).v![300]).toBeCloseTo((-100 * (hh - c[300]!)) / (hh - ll), 9);
+    // CCI = (tp - SMA(tp)) / (0.015 * mean deviation)
+    const tp = Array.from({ length: 20 }, (_, k) => (b.high[281 + k]! + b.low[281 + k]! + c[281 + k]!) / 3);
+    const mean = tp.reduce((x, y) => x + y, 0) / 20;
+    const md = tp.reduce((x, y) => x + Math.abs(y - mean), 0) / 20;
+    expect(computeIndicator('cci', b).v![300]).toBeCloseTo((tp[19]! - mean) / (0.015 * md), 6);
+    // Klinger: a flat bar counts as positive volume
+    const flat = cols(Array.from({ length: 120 }, () => 50));
+    const vol = flat.volume.slice(0, flat.length);
+    vol[0] = 0; // the first bar has no previous bar to compare with
+    expect(computeIndicator('klinger', flat).v![110]).toBeCloseTo(ta.ema(vol, 34)[110]! - ta.ema(vol, 55)[110]!, 6);
+  });
+
   it('SuperTrend and PSAR put exactly one side on each bar after warm-up', () => {
     const b = cols(walk(800));
     for (const id of ['supertrend', 'psar']) {

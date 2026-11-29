@@ -48,7 +48,7 @@ export function ObjectTree(): JSX.Element | null {
         role="treeitem"
         aria-selected={sel}
         tabIndex={0}
-        className={cn('group flex h-9 items-center gap-1.5 rounded-sm px-2 hover:bg-hover', sel && 'bg-accent/15', indent && 'pl-6', d.hidden && 'opacity-50')}
+        className={cn('group flex h-10 items-center gap-1.5 rounded-sm px-2 hover:bg-hover', sel && 'bg-accent/15', indent && 'pl-6', d.hidden && 'opacity-50')}
         onClick={(e) => mgr?.setSelection(e.shiftKey ? [...new Set([...selection, d.id])] : [d.id])}
         onDoubleClick={() => setRenaming(d.id)}
         onKeyDown={(e) => {
@@ -57,11 +57,11 @@ export function ObjectTree(): JSX.Element | null {
         }}
         data-testid="tree-row"
       >
-        <span className="text-muted">{def && <ToolIcon path={def.icon} size={16} />}</span>
+        <span className="text-muted">{def && <ToolIcon path={def.icon} size={18} />}</span>
         {renaming === d.id ? (
           <input
             autoFocus
-            className="nv-input h-7 flex-1"
+            className="nv-input h-8 flex-1"
             defaultValue={label(d)}
             aria-label="Drawing name"
             onBlur={(e) => {
@@ -78,17 +78,17 @@ export function ObjectTree(): JSX.Element | null {
         )}
         <Tip label={d.hidden ? 'Show' : 'Hide'}>
           <button type="button" aria-label={d.hidden ? `Show ${label(d)}` : `Hide ${label(d)}`} aria-pressed={d.hidden} className="p-0.5 text-muted hover:text-fg" onClick={(e) => { e.stopPropagation(); mgr?.setHidden([d.id], !d.hidden); }}>
-            <IconEye size={16} />
+            <IconEye size={18} />
           </button>
         </Tip>
         <Tip label={d.locked ? 'Unlock' : 'Lock'}>
           <button type="button" aria-label={d.locked ? `Unlock ${label(d)}` : `Lock ${label(d)}`} aria-pressed={d.locked} className={cn('p-0.5 hover:text-fg', d.locked ? 'text-accent' : 'text-muted')} onClick={(e) => { e.stopPropagation(); mgr?.setLocked([d.id], !d.locked); }}>
-            <IconLock size={16} />
+            <IconLock size={18} />
           </button>
         </Tip>
         <Tip label="Delete">
           <button type="button" aria-label={`Delete ${label(d)}`} className="p-0.5 text-muted opacity-0 hover:text-down group-hover:opacity-100" onClick={(e) => { e.stopPropagation(); mgr?.remove([d.id]); }}>
-            <IconTrash size={16} />
+            <IconTrash size={18} />
           </button>
         </Tip>
       </div>
@@ -100,14 +100,14 @@ export function ObjectTree(): JSX.Element | null {
       <div className="flex h-10 items-center justify-between border-b border-line px-3">
         <span className="font-semibold">Object tree</span>
         <button type="button" aria-label="Close object tree" className="p-1 text-muted hover:text-fg" onClick={() => api.getState().setPrefs({ objectTreeOpen: false })}>
-          <IconClose size={16} />
+          <IconClose size={18} />
         </button>
       </div>
       <div className="relative p-2">
-        <IconSearch size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-        <input className="nv-input h-8 pl-7" placeholder="Search drawings" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search drawings" />
+        <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+        <input className="nv-input h-9 pl-7" placeholder="Search drawings" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search drawings" />
       </div>
-      <div className="flex gap-1 px-2 pb-2 text-[13px]">
+      <div className="flex gap-1 px-2 pb-2 text-[14px]">
         <button type="button" className="rounded-sm border border-line px-2 py-0.5 hover:bg-hover disabled:opacity-40" disabled={selection.length === 0} onClick={() => mgr?.shiftZ(selection, 1)}>
           Up
         </button>
@@ -126,7 +126,7 @@ export function ObjectTree(): JSX.Element | null {
         {groups.map((g) =>
           g.group ? (
             <div key={g.group} role="group">
-              <div className="flex h-8 items-center gap-1 px-2 text-[13px] text-muted">▾ Group ({g.items.length})</div>
+              <div className="flex h-9 items-center gap-1 px-2 text-[14px] text-muted">▾ Group ({g.items.length})</div>
               {g.items.map((d) => row(d, true))}
             </div>
           ) : (

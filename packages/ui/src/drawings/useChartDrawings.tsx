@@ -40,7 +40,8 @@ export function useChartDrawings(chartRef: MutableRefObject<Chart | null>, slot:
     setSelection(m.selectedDrawings());
     const b = m.selectionBounds();
     setPos((prev) => {
-      const next = b ? { x: Math.round(b.x), y: Math.round(b.y - 40) } : null;
+      // Keep the toolbar clear of the drawing and its handles: above it, or below when there is no room.
+      const next = b ? { x: Math.round(b.x), y: Math.round(b.y - 60 >= 8 ? b.y - 60 : b.y + b.h + 16) } : null;
       return prev && next && prev.x === next.x && prev.y === next.y ? prev : next;
     });
   }, []);

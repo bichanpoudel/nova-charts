@@ -28,7 +28,7 @@ function MarketStatusPill({ info }: { info: SymbolInfo }): JSX.Element {
     <Tooltip.Root delayDuration={200}>
       <Tooltip.Trigger asChild>
         <span
-          className="pointer-events-auto inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface/80 px-2 text-[12px] text-fg"
+          className="pointer-events-auto inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface/80 px-2 text-[13px] text-fg"
           data-testid="market-status"
           tabIndex={0}
         >
@@ -37,7 +37,7 @@ function MarketStatusPill({ info }: { info: SymbolInfo }): JSX.Element {
         </span>
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content side="bottom" align="start" sideOffset={6} className="nv-menu z-[70] w-72 space-y-1.5 p-3 text-[13px]">
+        <Tooltip.Content side="bottom" align="start" sideOffset={6} className="nv-menu z-[70] w-72 space-y-1.5 p-3 text-[14px]">
           <div className="font-semibold">{st.label}</div>
           <div className="text-muted">{st.schedule}</div>
           <div className="flex justify-between">
@@ -81,12 +81,12 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
   const col = up ? 'text-up' : 'text-down';
   const change = bar && prevClose !== null ? bar.close - prevClose : null;
   return (
-    <div className="pointer-events-none absolute left-2 top-1.5 z-[1] flex max-w-[calc(100%-90px)] flex-col gap-0.5 text-[13px] leading-5" data-testid="chart-header">
+    <div className="pointer-events-none absolute left-2 top-1.5 z-[1] flex max-w-[calc(100%-90px)] flex-col gap-0.5 text-[14px] leading-5" data-testid="chart-header">
       <div className="flex flex-wrap items-center gap-x-1.5">
         <button
           type="button"
           onClick={onSymbolClick}
-          className="pointer-events-auto rounded-sm px-1 text-[15px] font-semibold text-fg hover:bg-hover"
+          className="pointer-events-auto rounded-sm px-1 text-[16px] font-semibold text-fg hover:bg-hover"
           aria-label={`Change symbol (currently ${info.ticker})`}
         >
           {info.ticker}
@@ -128,12 +128,12 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
       {compare.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {compare.map((s, i) => (
-            <span key={s} className="pointer-events-auto inline-flex items-center gap-1 rounded-sm border border-line bg-surface/80 pl-1.5 text-[12px]">
+            <span key={s} className="pointer-events-auto inline-flex items-center gap-1 rounded-sm border border-line bg-surface/80 pl-1.5 text-[13px]">
               <span className="h-2 w-2 rounded-full" style={{ background: COMPARE_COLORS[i % COMPARE_COLORS.length] }} />
               {s.split(':')[1] ?? s}
               <Tip label={`Remove ${s}`}>
-                <button type="button" className="inline-flex h-6 w-6 items-center justify-center text-muted hover:text-fg" onClick={() => onRemoveCompare(s)} aria-label={`Remove ${s}`}>
-                  <IconClose size={13} />
+                <button type="button" className="inline-flex h-7 w-7 items-center justify-center text-muted hover:text-fg" onClick={() => onRemoveCompare(s)} aria-label={`Remove ${s}`}>
+                  <IconClose size={14} />
                 </button>
               </Tip>
             </span>

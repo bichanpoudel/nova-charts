@@ -110,6 +110,7 @@ export function App() {
 | `initialSymbol`, `initialInterval` | Used when no saved layout exists. |
 | `deepLinks` | Read `?symbol=&interval=&layout=` from the URL. Default `true`. |
 | `commands` | Extra entries for the command palette (Ctrl/Cmd+K). |
+| `attribution` | Small "Nova Charts · open source" link in the chart. Default `true`; `false` removes it. |
 | `onReady(api)` | Gives you the terminal store for automation; see [AUTOMATION.md](AUTOMATION.md). |
 
 ## Next

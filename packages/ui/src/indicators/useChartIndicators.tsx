@@ -31,9 +31,9 @@ interface PaneControls {
 function LegendRow({ row, chartId, index, pane }: { row: IndicatorLegendRow; chartId: string; index: number; pane?: PaneControls }): JSX.Element {
   const api = useTerminalApi();
   const s = api.getState();
-  const btn = 'inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg';
+  const btn = 'inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg';
   return (
-    <div className="nv-ind-row group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-sm px-1 text-[13px] leading-5 hover:bg-surface/80" data-testid="indicator-legend" data-indicator={row.id}>
+    <div className="nv-ind-row group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-sm px-1 text-[14px] leading-5 hover:bg-surface/80" data-testid="indicator-legend" data-indicator={row.id}>
       <span className={cn('whitespace-nowrap', row.hidden ? 'text-muted line-through' : 'text-fg')}>{row.title}</span>
       {!row.hidden &&
         row.values.map((v, i) => (
@@ -46,34 +46,34 @@ function LegendRow({ row, chartId, index, pane }: { row: IndicatorLegendRow; cha
           <>
             <Tip label="Move pane up">
               <button type="button" className={btn} disabled={!pane.canUp} aria-label={`Move ${row.title} up`} onClick={() => pane.move(-1)} data-testid="pane-up">
-                <IconChevronDown size={16} className="rotate-180" />
+                <IconChevronDown size={18} className="rotate-180" />
               </button>
             </Tip>
             <Tip label="Move pane down">
               <button type="button" className={btn} disabled={!pane.canDown} aria-label={`Move ${row.title} down`} onClick={() => pane.move(1)} data-testid="pane-down">
-                <IconChevronDown size={16} />
+                <IconChevronDown size={18} />
               </button>
             </Tip>
             <Tip label={pane.maximized ? 'Restore panes' : 'Maximize pane'}>
               <button type="button" className={btn} aria-label={pane.maximized ? 'Restore panes' : `Maximize ${row.title}`} onClick={pane.maximize} data-testid="pane-max">
-                {pane.maximized ? <IconExitFullscreen size={15} /> : <IconFullscreen size={15} />}
+                {pane.maximized ? <IconExitFullscreen size={17} /> : <IconFullscreen size={17} />}
               </button>
             </Tip>
           </>
         )}
         <Tip label={row.hidden ? 'Show' : 'Hide'}>
           <button type="button" className={btn} aria-label={`${row.hidden ? 'Show' : 'Hide'} ${row.title}`} onClick={() => s.updateIndicator(row.id, { hidden: !row.hidden }, index)}>
-            <IconEye size={16} />
+            <IconEye size={18} />
           </button>
         </Tip>
         <Tip label="Settings">
           <button type="button" className={btn} aria-label={`Settings for ${row.title}`} onClick={() => s.setUi({ indicatorSettings: { chartId, indicatorId: row.id } })} data-testid="indicator-settings-button">
-            <IconSettings size={16} />
+            <IconSettings size={18} />
           </button>
         </Tip>
         <Tip label="Remove">
           <button type="button" className={btn} aria-label={`Remove ${row.title}`} onClick={() => s.removeIndicator(row.id, index)} data-testid="indicator-remove">
-            <IconClose size={16} />
+            <IconClose size={18} />
           </button>
         </Tip>
       </span>
@@ -85,7 +85,7 @@ function LegendRow({ row, chartId, index, pane }: { row: IndicatorLegendRow; cha
  * Owns the chart's IndicatorManager: keeps it in step with `slot.indicators` and
  * renders legends (overlay rows for the chart header, one block per indicator pane).
  */
-export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slot: ChartSlot, index: number): { overlayLegend: JSX.Element | null; paneLegends: JSX.Element | null } {
+export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slot: ChartSlot, index: number): { overlayLegend: JSX.Element | null; paneLegends: JSX.Element | null; maximized: boolean } {
   const api = useTerminalApi();
   const indexRef = useRef(index);
   indexRef.current = index;
@@ -100,6 +100,7 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
   listRef.current = slot.indicators ?? NONE;
   const raf = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
+  const [maxId, setMaxId] = useState<string | null>(null);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -125,6 +126,7 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       chart.on('dataChange', refresh),
       chart.on('resize', refresh),
       chart.on('priceScaleChange', refresh),
+      chart.on('layout', refresh),
       // Double-click the chart: clear every indicator off the canvas (panes, lines, legends); again to restore.
       chart.on('doubleClick', () => {
         const s = api.getState();
@@ -154,9 +156,22 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
     if (!mgr || !chart) return;
     sync(mgr, off ? NONE : (list ?? NONE));
     setRows(mgr.legend(crossIndex.current));
-    const t: number[] = [];
-    for (let i = 0; i < chart.paneCount(); i++) t.push(chart.paneTop(i));
-    setTops(t);
+    // Pane positions are only final after the chart lays out on its next frame.
+    const measure = (): void => {
+      const t: number[] = [];
+      for (let i = 0; i < chart.paneCount(); i++) t.push(chart.paneTop(i));
+      setTops((prev) => (prev.length === t.length && prev.every((v, i) => v === t[i]) ? prev : t));
+    };
+    measure();
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      measure();
+      r2 = requestAnimationFrame(measure);
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
   }, [list, chartRef, off]);
 
   const overlays = rows.filter((r) => r.overlay);
@@ -167,16 +182,19 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       overlayLegend: (
         <button
           type="button"
-          className="pointer-events-auto mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-2.5 py-0.5 text-[12px] text-muted hover:text-fg"
+          className="pointer-events-auto mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-2.5 py-0.5 text-[13px] text-muted hover:text-fg"
           onClick={() => api.getState().toggleIndicatorsOff(slot.id)}
           data-testid="indicators-off-pill"
         >
-          <IconEye size={14} /> {total} indicator{total > 1 ? 's' : ''} hidden · show
+          <IconEye size={16} /> {total} indicator{total > 1 ? 's' : ''} hidden · show
         </button>
       ),
       paneLegends: null,
+      maximized: false,
     };
   }
+  // A maximized pane hides the others: show only its legend (the header is hidden by the caller).
+  const maximized = !!maxId && mgrRef.current?.maximizedId() === maxId && rows.some((r) => r.id === maxId);
   const paneIds = rows.filter((r) => !r.overlay).sort((a, b) => a.paneIndex - b.paneIndex).map((r) => r.id);
   const movePane = (id: string, dir: -1 | 1): void => {
     // Reorder the instance list: swap with the neighbouring pane indicator (overlays keep their place).
@@ -204,6 +222,7 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       move: (dir) => movePane(id, dir),
       maximize: () => {
         mgrRef.current?.toggleMaximize(id);
+        setMaxId(mgrRef.current?.maximizedId() ?? null);
         setRows(mgrRef.current?.legend(crossIndex.current) ?? []);
       },
     };
@@ -215,12 +234,12 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
         {overlays.length > 1 || collapsed ? (
           <button
             type="button"
-            className="pointer-events-auto mt-0.5 inline-flex h-6 items-center gap-1 rounded-sm px-1 text-[12px] text-muted hover:bg-hover hover:text-fg"
+            className="pointer-events-auto mt-0.5 inline-flex h-7 items-center gap-1 rounded-sm px-1 text-[13px] text-muted hover:bg-hover hover:text-fg"
             onClick={() => setCollapsed(!collapsed)}
             aria-expanded={!collapsed}
             data-testid="legend-collapse"
           >
-            {collapsed ? <IconChevronRight size={14} /> : <IconChevronDown size={14} />}
+            {collapsed ? <IconChevronRight size={16} /> : <IconChevronDown size={16} />}
             {collapsed ? `${overlays.length} indicators` : 'Collapse'}
           </button>
         ) : null}
@@ -228,12 +247,13 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
     ) : null,
     paneLegends: panes.length ? (
       <>
-        {panes.map((r) => (
+        {panes.filter((r) => !maximized || r.id === maxId).map((r) => (
           <div key={r.id} className="pointer-events-none absolute left-2 z-[1]" style={{ top: (tops[r.paneIndex] ?? 0) + 4 }}>
             <LegendRow row={r} chartId={slot.id} index={index} pane={controls(r.id)} />
           </div>
         ))}
       </>
     ) : null,
+    maximized,
   };
 }

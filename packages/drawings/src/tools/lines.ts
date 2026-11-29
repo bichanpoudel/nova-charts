@@ -44,7 +44,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Trend line',
     category: 'lines',
     group: 'Lines',
-    icon: 'M4 19L20 5M4 19h.01M20 5h.01',
+    icon: 'M6.9 19a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M20.9 5a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M6.34 17.66L17.66 6.34',
     shortcut: 'Alt+T',
     points: 2,
     shapes: (c) => [seg(c.pts[0]!, c.pts[1]!, ext(c)), ...userText(c, midpoint(c.pts[0]!, c.pts[1]!), { y: midpoint(c.pts[0]!, c.pts[1]!).y - 6 })],
@@ -55,7 +55,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Ray',
     category: 'lines',
     group: 'Lines',
-    icon: 'M4 19L20 5M4 19h.01',
+    icon: 'M6.9 19a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M12.9 13a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M6.34 17.66L9.66 14.34M12.34 11.66L21 3',
     points: 2,
     shapes: (c) => [seg(c.pts[0]!, c.pts[1]!, { extendB: true })],
   },
@@ -64,12 +64,12 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Info line',
     category: 'lines',
     group: 'Lines',
-    icon: 'M4 19L16 7M14 4h6v5',
+    icon: 'M6.9 19a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M18.9 11a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M6.58 17.95L15.42 12.05M4 4h8v5H4zM6.5 6.5h3',
     points: 2,
     shapes: (c) => {
       const [a, b] = [c.pts[0]!, c.pts[1]!];
       const ang = angleDeg(a, b).toFixed(1);
-      return [seg(a, b, ext(c)), label(b.x + 8, b.y, `${measure(c, c.d.points[0]!, c.d.points[1]!)}\n${ang}°`, { bg: alpha('#10151D', 0.85), border: c.d.style.color, size: 11, pad: 5, color: '#E6EAF2', baseline: 'middle', noHit: true })];
+      return [seg(a, b, ext(c)), label(b.x + 8, b.y, `${measure(c, c.d.points[0]!, c.d.points[1]!)}\n${ang}°`, { bg: alpha('#10151D', 0.85), border: c.d.style.color, size: 12, pad: 5, color: '#E6EAF2', baseline: 'middle', noHit: true })];
     },
   },
   {
@@ -77,7 +77,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Extended line',
     category: 'lines',
     group: 'Lines',
-    icon: 'M2 21L22 3M8 15h.01M16 9h.01',
+    icon: 'M2 22L6.66 17.34M9.9 16a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M9.34 14.66L14.66 9.34M17.9 8a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M17.34 6.66L22 2',
     points: 2,
     shapes: (c) => [seg(c.pts[0]!, c.pts[1]!, { extendA: true, extendB: true })],
   },
@@ -86,7 +86,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Trend angle',
     category: 'lines',
     group: 'Lines',
-    icon: 'M4 19L19 6M4 19h16M13 19a9 9 0 0 0-2.6-6.4',
+    icon: 'M6.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M20.9 7a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M6.49 16.83L17.51 8.17M6.9 18L20 18M12 18a7 7 0 0 0-1.4-4.2',
     points: 2,
     shapes: (c) => {
       const [a, b] = [c.pts[0]!, c.pts[1]!];
@@ -97,7 +97,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
         seg(a, b),
         seg(a, { x: a.x + r + 14, y: a.y }, { dash: 'dotted', noHit: true }),
         { k: 'arc', c: a, r, a0: Math.min(0, end), a1: Math.max(0, end), noHit: true },
-        label(a.x + r + 6, a.y + (deg > 0 ? -12 : 12), `${deg.toFixed(1)}°`, { size: 11, noHit: true }),
+        label(a.x + r + 6, a.y + (deg > 0 ? -12 : 12), `${deg.toFixed(1)}°`, { size: 12, noHit: true }),
       ];
     },
   },
@@ -106,7 +106,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Horizontal line',
     category: 'lines',
     group: 'Lines',
-    icon: 'M3 12h18M12 12h.01',
+    icon: 'M2 12L10.1 12M13.9 12a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M13.9 12L22 12',
     shortcut: 'Alt+H',
     points: 1,
     shapes: (c) => {
@@ -124,7 +124,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Horizontal ray',
     category: 'lines',
     group: 'Lines',
-    icon: 'M6 12h15M6 12h.01',
+    icon: 'M7.9 12a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M7.9 12L22 12',
     shortcut: 'Alt+J',
     points: 1,
     shapes: (c) => {
@@ -137,7 +137,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Vertical line',
     category: 'lines',
     group: 'Lines',
-    icon: 'M12 3v18M12 12h.01',
+    icon: 'M12 2L12 10.1M13.9 12a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M12 13.9L12 22',
     shortcut: 'Alt+V',
     points: 1,
     shapes: (c) => {
@@ -151,7 +151,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Cross line',
     category: 'lines',
     group: 'Lines',
-    icon: 'M3 12h18M12 3v18',
+    icon: 'M2 12L10.1 12M13.9 12L22 12M12 2L12 10.1M12 13.9L12 22M13.9 12a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0',
     shortcut: 'Alt+C',
     points: 1,
     shapes: (c) => {
@@ -165,7 +165,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Parallel channel',
     category: 'lines',
     group: 'Channels',
-    icon: 'M3 15L15 4M9 20L21 9M6 17.5l12-11',
+    icon: 'M5.9 14a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M15.9 4a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M5.34 12.66L12.66 5.34M11.9 20a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M11.34 18.66L20 10M7 17l10-10',
     points: 3,
     defaults: { fill: 'rgba(91,140,255,0.10)' },
     shapes: (c) => {
@@ -188,7 +188,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Regression trend',
     category: 'lines',
     group: 'Channels',
-    icon: 'M3 16l18-9M3 20l18-9M3 12l18-9',
+    icon: 'M5.9 14a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M21.9 8a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M5.78 13.33L18.22 8.67M4 9l16-6M4 19l16-6',
     points: 2,
     params: { deviations: 2 },
     paramSpecs: [{ key: 'deviations', label: 'Standard deviations', kind: 'number', min: 0.5, max: 5, step: 0.5 }],
@@ -207,7 +207,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
       const e = ext(c);
       lines.push({ k: 'poly', pts: [up0, up1, dn1, dn0], closed: true, fill: c.d.style.fill, stroke: false, noHit: true });
       lines.push(seg(at(reg.i0, 0), at(reg.i1, 0), { ...e, dash: 'dashed' }), seg(up0, up1, e), seg(dn0, dn1, e));
-      if (c.d.style.showLabels) lines.push(label(up1.x + 6, up1.y, `r = ${reg.r.toFixed(3)}`, { size: 11, noHit: true }));
+      if (c.d.style.showLabels) lines.push(label(up1.x + 6, up1.y, `r = ${reg.r.toFixed(3)}`, { size: 12, noHit: true }));
       return lines;
     },
   },
@@ -216,7 +216,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Flat top / bottom',
     category: 'lines',
     group: 'Channels',
-    icon: 'M3 6h18M3 19L21 11',
+    icon: 'M3 6h18M5.9 19a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M21.9 12a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M5.74 18.24L18.26 12.76',
     points: 3,
     defaults: { fill: 'rgba(91,140,255,0.10)' },
     constrain: (pts, _i, ctx) => {
@@ -236,7 +236,7 @@ export const LINE_TOOLS: ToolDefinition[] = [
     label: 'Disjoint channel',
     category: 'lines',
     group: 'Channels',
-    icon: 'M3 9l18 6M3 15l18-6',
+    icon: 'M5.9 6a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M21.9 11a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M5.81 6.57L18.19 10.43M5.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M21.9 13a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M5.81 17.43L18.19 13.57',
     points: 3,
     defaults: { fill: 'rgba(91,140,255,0.10)' },
     shapes: (c) => {

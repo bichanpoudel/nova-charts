@@ -1,3 +1,4 @@
+import { Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { CATEGORIES, getTool, SMART_TOOLS, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -11,22 +12,15 @@ import { askConfirm } from '../AppDialog';
 /** Stable empty list: selectors must not return a fresh [] (that loops re-renders). */
 const NO_DRAWINGS: readonly never[] = [];
 
-export function ToolIcon({ path, size = 18 }: { path: string; size?: number }): JSX.Element {
+export function ToolIcon({ path, size = 22 }: { path: string; size?: number }): JSX.Element {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={path} />
     </svg>
   );
 }
 
-const ICON = {
-  measure: 'M4 20L20 4M7 17l2 2M10 14l2 2M13 11l2 2M16 8l2 2',
-  zoom: 'M10.5 10.5m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0M15 15l5 5M8 10.5h5M10.5 8v5',
-  magnet: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
-  stay: 'M5 19l3-1L19 7l-2-2L6 16zM14 6l2 2M4 4l3 3',
-  tree: 'M4 5h6M4 12h6M4 19h6M14 5h6M16 12h4M16 19h4M14 5v14',
-  favorites: 'M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z',
-};
+
 
 /** Effective shortcut for a tool (user override wins; '' disables). */
 export function toolShortcut(def: ToolDefinition, overrides: Record<string, string>): string | undefined {
@@ -44,7 +38,7 @@ function RailButton({ label, shortcut, active, onClick, children, testId }: { la
         aria-pressed={active}
         onClick={onClick}
         data-testid={testId}
-        className={cn('inline-flex h-[var(--rb,40px)] w-10 items-center justify-center rounded-md text-fg hover:bg-hover', active && 'bg-accent/20 text-accent')}
+        className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg hover:bg-hover', active && 'bg-accent/20 text-accent')}
       >
         {children}
       </button>
@@ -76,7 +70,7 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
             type="button"
             aria-label={current ? current.label : cat.label}
             aria-pressed={isActive}
-            className={cn('inline-flex h-[var(--rb,40px)] w-10 items-center justify-center rounded-md text-fg hover:bg-hover', isActive && 'bg-accent/20 text-accent')}
+            className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg hover:bg-hover', isActive && 'bg-accent/20 text-accent')}
             onClick={() => (cat.id === 'smart' || cat.id === 'stickers' || !current ? setOpen(true) : arm(current))}
             data-testid={`tool-cat-${cat.id}`}
           >
@@ -117,8 +111,8 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
   return (
     <div className="flex max-h-[70vh] flex-col">
       <div className="relative border-b border-line p-2">
-        <IconSearch size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-        <input autoFocus className="nv-input h-9 pl-7" placeholder="Search tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />
+        <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+        <input autoFocus className="nv-input h-10 pl-7" placeholder="Search tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />
       </div>
       <div className="overflow-y-auto p-1" role="menu">
         {groups.map(([g, list]) => (
@@ -126,7 +120,7 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
             {g && <div className="nv-label">{g}</div>}
             {list.map((t) => (
               <div key={t.type} role="menuitem" tabIndex={0} className={cn('nv-item group', activeTool === t.type && 'text-accent')} onClick={() => onPick(t)} onKeyDown={(e) => e.key === 'Enter' && onPick(t)} data-testid={`tool-${t.type}`}>
-                <ToolIcon path={t.icon} size={18} />
+                <ToolIcon path={t.icon} size={20} />
                 <span className="flex-1 truncate">{t.label}</span>
                 {toolShortcut(t, overrides) && <Kbd>{shortcutLabel(toolShortcut(t, overrides)!)}</Kbd>}
                 <button
@@ -139,7 +133,7 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
                     toggleFav(t.type);
                   }}
                 >
-                  <IconStar size={14} fill={favs.includes(t.type) ? 'currentColor' : 'none'} />
+                  <IconStar size={16} fill={favs.includes(t.type) ? 'currentColor' : 'none'} />
                 </button>
               </div>
             ))}
@@ -167,7 +161,7 @@ function EmojiPicker({ onPick }: { onPick: () => void }): JSX.Element {
   const grid = (items: ReadonlyArray<[string, string]>): JSX.Element => (
     <div className="grid grid-cols-8 gap-0.5">
       {items.map(([e, n]) => (
-        <button key={e + n} type="button" title={n} aria-label={n} className="h-9 rounded-sm text-[18px] hover:bg-hover" onClick={() => pick(e)}>
+        <button key={e + n} type="button" title={n} aria-label={n} className="h-10 rounded-sm text-[18px] hover:bg-hover" onClick={() => pick(e)}>
           {e}
         </button>
       ))}
@@ -176,7 +170,7 @@ function EmojiPicker({ onPick }: { onPick: () => void }): JSX.Element {
   return (
     <div className="flex max-h-[70vh] flex-col">
       <div className="border-b border-line p-2">
-        <input autoFocus className="nv-input h-9" placeholder="Search emoji and stickers" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search emoji" />
+        <input autoFocus className="nv-input h-10" placeholder="Search emoji and stickers" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search emoji" />
       </div>
       <div className="overflow-y-auto p-2">
         {results ? (
@@ -233,7 +227,7 @@ function SmartList({ onDone }: { onDone: () => void }): JSX.Element {
       <div className="nv-label">Analyse visible range</div>
       {SMART_TOOLS.map((t) => (
         <div key={t.id} role="menuitem" tabIndex={0} className="nv-item" onClick={() => run(t.id)} onKeyDown={(e) => e.key === 'Enter' && run(t.id)} data-testid={`smart-${t.id}`}>
-          <ToolIcon path={t.icon} size={18} />
+          <ToolIcon path={t.icon} size={20} />
           <span className="flex-1">{t.label}</span>
         </div>
       ))}
@@ -250,27 +244,27 @@ function SmartList({ onDone }: { onDone: () => void }): JSX.Element {
           }}
           onKeyDown={(e) => e.key === 'Enter' && api.getState().setActiveTool(t.type)}
         >
-          <ToolIcon path={t.icon} size={18} />
+          <ToolIcon path={t.icon} size={20} />
           <span className="flex-1">{t.label}</span>
         </div>
       ))}
       <div className="nv-item" aria-disabled="true" data-disabled title="Needs an assistant provider (planned with the AI hook)">
-        <ToolIcon path="M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4" size={18} />
+        <ToolIcon path="M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4" size={20} />
         <span className="flex-1">Describe to draw…</span>
-        <span className="text-[11px] text-muted">needs assistant</span>
+        <span className="text-[12px] text-muted">needs assistant</span>
       </div>
-      <div className="px-3 pb-2 pt-1 text-[12px] text-muted">Quick measure: hold Shift and drag on the chart.</div>
+      <div className="px-3 pb-2 pt-1 text-[13px] text-muted">Quick measure: hold Shift and drag on the chart.</div>
     </div>
   );
 }
 
-function ActionFlyout({ label, icon, children, active, testId }: { label: string; icon: string; children: ReactNode; active?: boolean; testId?: string }): JSX.Element {
+function ActionFlyout({ label, icon, children, active, testId }: { label: string; icon: ReactNode; children: ReactNode; active?: boolean; testId?: string }): JSX.Element {
   return (
     <Popover.Root>
       <Tip label={label} side="right">
         <Popover.Trigger asChild>
-          <button type="button" aria-label={label} className={cn('inline-flex h-[var(--rb,40px)] w-10 items-center justify-center rounded-md hover:bg-hover', active ? 'text-accent' : 'text-fg')} data-testid={testId}>
-            <ToolIcon path={icon} />
+          <button type="button" aria-label={label} className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md hover:bg-hover', active ? 'text-accent' : 'text-fg')} data-testid={testId}>
+            {icon}
           </button>
         </Popover.Trigger>
       </Tip>
@@ -320,18 +314,18 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-0.5 overflow-hidden border-r border-line bg-surface py-1.5 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(26px, calc((100dvh - 150px) / 21), 40px)' }} data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-[60px] shrink-0 flex-col items-center gap-0.5 overflow-hidden border-r border-line bg-surface py-1.5 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 160px) / 21), 44px)' }} data-testid="left-toolbar">
       {CATEGORIES.map((c) => (
         <CategoryButton key={c.id} cat={c} />
       ))}
-      <div className="my-0.5 h-px w-7 shrink-0 bg-line" />
+      <div className="my-0.5 h-px w-8 shrink-0 bg-line" />
       <RailButton label="Measure (or Shift-drag)" onClick={() => mgr()?.startMeasure()} testId="action-measure">
-        <ToolIcon path={ICON.measure} />
+        <Ruler size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <RailButton label="Zoom in (drag a box)" onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
-        <ToolIcon path={ICON.zoom} />
+        <ZoomIn size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
-      <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={ICON.magnet} active={prefs.magnet !== 'off'} testId="action-magnet">
+      <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={21} strokeWidth={1.5} aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
         <div className="nv-label">Magnet</div>
         {(['off', 'weak', 'strong'] as const).map((m) => (
           <FlyItem key={m} checked={prefs.magnet === m} onClick={() => s.setPrefs({ magnet: m })} testId={`magnet-${m}`}>
@@ -339,12 +333,12 @@ export function LeftToolbar(): JSX.Element {
           </FlyItem>
         ))}
         <FlyItem disabled>Snap to indicator values (with indicators)</FlyItem>
-        <div className="px-3 pb-2 text-[12px] text-muted">Hold Alt to bypass the magnet while drawing.</div>
+        <div className="px-3 pb-2 text-[13px] text-muted">Hold Alt to bypass the magnet while drawing.</div>
       </ActionFlyout>
       <RailButton label="Stay in drawing mode" active={prefs.stayInDrawingMode} onClick={() => s.setPrefs({ stayInDrawingMode: !prefs.stayInDrawingMode })} testId="action-stay">
-        <ToolIcon path={ICON.stay} />
+        <PencilLine size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
-      <ActionFlyout label="Lock" icon="M5.5 10.5h13v9.5h-13zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" active={prefs.lockDrawings} testId="action-lock">
+      <ActionFlyout label="Lock" icon={prefs.lockDrawings ? <Lock size={21} strokeWidth={1.5} aria-hidden /> : <LockOpen size={21} strokeWidth={1.5} aria-hidden />} active={prefs.lockDrawings} testId="action-lock">
         <div className="nv-label">Lock</div>
         <FlyItem checked={prefs.lockDrawings} onClick={() => s.setPrefs({ lockDrawings: !prefs.lockDrawings })}>
           Lock all drawings
@@ -354,7 +348,7 @@ export function LeftToolbar(): JSX.Element {
           Lock all
         </FlyItem>
       </ActionFlyout>
-      <ActionFlyout label="Hide" icon="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 12m-2.8 0a2.8 2.8 0 1 0 5.6 0M4 4l16 16" active={prefs.hideDrawings} testId="action-hide">
+      <ActionFlyout label="Hide" icon={prefs.hideDrawings ? <EyeOff size={21} strokeWidth={1.5} aria-hidden /> : <Eye size={21} strokeWidth={1.5} aria-hidden />} active={prefs.hideDrawings} testId="action-hide">
         <div className="nv-label">Hide</div>
         <FlyItem checked={prefs.hideDrawings} onClick={() => s.setPrefs({ hideDrawings: !prefs.hideDrawings })} testId="hide-drawings">
           Hide drawings
@@ -365,7 +359,7 @@ export function LeftToolbar(): JSX.Element {
           Hide all
         </FlyItem>
       </ActionFlyout>
-      <ActionFlyout label="Remove" icon="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7" testId="action-remove">
+      <ActionFlyout label="Remove" icon={<Trash2 size={21} strokeWidth={1.5} aria-hidden />} testId="action-remove">
         <div className="nv-label">Remove</div>
         <FlyItem onClick={remove} testId="remove-drawings">
           Remove {drawings.length} drawing{drawings.length === 1 ? '' : 's'}
@@ -373,12 +367,12 @@ export function LeftToolbar(): JSX.Element {
         <FlyItem disabled>Remove indicators (with indicators)</FlyItem>
         <FlyItem onClick={() => void removeAll()} testId="remove-all">Remove drawings and indicators</FlyItem>
       </ActionFlyout>
-      <div className="my-0.5 h-px w-7 shrink-0 bg-line" />
+      <div className="my-0.5 h-px w-8 shrink-0 bg-line" />
       <RailButton label="Object tree" active={prefs.objectTreeOpen} onClick={() => s.setPrefs({ objectTreeOpen: !prefs.objectTreeOpen })} testId="action-tree">
-        <ToolIcon path={ICON.tree} />
+        <ListTree size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <RailButton label="Favourites toolbar" active={prefs.favoritesBarVisible} onClick={() => s.setPrefs({ favoritesBarVisible: !prefs.favoritesBarVisible })} testId="action-favorites">
-        <ToolIcon path={ICON.favorites} />
+        <Star size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
     </nav>
   );
@@ -421,7 +415,7 @@ export function FavoritesBar(): JSX.Element | null {
           </RailButton>
         );
       })}
-      {favs.length === 0 && <span className="px-2 text-[13px] text-muted">Star tools in the fly-outs to add them here.</span>}
+      {favs.length === 0 && <span className="px-2 text-[14px] text-muted">Star tools in the fly-outs to add them here.</span>}
     </div>
   );
 }

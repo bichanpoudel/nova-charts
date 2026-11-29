@@ -1,7 +1,7 @@
 import { Emitter, formatPrice, parseInterval, type Chart, type ChartInputHandler, type ChartPointer, type DrawContext } from '@nova-charts/core';
 import { constrainAngle, dist, hitShapes, renderShapes, shapesBounds, type RenderDefaults } from './geometry';
 import { getTool } from './registry';
-import { DEFAULT_STYLE, type Anchor, type BarData, type Drawing, type IntervalUnitKey, type P, type Shape, type ToolContext, type ToolDefinition } from './types';
+import { DEFAULT_STYLE, type Anchor, type BarData, type Drawing, type IntervalUnitKey, type P, type Shape, type ToolContext, type ToolDefinition, type ToolHandle } from './types';
 
 export type MagnetMode = 'off' | 'weak' | 'strong';
 export type CursorMode = 'cross' | 'dot' | 'arrow' | 'laser' | 'eraser';
@@ -33,8 +33,8 @@ export const newDrawingId = (): string => `d${Date.now().toString(36)}${(idSeq++
 /** Shared clipboard so drawings can be copied between charts. */
 let clipboard: Drawing[] = [];
 
-const HANDLE_R = 4.5;
-const HANDLE_HIT = 9;
+const HANDLE_R = 5.5;
+const HANDLE_HIT = 11;
 const SLOP = 4;
 const WEAK_MAGNET_PX = 14;
 
@@ -478,12 +478,20 @@ export class DrawingManager {
     return null;
   }
 
+  /** Edit handles of a drawing: the tool's custom ones, or one per anchor. */
+  private handlesOf(d: Drawing): Array<{ p: P; shape: 'circle' | 'square'; custom: ToolHandle | null }> {
+    const def = getTool(d.type);
+    if (def?.handles && d.points.length) return def.handles(d, (a) => this.toScreen(a, d.paneIndex)).map((h) => ({ p: h.p, shape: h.shape ?? 'circle', custom: h }));
+    return d.points.map((a) => ({ p: this.toScreen(a, d.paneIndex), shape: 'circle' as const, custom: null }));
+  }
+
   private hitHandle(p: P): { id: string; index: number } | null {
     for (const id of this.selection) {
       const d = this.drawings.find((x) => x.id === id);
       if (!d || !this.visible(d)) continue;
-      for (let i = d.points.length - 1; i >= 0; i--) {
-        if (dist(this.toScreen(d.points[i]!, d.paneIndex), p) <= HANDLE_HIT) return { id, index: i };
+      const hs = this.handlesOf(d);
+      for (let i = hs.length - 1; i >= 0; i--) {
+        if (dist(hs[i]!.p, p) <= HANDLE_HIT) return { id, index: i };
       }
     }
     return null;
@@ -686,6 +694,8 @@ export class DrawingManager {
           dr.moved = true;
           this.drawings = this.drawings.map((d) => {
             if (d.id !== dr.id) return d;
+            const custom = getTool(d.type)?.handles ? this.handlesOf({ ...d, points: dr.orig })[dr.index]?.custom : null;
+            if (custom) return { ...d, points: custom.drag(dr.orig.map((q) => ({ ...q })), this.snapped(p, e, d.paneIndex)) };
             const pts = d.points.map((q) => ({ ...q }));
             let q = p;
             const other = dr.index > 0 ? dr.index - 1 : pts.length > 1 ? 1 : -1;
@@ -976,12 +986,14 @@ export class DrawingManager {
     if (d.locked || this.lockAll) return;
     const xs: number[] = [];
     const ys: number[] = [];
-    for (const a of d.points) {
-      const s = this.toScreen(a, d.paneIndex);
-      xs.push(s.x);
-      ys.push(s.y);
+    for (const h of this.handlesOf(d)) {
+      if (h.shape === 'square') ctx.roundRect(h.p.x - HANDLE_R, h.p.y - HANDLE_R, HANDLE_R * 2, HANDLE_R * 2, 2, bg, { color: d.style.color, width: 2 });
+      else {
+        xs.push(h.p.x);
+        ys.push(h.p.y);
+      }
     }
-    ctx.circles(xs, ys, xs.length, HANDLE_R, bg, { color: d.style.color, width: 1.5 });
+    ctx.circles(xs, ys, xs.length, HANDLE_R, bg, { color: d.style.color, width: 2 });
   }
 
   private drawMeasure(ctx: DrawContext, m: { a: Anchor; b: Anchor }): void {

@@ -76,7 +76,7 @@ export function AppDialogHost(): JSX.Element {
             ref={input}
             autoFocus
             maxLength={120}
-            className="nv-input h-10 w-full text-[15px]"
+            className="nv-input h-10 w-full text-[16px]"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onFocus={(e) => e.currentTarget.select()}

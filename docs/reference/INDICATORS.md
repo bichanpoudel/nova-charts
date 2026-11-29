@@ -117,7 +117,7 @@
 | Accelerator oscillator | `accelerator` | pane | Fast (5), Slow (34) | AC · levels 0 |
 | Aroon oscillator | `aroon-osc` | pane | Length (14) | Aroon Osc · levels 0 |
 | Awesome oscillator | `awesome` | pane | Fast (5), Slow (34) | AO · levels 0 |
-| Balance of power | `bop` | pane | Length (14) | BOP · levels 0 |
+| Balance of power | `bop` | pane | Smoothing (1) | BOP · levels 0 |
 | Bollinger bands %B | `percent-b` | pane | Length (20), Source (close), StdDev (2) | %B · levels 1 / 0.5 / 0 |
 | Bull bear power | `bull-bear-power` | pane | Length (13) | BBP · levels 0 |
 | Chande forecast oscillator | `cfo` | pane | Length (14), Source (close) | CFO · levels 0 |

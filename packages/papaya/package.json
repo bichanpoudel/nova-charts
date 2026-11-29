@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/papaya",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Papaya Script: a bar-by-bar scripting engine for custom indicators, compatible with Pine Script syntax (subset).",
   "license": "MIT",
   "type": "module",

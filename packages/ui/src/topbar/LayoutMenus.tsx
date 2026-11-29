@@ -10,7 +10,7 @@ import { askConfirm, askText } from '../AppDialog';
 
 function GridGlyph({ rows, cols }: { rows: number; cols: number }): JSX.Element {
   return (
-    <span className="grid h-4 w-6 gap-[2px]" style={{ gridTemplateRows: `repeat(${rows},1fr)`, gridTemplateColumns: `repeat(${cols},1fr)` }} aria-hidden="true">
+    <span className="grid h-4 w-7 gap-[2px]" style={{ gridTemplateRows: `repeat(${rows},1fr)`, gridTemplateColumns: `repeat(${cols},1fr)` }} aria-hidden="true">
       {Array.from({ length: rows * cols }, (_, i) => (
         <span key={i} className="rounded-[1px] border border-current opacity-80" />
       ))}
@@ -28,7 +28,7 @@ export function LayoutGridMenu(): JSX.Element {
     <Menu.Root>
       <Tip label="Layout grid">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-9 items-center gap-1 rounded-sm px-1.5 hover:bg-hover" aria-label="Layout grid" data-testid="grid-menu">
+          <button type="button" className="inline-flex h-10 items-center gap-1 rounded-sm px-1.5 hover:bg-hover" aria-label="Layout grid" data-testid="grid-menu">
             {grid === '1' ? <IconGrid /> : <GridGlyph {...shape} />}
           </button>
         </Menu.Trigger>
@@ -43,11 +43,11 @@ export function LayoutGridMenu(): JSX.Element {
         <MenuSep />
         <MenuLabel>Custom grid</MenuLabel>
         <div className="flex items-center gap-2 px-2 pb-2" onKeyDown={(e) => e.stopPropagation()}>
-          <input type="number" min={1} max={4} value={rows} onChange={(e) => setRows(+e.target.value)} className="nv-input h-8 w-14" aria-label="Rows" />
+          <input type="number" min={1} max={4} value={rows} onChange={(e) => setRows(+e.target.value)} className="nv-input h-9 w-14" aria-label="Rows" />
           ×
-          <input type="number" min={1} max={4} value={cols} onChange={(e) => setCols(+e.target.value)} className="nv-input h-8 w-14" aria-label="Columns" />
+          <input type="number" min={1} max={4} value={cols} onChange={(e) => setCols(+e.target.value)} className="nv-input h-9 w-14" aria-label="Columns" />
           <Menu.Item asChild>
-            <button type="button" className="h-8 rounded-sm bg-accent px-2 text-accent-fg" onClick={() => api.getState().setGrid(`custom:${Math.min(4, Math.max(1, rows))}x${Math.min(4, Math.max(1, cols))}` as GridId)}>
+            <button type="button" className="h-9 rounded-sm bg-accent px-2 text-accent-fg" onClick={() => api.getState().setGrid(`custom:${Math.min(4, Math.max(1, rows))}x${Math.min(4, Math.max(1, cols))}` as GridId)}>
               Apply
             </button>
           </Menu.Item>
@@ -111,7 +111,7 @@ export function LayoutNameMenu({ storage }: { storage: LayoutStorage }): JSX.Ele
       {editing ? (
         <input
           autoFocus
-          className="nv-input h-8 w-40"
+          className="nv-input h-9 w-40"
           value={draft}
           aria-label="Layout name"
           onChange={(e) => setDraft(e.target.value)}
@@ -129,42 +129,42 @@ export function LayoutNameMenu({ storage }: { storage: LayoutStorage }): JSX.Ele
         />
       ) : (
         <Tip label="Rename layout (double-click)">
-          <button type="button" className="h-9 max-w-[160px] truncate rounded-sm px-2 text-[14px] hover:bg-hover" onDoubleClick={() => setEditing(true)} onClick={() => setEditing(true)} data-testid="layout-name">
+          <button type="button" className="h-10 max-w-[160px] truncate rounded-sm px-2 text-[15px] hover:bg-hover" onDoubleClick={() => setEditing(true)} onClick={() => setEditing(true)} data-testid="layout-name">
             {name}
           </button>
         </Tip>
       )}
-      <span className={cn('px-1 text-[12px]', status === 'unsaved' ? 'text-warn' : 'text-muted')} aria-live="polite" data-testid="save-status">
+      <span className={cn('px-1 text-[13px]', status === 'unsaved' ? 'text-warn' : 'text-muted')} aria-live="polite" data-testid="save-status">
         {statusText}
       </span>
       <Menu.Root onOpenChange={(o) => o && refreshRecent()}>
         <Tip label="Layout menu">
           <Menu.Trigger asChild>
-            <button type="button" className="inline-flex h-9 w-7 items-center justify-center rounded-sm hover:bg-hover" aria-label="Layout menu" data-testid="layout-menu">
-              <IconChevronDown size={16} />
+            <button type="button" className="inline-flex h-10 w-8 items-center justify-center rounded-sm hover:bg-hover" aria-label="Layout menu" data-testid="layout-menu">
+              <IconChevronDown size={18} />
             </button>
           </Menu.Trigger>
         </Tip>
         <MenuContent align="end" className="w-64">
-          <MenuItem icon={<IconSave size={18} />} shortcut="Ctrl+S" onSelect={() => void s.save(thumb()).then(() => s.notify('Layout saved', 'success'))}>
+          <MenuItem icon={<IconSave size={20} />} shortcut="Ctrl+S" onSelect={() => void s.save(thumb()).then(() => s.notify('Layout saved', 'success'))}>
             Save
           </MenuItem>
-          <MenuItem icon={<IconSave size={18} />} onSelect={async () => {
+          <MenuItem icon={<IconSave size={20} />} onSelect={async () => {
             const n = await askText('Save layout as', `${name} 2`);
             if (n) void s.saveAs(n, thumb());
           }}>
             Save as…
           </MenuItem>
-          <MenuItem icon={<IconEdit size={18} />} onSelect={() => setEditing(true)}>
+          <MenuItem icon={<IconEdit size={20} />} onSelect={() => setEditing(true)}>
             Rename
           </MenuItem>
-          <MenuItem icon={<IconCopy size={18} />} onSelect={() => void s.copyLayout()}>
+          <MenuItem icon={<IconCopy size={20} />} onSelect={() => void s.copyLayout()}>
             Make a copy
           </MenuItem>
-          <MenuItem icon={<IconPlus size={18} />} onSelect={() => s.newLayout()}>
+          <MenuItem icon={<IconPlus size={20} />} onSelect={() => s.newLayout()}>
             New layout
           </MenuItem>
-          <MenuItem icon={<IconFolder size={18} />} shortcut="." onSelect={() => s.setUi({ layoutsOpen: true })}>
+          <MenuItem icon={<IconFolder size={20} />} shortcut="." onSelect={() => s.setUi({ layoutsOpen: true })}>
             Open layout…
           </MenuItem>
           {recent.length > 0 && (
@@ -179,18 +179,18 @@ export function LayoutNameMenu({ storage }: { storage: LayoutStorage }): JSX.Ele
             </>
           )}
           <MenuSep />
-          <MenuItem icon={<IconUpload size={18} />} onSelect={() => fileInput.current?.click()}>
+          <MenuItem icon={<IconUpload size={20} />} onSelect={() => fileInput.current?.click()}>
             Import JSON…
           </MenuItem>
-          <MenuItem icon={<IconDownload size={18} />} onSelect={() => download(`${name.replace(/[^\w-]+/g, '_')}.json`, s.exportLayout())}>
+          <MenuItem icon={<IconDownload size={20} />} onSelect={() => download(`${name.replace(/[^\w-]+/g, '_')}.json`, s.exportLayout())}>
             Export JSON
           </MenuItem>
           <MenuSep />
           <Menu.CheckboxItem className="nv-item" checked={autosave} onCheckedChange={(v) => s.setPrefs({ autosave: v === true })}>
-            <span className="w-6 text-center text-accent">{autosave ? '✓' : ''}</span>
+            <span className="w-7 text-center text-accent">{autosave ? '✓' : ''}</span>
             Autosave
           </Menu.CheckboxItem>
-          <MenuItem icon={<IconTrash size={18} />} onSelect={async () => {
+          <MenuItem icon={<IconTrash size={20} />} onSelect={async () => {
             if (await askConfirm(`Delete layout “${name}”?`, 'This cannot be undone.', { okLabel: 'Delete', danger: true })) void s.deleteLayout(layoutId);
           }}>
             Delete
@@ -229,11 +229,11 @@ export function OpenLayoutDialog({ storage }: { storage: LayoutStorage }): JSX.E
     <Modal open={open} onOpenChange={(o) => api.getState().setUi({ layoutsOpen: o })} title="Open layout" wide>
       <div className="flex items-center gap-2 border-b border-line p-3">
         <div className="relative flex-1">
-          <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" size={18} />
+          <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" size={20} />
           <input className="nv-input pl-8" placeholder="Search layouts" value={q} onChange={(e) => setQ(e.target.value)} autoFocus aria-label="Search layouts" />
         </div>
-        <button type="button" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)} className={cn('inline-flex h-9 items-center gap-1 rounded-sm border border-line px-2', onlyFav && 'text-warn')}>
-          <IconStar size={16} fill={onlyFav ? 'currentColor' : 'none'} /> Favourites
+        <button type="button" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)} className={cn('inline-flex h-10 items-center gap-1 rounded-sm border border-line px-2', onlyFav && 'text-warn')}>
+          <IconStar size={18} fill={onlyFav ? 'currentColor' : 'none'} /> Favourites
         </button>
       </div>
       <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 overflow-y-auto p-3" data-testid="layout-list">
@@ -244,7 +244,7 @@ export function OpenLayoutDialog({ storage }: { storage: LayoutStorage }): JSX.E
               <div className="aspect-video w-full bg-hover">{m.thumbnail && <img src={m.thumbnail} alt="" className="h-full w-full object-cover" />}</div>
               <div className="p-2">
                 <div className="truncate font-medium">{m.name}</div>
-                <div className="truncate text-[12px] text-muted">
+                <div className="truncate text-[13px] text-muted">
                   {m.symbol.split(':')[1] ?? m.symbol} · {m.interval} · {new Date(m.updatedAt).toLocaleString()}
                 </div>
               </div>
@@ -256,7 +256,7 @@ export function OpenLayoutDialog({ storage }: { storage: LayoutStorage }): JSX.E
               className={cn('absolute right-1.5 top-1.5 rounded-sm bg-surface/80 p-1', m.favorite ? 'text-warn' : 'text-muted')}
               onClick={() => void api.getState().toggleFavorite(m.id).then(refresh)}
             >
-              <IconStar size={16} fill={m.favorite ? 'currentColor' : 'none'} />
+              <IconStar size={18} fill={m.favorite ? 'currentColor' : 'none'} />
             </button>
           </div>
         ))}

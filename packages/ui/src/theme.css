@@ -14,7 +14,7 @@
     background: var(--nv-bg);
     color: var(--nv-text);
     font-family: var(--nv-font);
-    font-size: 14px;
+    font-size: 15px;
     -webkit-font-smoothing: antialiased;
   }
   :focus-visible {
@@ -47,7 +47,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 30px;
+    min-height: 34px;
     padding: 0 8px;
     border-radius: var(--nv-radius-sm);
     outline: none;
@@ -115,7 +115,7 @@
     border: 1px solid currentColor;
     border-radius: 3px;
     font-family: var(--nv-font-mono);
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 15px;
     text-align: center;
     opacity: 0.75;

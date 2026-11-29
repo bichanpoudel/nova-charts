@@ -71,14 +71,14 @@ export function SnapshotMenu(): JSX.Element {
     <Menu.Root>
       <Tip label="Snapshot" shortcut="Alt+S">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" aria-label="Snapshot" data-testid="snapshot-menu">
+          <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover" aria-label="Snapshot" data-testid="snapshot-menu">
             <IconCamera />
           </button>
         </Menu.Trigger>
       </Tip>
       <MenuContent align="end" className="w-64">
         <MenuItem
-          icon={<IconDownload size={18} />}
+          icon={<IconDownload size={20} />}
           onSelect={() =>
             withCanvas((c) => {
               const a = document.createElement('a');
@@ -92,7 +92,7 @@ export function SnapshotMenu(): JSX.Element {
           Download image
         </MenuItem>
         <MenuItem
-          icon={<IconCopy size={18} />}
+          icon={<IconCopy size={20} />}
           onSelect={() =>
             withCanvas((c) =>
               c.toBlob((blob) => {
@@ -111,7 +111,7 @@ export function SnapshotMenu(): JSX.Element {
           Copy image
         </MenuItem>
         <MenuItem
-          icon={<IconCopy size={18} />}
+          icon={<IconCopy size={20} />}
           onSelect={() => {
             const st = api.getState();
             const ranges = ids.map((id) => chartRegistry.get(id)?.timeScale().getVisibleTimeRange() ?? null);
@@ -125,7 +125,7 @@ export function SnapshotMenu(): JSX.Element {
           Copy snapshot JSON
         </MenuItem>
         <MenuItem
-          icon={<IconExternal size={18} />}
+          icon={<IconExternal size={20} />}
           onSelect={() =>
             withCanvas((c) =>
               c.toBlob((b) => {
@@ -139,7 +139,7 @@ export function SnapshotMenu(): JSX.Element {
         <MenuSep />
         <MenuLabel>Options</MenuLabel>
         <Menu.CheckboxItem className="nv-item" checked={includeDrawings} onCheckedChange={(v) => s.setPrefs({ snapshotIncludeDrawings: v === true })}>
-          <span className="w-6 text-center text-accent">{includeDrawings ? '✓' : ''}</span>
+          <span className="w-7 text-center text-accent">{includeDrawings ? '✓' : ''}</span>
           Include drawings
         </Menu.CheckboxItem>
       </MenuContent>
@@ -155,7 +155,7 @@ export function NotificationsMenu(): JSX.Element {
     <Menu.Root onOpenChange={(o) => !o && api.getState().markNoticesRead()}>
       <Tip label={unread ? `Notifications (${unread} new)` : 'Notifications'}>
         <Menu.Trigger asChild>
-          <button type="button" className="relative inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
+          <button type="button" className="relative inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
             <IconBell />
             {unread > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" aria-hidden="true" />}
           </button>
@@ -168,7 +168,7 @@ export function NotificationsMenu(): JSX.Element {
           <div key={n.id} className="flex gap-2 rounded-sm px-2 py-1.5">
             <span className={cn('mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', n.kind === 'error' ? 'bg-down' : n.kind === 'success' ? 'bg-up' : 'bg-accent', n.read && 'opacity-30')} />
             <span className="flex-1">{n.text}</span>
-            <span className="text-[12px] text-muted">{new Date(n.time).toLocaleTimeString()}</span>
+            <span className="text-[13px] text-muted">{new Date(n.time).toLocaleTimeString()}</span>
           </div>
         ))}
       </MenuContent>

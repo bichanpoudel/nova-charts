@@ -120,6 +120,8 @@ export interface ChartEvents {
   visibleRangeChange: LogicalRange;
   resize: { width: number; height: number };
   dataChange: { series: Series; kind: 'reset' | 'append' | 'replace' };
+  /** Pane positions or sizes changed (after layout). */
+  layout: { panes: Array<{ top: number; height: number }> };
   /** Double-click on a pane's plot area (not on an axis or a drawing). */
   doubleClick: { paneIndex: number; x: number; y: number };
   /** Fired when the last bar scrolls on or off screen. */
@@ -824,6 +826,8 @@ export class Chart implements InteractionHost {
     }
   }
 
+  private lastLayoutKey = '';
+
   private layout(): void {
     const W = this.width;
     const H = this.height;
@@ -847,6 +851,12 @@ export class Chart implements InteractionHost {
         s.top = 0;
         s.height = p.height;
       }
+    }
+    // Tell the UI when pane geometry changes (legends and controls are positioned from it).
+    const key = this.panes.map((p) => `${p.top}:${p.height}`).join('|') + `|${this.leftW}`;
+    if (key !== this.lastLayoutKey) {
+      this.lastLayoutKey = key;
+      if (this.emitter.hasListeners('layout')) queueMicrotask(() => this.emitter.emit('layout', { panes: this.panes.map((p) => ({ top: p.top, height: p.height })) }));
     }
   }
 

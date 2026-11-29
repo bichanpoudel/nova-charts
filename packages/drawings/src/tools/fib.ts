@@ -17,7 +17,7 @@ function priceLevels(c: ToolContext, x0: number, x1: number, priceOf: (v: number
   lv.forEach((l, i) => {
     const y = ys[i]!;
     out.push(seg({ x: left, y }, { x: right, y }, { color: l.color, extendA: c.d.style.extendLeft, extendB: c.d.style.extendRight }));
-    if (c.d.style.showLabels) out.push(label(left - 4, y, `${l.value} (${priceText(c, priceOf(l.value))})`, { align: 'right', size: 11, color: l.color, noHit: true }));
+    if (c.d.style.showLabels) out.push(label(left - 4, y, `${l.value} (${priceText(c, priceOf(l.value))})`, { align: 'right', size: 12, color: l.color, noHit: true }));
   });
   return out;
 }
@@ -30,7 +30,7 @@ function timeLevels(c: ToolContext, baseTime: number, spanBars: number): Shape[]
   for (const l of visibleLevels(c)) {
     const x = c.toScreen({ time: ts.logicalToTime(base + spanBars * l.value), price: 0 }).x;
     out.push(seg({ x, y: c.pane.y }, { x, y: c.pane.y + c.pane.h }, { color: l.color }));
-    if (c.d.style.showLabels) out.push(label(x + 3, c.pane.y + c.pane.h - 10, String(l.value), { size: 10, color: l.color, noHit: true }));
+    if (c.d.style.showLabels) out.push(label(x + 3, c.pane.y + c.pane.h - 10, String(l.value), { size: 11, color: l.color, noHit: true }));
   }
   return out;
 }
@@ -54,7 +54,7 @@ export const FIB_TOOLS: ToolDefinition[] = [
     label: 'Fib retracement',
     category: 'fib',
     group: 'Fibonacci',
-    icon: 'M4 5h16M4 9.5h16M4 14h16M4 19h16M6 19L18 5',
+    icon: 'M3 4.5h18M3 9.5h18M3 14.5h18M3 19.5h18M7.9 19.5a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M19.9 4.5a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0',
     shortcut: 'Alt+F',
     points: 2,
     defaults: { levels: FIB_RETRACEMENT, fill: '' },
@@ -68,7 +68,7 @@ export const FIB_TOOLS: ToolDefinition[] = [
     label: 'Trend-based fib extension',
     category: 'fib',
     group: 'Fibonacci',
-    icon: 'M4 18L10 6l4 8M10 4h11M10 9h11M10 14h11',
+    icon: 'M5.9 19a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M10.9 8a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M14.9 15a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M4.79 17.27L8.21 9.73M9.94 9.65L12.06 13.35M13 5h8M13 10h8M13 15.5h8M13 20h8',
     points: 3,
     defaults: { levels: FIB_EXTENSION, fill: '' },
     shapes: (c) => {
@@ -85,7 +85,7 @@ export const FIB_TOOLS: ToolDefinition[] = [
     label: 'Fib channel',
     category: 'fib',
     group: 'Fibonacci',
-    icon: 'M3 14L15 4M6 18l12-10M9 21L21 11',
+    icon: 'M5.9 13a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M15.9 4a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M5.41 11.73L12.59 5.27M6 18l12-10M9 21l12-10',
     points: 3,
     defaults: { levels: levels([0, 0.382, 0.618, 1, 1.618]), fill: '' },
     shapes: (c) => {
@@ -101,7 +101,7 @@ export const FIB_TOOLS: ToolDefinition[] = [
     label: 'Fib time zone',
     category: 'fib',
     group: 'Fibonacci',
-    icon: 'M4 4v16M6 4v16M9 4v16M14 4v16M21 4v16',
+    icon: 'M4 4v16M6 4v16M9 4v16M14 4v16M21 4v16M5.9 20a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0',
     points: 2,
     defaults: { levels: FIB_TIME },
     shapes: (c) => [seg(c.pts[0]!, c.pts[1]!, { dash: 'dotted', width: 1 }), ...timeLevels(c, c.d.points[0]!.time, bars(c, 0, 1))],
@@ -111,7 +111,7 @@ export const FIB_TOOLS: ToolDefinition[] = [
     label: 'Fib speed resistance fan',
     category: 'fib',
     group: 'Fibonacci',
-    icon: 'M4 20L20 4M4 20l16-8M4 20l8-16M4 20h16M4 20V4',
+    icon: 'M5.9 20a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M5.4 18.6L20 4M5.8 19.2L20 12M4.8 18.2L12 4M5.9 20H20M4 18.1V4',
     points: 2,
     defaults: { levels: SPEED_LEVELS },
     shapes: (c) => {
@@ -222,7 +222,7 @@ export const FIB_TOOLS: ToolDefinition[] = [
     label: 'Gann box',
     category: 'fib',
     group: 'Gann',
-    icon: 'M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16M4 20L20 4',
+    icon: 'M4 4h16v16H4zM4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16',
     points: 2,
     defaults: { levels: GANN_BOX, fill: 'rgba(91,140,255,0.06)' },
     shapes: (c) => gannGrid(c, false),
@@ -267,7 +267,7 @@ export const FIB_TOOLS: ToolDefinition[] = [
     label: 'Gann fan',
     category: 'fib',
     group: 'Gann',
-    icon: 'M4 20L20 4M4 20l16-8M4 20l8-16M4 20l16-4M4 20l4-16',
+    icon: 'M5.9 20a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M5.4 18.6L20 4M5.7 19.1l14.3-7.1M4.9 18.3l7.1-14.3M5.9 19.5L20 16M4.5 18.1L8 4',
     points: 2,
     defaults: { levels: GANN_FAN },
     shapes: (c) => {
@@ -278,7 +278,7 @@ export const FIB_TOOLS: ToolDefinition[] = [
       return visibleLevels(c).map((l) => {
         const end = { x: a.x + dx, y: a.y + dy * l.value };
         const name = l.value >= 1 ? `${Math.round(l.value)}x1` : `1x${Math.round(1 / l.value)}`;
-        return [seg(a, end, { extendB: true, color: l.color }), label(end.x + 4, end.y, name, { size: 10, color: l.color, noHit: true })] as Shape[];
+        return [seg(a, end, { extendB: true, color: l.color }), label(end.x + 4, end.y, name, { size: 11, color: l.color, noHit: true })] as Shape[];
       }).flat();
     },
   },

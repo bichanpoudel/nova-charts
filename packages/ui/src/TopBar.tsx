@@ -42,18 +42,18 @@ function TemplatesMenu(): JSX.Element {
     <Menu.Root>
       <Tip label="Templates">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" aria-label="Templates">
+          <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover" aria-label="Templates">
             <IconTemplates />
           </button>
         </Menu.Trigger>
       </Tip>
       <MenuContent className="w-64">
         <MenuLabel>Chart templates</MenuLabel>
-        {templates.length === 0 && <div className="px-3 py-2 text-[13px] text-muted">Save the current chart type and scale as a reusable template.</div>}
+        {templates.length === 0 && <div className="px-3 py-2 text-[14px] text-muted">Save the current chart type and scale as a reusable template.</div>}
         {templates.map((t) => (
           <Menu.Item key={t.name} className="nv-item group" onSelect={() => s.updateChart({ style: t.style, scaleMode: t.scaleMode, inverted: t.inverted })}>
             <span className="flex-1 truncate">{t.name}</span>
-            <span className="text-[12px] text-muted">{chartStyleInfo(t.style).label}</span>
+            <span className="text-[13px] text-muted">{chartStyleInfo(t.style).label}</span>
             <button
               type="button"
               aria-label={`Delete template ${t.name}`}
@@ -66,13 +66,13 @@ function TemplatesMenu(): JSX.Element {
                 s.setPrefs({ chartTemplates: templates.filter((x) => x.name !== t.name) });
               }}
             >
-              <IconTrash size={16} />
+              <IconTrash size={18} />
             </button>
           </Menu.Item>
         ))}
         <MenuSep />
         <MenuItem
-          icon={<IconPlus size={16} />}
+          icon={<IconPlus size={18} />}
           onSelect={async () => {
             const name = await askText('Save chart template', `${chartStyleInfo(chart.style).label} ${chart.scaleMode}`);
             if (!name) return;
@@ -84,7 +84,7 @@ function TemplatesMenu(): JSX.Element {
         </MenuItem>
         <MenuSep />
         <MenuLabel>Indicator templates</MenuLabel>
-        <div className="px-3 pb-2 text-[13px] text-muted">Available once indicators are added (Indicators dialog).</div>
+        <div className="px-3 pb-2 text-[14px] text-muted">Available once indicators are added (Indicators dialog).</div>
       </MenuContent>
     </Menu.Root>
   );
@@ -130,11 +130,11 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
         <button
           type="button"
           onClick={() => s.openSearch('symbol')}
-          className="inline-flex h-9 min-w-[96px] items-center gap-2 rounded-sm border border-line bg-bg px-2 text-left hover:border-accent"
+          className="inline-flex h-10 min-w-[96px] items-center gap-2 rounded-sm border border-line bg-bg px-2 text-left hover:border-accent"
           aria-label={`Symbol search, current symbol ${ticker}`}
           data-testid="symbol-button"
         >
-          <IconSearch size={18} className="text-muted" />
+          <IconSearch size={20} className="text-muted" />
           <span className="font-semibold">{ticker}</span>
         </button>
       </Tip>
@@ -149,7 +149,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
         <>
           <Divider />
           <BarButton label="Indicators" shortcut="Ctrl+I" iconOnly={false} onClick={() => s.setUi({ indicatorsOpen: true })} data-testid="indicators-button">
-            <IconIndicators /> {show('wide') && <span className="text-[14px]">Indicators</span>}
+            <IconIndicators /> {show('wide') && <span className="text-[15px]">Indicators</span>}
           </BarButton>
           <TemplatesMenu />
           <BarButton label="Alerts" shortcut="Alt+A" onClick={() => s.setUi({ alertDialog: {} })} data-testid="alert-button">
@@ -211,7 +211,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
         <Menu.Root>
           <Tip label="More">
             <Menu.Trigger asChild>
-              <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" aria-label="More" data-testid="more-menu">
+              <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover" aria-label="More" data-testid="more-menu">
                 <IconMore />
               </button>
             </Menu.Trigger>
@@ -219,24 +219,24 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
           <MenuContent align="end" className="w-60">
             {!show('narrow') && (
               <>
-                <MenuItem icon={<IconUndo size={18} />} shortcut="Ctrl+Z" disabled={!canUndo} onSelect={() => s.undo()}>Undo</MenuItem>
-                <MenuItem icon={<IconRedo size={18} />} shortcut="Ctrl+Y" disabled={!canRedo} onSelect={() => s.redo()}>Redo</MenuItem>
-                <MenuItem icon={<IconCommand size={18} />} shortcut="Ctrl+K" onSelect={() => s.setUi({ paletteOpen: true })}>Quick search</MenuItem>
+                <MenuItem icon={<IconUndo size={20} />} shortcut="Ctrl+Z" disabled={!canUndo} onSelect={() => s.undo()}>Undo</MenuItem>
+                <MenuItem icon={<IconRedo size={20} />} shortcut="Ctrl+Y" disabled={!canRedo} onSelect={() => s.redo()}>Redo</MenuItem>
+                <MenuItem icon={<IconCommand size={20} />} shortcut="Ctrl+K" onSelect={() => s.setUi({ paletteOpen: true })}>Quick search</MenuItem>
                 <MenuItem shortcut="." onSelect={() => s.setUi({ layoutsOpen: true })}>Open layout…</MenuItem>
                 <MenuItem shortcut="Ctrl+S" onSelect={() => void s.save().then(() => s.notify('Layout saved', 'success'))}>Save layout</MenuItem>
-                <MenuItem icon={fullscreen ? <IconExitFullscreen size={18} /> : <IconFullscreen size={18} />} shortcut="Shift+F" onSelect={onToggleFullscreen}>
+                <MenuItem icon={fullscreen ? <IconExitFullscreen size={20} /> : <IconFullscreen size={20} />} shortcut="Shift+F" onSelect={onToggleFullscreen}>
                   {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                 </MenuItem>
-                <MenuItem icon={theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />} onSelect={() => s.setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })}>
+                <MenuItem icon={theme === 'dark' ? <IconSun size={20} /> : <IconMoon size={20} />} onSelect={() => s.setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })}>
                   {theme === 'dark' ? 'Light theme' : 'Dark theme'}
                 </MenuItem>
                 <MenuSep />
               </>
             )}
-            <MenuItem icon={<IconIndicators size={18} />} disabled>Indicators (coming soon)</MenuItem>
-            <MenuItem icon={<IconAlert size={18} />} onSelect={() => s.setUi({ alertDialog: {} })}>Alerts</MenuItem>
-            <MenuItem icon={<IconReplay size={18} />} onSelect={() => s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false })}>Bar replay</MenuItem>
-            <MenuItem icon={<IconHelp size={18} />} shortcut="?" onSelect={() => s.setUi({ shortcutsOpen: true })}>Keyboard shortcuts</MenuItem>
+            <MenuItem icon={<IconIndicators size={20} />} disabled>Indicators (coming soon)</MenuItem>
+            <MenuItem icon={<IconAlert size={20} />} onSelect={() => s.setUi({ alertDialog: {} })}>Alerts</MenuItem>
+            <MenuItem icon={<IconReplay size={20} />} onSelect={() => s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false })}>Bar replay</MenuItem>
+            <MenuItem icon={<IconHelp size={20} />} shortcut="?" onSelect={() => s.setUi({ shortcutsOpen: true })}>Keyboard shortcuts</MenuItem>
           </MenuContent>
         </Menu.Root>
       )}

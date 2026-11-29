@@ -1,8 +1,10 @@
 # Nova Charts
 
-A white-label, open-source financial charting platform with its own high-performance rendering engine. MIT licensed, with no required branding.
+**An open-source trading terminal and charting library**: a fast canvas engine, 157 indicators, 96 drawing tools, alerts, bar replay, a watchlist, and **Papaya Script** for writing your own indicators in a language compatible with Pine Script® syntax. MIT licensed and fully white-label.
 
-> **Status:** core engine, terminal shell (top bar, header, bottom bar, layouts) and the drawing framework with 96 tools are done. 157 indicators and Papaya Script are in. See [PROGRESS.md](PROGRESS.md) and [DECISIONS.md](DECISIONS.md).
+![Nova Charts terminal](docs/images/terminal.png)
+
+**Version 1.0.0**: see the [changelog](CHANGELOG.md). Try it locally in two commands (`pnpm install`, `pnpm dev`), then read the [user guide](docs/USER-GUIDE.md) or the [getting-started guide](docs/GETTING-STARTED.md) for embedding it in your site.
 
 ## Documentation
 
@@ -100,9 +102,15 @@ import { NovaChart } from '@nova-charts/ui';
 <NovaChart options={{ theme: 'dark' }} onReady={(chart) => chart.addSeries('candles').setData(bars)} />;
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Roadmap and decisions: [PROGRESS.md](PROGRESS.md), [DECISIONS.md](DECISIONS.md).
+
 ## Rebranding
 
-- Product name and prefixes: `packages/core/src/brand.ts`.
+- Product name, prefixes and homepage: `packages/core/src/brand.ts`.
+- Logo: replace `BrandMark` in `packages/ui/src/icons.tsx`, or pass your own `brand` node to `<Terminal>`.
+- The small "Nova Charts · open source" link inside the chart is optional: `<Terminal attribution={false} />` removes it (the MIT licence only requires keeping the licence text).
 - Every colour, font, radius, spacing value and motion setting, for both the canvas and the DOM: `packages/core/src/theme/tokens.json`.
 
 ## Licensing

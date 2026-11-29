@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/indicators",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Technical indicators for Nova Charts: a declarative library and a chart manager.",
   "license": "MIT",
   "type": "module",

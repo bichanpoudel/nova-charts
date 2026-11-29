@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/ui",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "React components for Nova Charts.",
   "license": "MIT",
   "type": "module",
@@ -36,6 +36,7 @@
     "@radix-ui/react-tabs": "^1.2",
     "@radix-ui/react-tooltip": "^1.4",
     "clsx": "^2.1",
+    "lucide-react": "^1.84.0",
     "zustand": "^5.1"
   },
   "peerDependencies": {

@@ -1,3 +1,5 @@
+import { BRAND } from '@nova-charts/core';
+import { BrandMark } from '../icons';
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import {
   applyChartStyle,
@@ -35,6 +37,8 @@ export interface ChartViewProps {
   showFrame: boolean;
   adapter: DataAdapter;
   theme: ThemeMode;
+  /** Show the open-source attribution link. */
+  attribution?: boolean;
 }
 
 /** Bars to load per interval unit when no range was requested. */
@@ -52,7 +56,7 @@ const hexAlpha = (c: string, a: number): string => {
 
 type LoadState = { kind: 'loading' } | { kind: 'ready' } | { kind: 'error'; message: string } | { kind: 'empty' };
 
-export function ChartView({ slot, index, active, showFrame, adapter, theme }: ChartViewProps): JSX.Element {
+export function ChartView({ slot, index, active, showFrame, adapter, theme, attribution = false }: ChartViewProps): JSX.Element {
   const api = useTerminalApi();
   const prefs = useTerminal((s) => s.prefs);
   const rangeRequest = useTerminal((s) => s.rangeRequest);
@@ -467,7 +471,20 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
       {drawingsUi.overlay}
       {replay && <ReplayBar chartId={slot.id} total={rawRef.current.length} />}
       {indicatorsUi.paneLegends}
-      <ChartHeader
+      {attribution && (
+        <a
+          href={BRAND.homepage}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="absolute bottom-9 left-3 z-[1] inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/70 px-2.5 py-1 text-[12px] text-muted opacity-70 backdrop-blur transition-opacity hover:text-fg hover:opacity-100"
+          title={`${BRAND.name} is open source (${BRAND.license}). View the code on GitHub.`}
+          data-testid="attribution"
+        >
+          <BrandMark size={14} />
+          {BRAND.name} · open source
+        </a>
+      )}
+      {!indicatorsUi.maximized && <ChartHeader
         extra={indicatorsUi.overlayLegend}
         info={info}
         interval={slot.interval}
@@ -479,7 +496,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
           api.getState().openSearch('symbol');
         }}
         onRemoveCompare={(sym) => s.updateChart({ compare: slot.compare.filter((x) => x !== sym) }, index)}
-      />
+      />}
 
       {load.kind === 'loading' && (
         <div className="pointer-events-none absolute inset-x-0 top-14 flex flex-col gap-2 px-4" aria-live="polite" data-testid="chart-loading">
@@ -503,7 +520,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
         </div>
       )}
       {styleNote && (
-        <div role="status" className="absolute bottom-10 left-1/2 z-[1] max-w-md -translate-x-1/2 rounded-md border border-line bg-surface px-3 py-2 text-[13px] text-muted shadow-lg">
+        <div role="status" className="absolute bottom-10 left-1/2 z-[1] max-w-md -translate-x-1/2 rounded-md border border-line bg-surface px-3 py-2 text-[14px] text-muted shadow-lg">
           {styleNote}
         </div>
       )}

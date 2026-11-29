@@ -52,26 +52,26 @@ const Row = memo(function Row({ adapter, symbol, active, onPick, onRemove }: { a
     <li className={cn('group relative flex cursor-pointer items-center gap-2 px-3 py-2 hover:bg-hover', active && 'bg-accent/10')} onClick={onPick} data-testid="watch-row" data-symbol={symbol}>
       <span className={cn('absolute inset-y-1 left-0 w-0.5 rounded-full', active ? 'bg-accent' : 'bg-transparent')} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[14px] font-semibold">{symbol.split(':').pop()}</div>
-        <div className="truncate text-[12px] text-muted">{q?.info.name ?? symbol.split(':')[0]}</div>
+        <div className="truncate text-[15px] font-semibold">{symbol.split(':').pop()}</div>
+        <div className="truncate text-[13px] text-muted">{q?.info.name ?? symbol.split(':')[0]}</div>
       </div>
       <div className="text-right font-mono tabular-nums">
-        <div className="text-[14px]">{Number.isFinite(q?.last ?? NaN) ? formatPrice(q!.last, prec) : '—'}</div>
-        <div className={cn('text-[12px]', !Number.isFinite(ch) ? 'text-muted' : up ? 'text-up' : 'text-down')}>
+        <div className="text-[15px]">{Number.isFinite(q?.last ?? NaN) ? formatPrice(q!.last, prec) : '—'}</div>
+        <div className={cn('text-[13px]', !Number.isFinite(ch) ? 'text-muted' : up ? 'text-up' : 'text-down')}>
           {Number.isFinite(pct) ? `${up ? '+' : ''}${pct.toFixed(2)}%` : '—'}
         </div>
       </div>
       <Tip label="Remove from watchlist">
         <button
           type="button"
-          className="absolute right-1 top-1 hidden h-6 w-6 items-center justify-center rounded-sm bg-raised text-muted hover:text-down group-hover:inline-flex"
+          className="absolute right-1 top-1 hidden h-7 w-7 items-center justify-center rounded-sm bg-raised text-muted hover:text-down group-hover:inline-flex"
           onClick={(e) => {
             e.stopPropagation();
             onRemove();
           }}
           aria-label={`Remove ${symbol} from watchlist`}
         >
-          <IconClose size={14} />
+          <IconClose size={16} />
         </button>
       </Tip>
     </li>
@@ -114,25 +114,25 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
   return (
     <aside className="flex w-[300px] shrink-0 flex-col border-l border-line bg-surface" aria-label="Watchlist" data-testid="watchlist">
       <header className="flex h-12 items-center gap-1 border-b border-line px-3">
-        <span className="flex-1 text-[14px] font-semibold">Watchlist</span>
+        <span className="flex-1 text-[15px] font-semibold">Watchlist</span>
         <Tip label="Add symbol">
-          <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-hover" onClick={() => setAdding(!adding)} aria-label="Add symbol" data-testid="watch-add">
-            <IconPlus size={18} />
+          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover" onClick={() => setAdding(!adding)} aria-label="Add symbol" data-testid="watch-add">
+            <IconPlus size={20} />
           </button>
         </Tip>
         <Tip label="Close watchlist" shortcut="Alt+W">
-          <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-hover" onClick={() => s.setPrefs({ watchlistOpen: false })} aria-label="Close watchlist">
-            <IconClose size={18} />
+          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover" onClick={() => s.setPrefs({ watchlistOpen: false })} aria-label="Close watchlist">
+            <IconClose size={20} />
           </button>
         </Tip>
       </header>
       {adding && (
         <div className="border-b border-line p-2">
           <div className="flex items-center gap-2 rounded-md border border-line px-2">
-            <IconSearch size={16} />
+            <IconSearch size={18} />
             <input
               autoFocus
-              className="h-9 flex-1 bg-transparent outline-none"
+              className="h-10 flex-1 bg-transparent outline-none"
               placeholder="Search symbols"
               value={q}
               maxLength={40}
@@ -150,14 +150,14 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
               <li key={r.symbol}>
                 <button type="button" className="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left hover:bg-hover" onClick={() => add(r.symbol)}>
                   <span className="font-medium">{r.ticker}</span>
-                  <span className="truncate pl-2 text-[12px] text-muted">{r.name}</span>
+                  <span className="truncate pl-2 text-[13px] text-muted">{r.name}</span>
                 </button>
               </li>
             ))}
           </ul>
         </div>
       )}
-      <div className="flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+      <div className="flex items-center justify-between px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
         <span>Symbol</span>
         <span>Last · Chg%</span>
       </div>
