@@ -63,11 +63,27 @@ export interface DrawContext {
   strokeRects(batch: RectBatch, color: string, widthDevicePx?: number): void;
   circles(xs: ArrayLike<number>, ys: ArrayLike<number>, count: number, radius: number, fill: string, stroke?: LineStyle): void;
   roundRect(x: number, y: number, w: number, h: number, radius: number, fill: Fill | null, stroke?: LineStyle): void;
+  /** Stroke and/or fill an arbitrary path. */
+  path(cmds: readonly PathCommand[], stroke: LineStyle | null, fill?: Fill | null): void;
+  /** Draw an image (e.g. an image annotation). */
+  image(source: CanvasImageSource, x: number, y: number, w: number, h: number): void;
   text(text: string, x: number, y: number, style: TextStyle): void;
   measureText(text: string, font: string): number;
 }
 
-export type LayerId = 'main' | 'overlay';
+export type LayerId = 'main' | 'drawings' | 'overlay';
+
+/** Path commands for free-form shapes (CSS px). */
+export type PathCommand =
+  | ['M', number, number]
+  | ['L', number, number]
+  | ['Q', number, number, number, number]
+  | ['C', number, number, number, number, number, number]
+  /** Arc: centre, radius, start and end angle (radians), anticlockwise. */
+  | ['A', number, number, number, number, number, boolean?]
+  /** Ellipse: centre, radii, rotation, start, end. */
+  | ['E', number, number, number, number, number, number, number]
+  | ['Z'];
 
 /**
  * A rendering backend owns the layered surfaces. Canvas2DBackend is the

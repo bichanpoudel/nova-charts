@@ -29,8 +29,10 @@ test('wheel zoom keeps the last bar fixed wherever the cursor is', async ({ page
 
 test('ctrl + wheel anchors at the cursor instead', async ({ page }) => {
   const b = await open(page);
-  const px = b.w * 0.4;
-  await page.mouse.move(b.x + px, b.y + b.h / 2);
+  // Whole pixels: browsers round pointer coordinates, which would shift the anchor slightly.
+  const mx = Math.round(b.x + b.w * 0.4);
+  const px = mx - b.x;
+  await page.mouse.move(mx, Math.round(b.y + b.h / 2));
   const idx0 = await page.evaluate((x) => window.__nova!.chart.timeScale().xToIndex(x - window.__nova!.chart.paneRect(0)!.x), px);
   const last0 = await lastBarX(page);
   await page.keyboard.down('Control');

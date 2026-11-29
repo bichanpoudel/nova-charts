@@ -12,6 +12,37 @@ export interface HitRegion {
   separator?: number;
 }
 
+/** Pointer information passed to an external input handler (chart CSS px). */
+export interface ChartPointer {
+  x: number;
+  y: number;
+  /** Pane under the pointer, -1 outside panes. */
+  paneIndex: number;
+  region: HitRegionKind;
+  button: number;
+  shiftKey: boolean;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  pointerType: string;
+  clientX: number;
+  clientY: number;
+}
+
+/**
+ * Hook that sees input before chart navigation (used by the drawing framework).
+ * Returning true from pointerDown captures the pointer until pointerUp.
+ */
+export interface ChartInputHandler {
+  pointerDown?(e: ChartPointer): boolean;
+  /** `captured` is true while a captured drag is in progress. Return a CSS cursor to override it while hovering. */
+  pointerMove?(e: ChartPointer, captured: boolean): string | void;
+  pointerUp?(e: ChartPointer): void;
+  doubleClick?(e: ChartPointer): boolean;
+  keyDown?(e: KeyboardEvent): boolean;
+  pointerLeave?(): void;
+}
+
 /** What the interaction controller needs from the chart. */
 export interface InteractionHost {
   readonly root: HTMLElement;
@@ -35,6 +66,8 @@ export interface InteractionHost {
   /** Reset time and price scales (Alt+R). */
   resetScales(): void;
   invalidateMain(): void;
+  /** Optional external handler that gets input first. */
+  inputHandler(): ChartInputHandler | null;
 }
 
 interface PointerInfo {
@@ -47,7 +80,8 @@ type DragMode =
   | { kind: 'price-scale'; scale: PriceScale; lastY: number; anchorY: number }
   | { kind: 'time-scale'; lastX: number }
   | { kind: 'separator'; index: number; lastY: number }
-  | { kind: 'pinch'; dist: number; midX: number; midY: number };
+  | { kind: 'pinch'; dist: number; midX: number; midY: number }
+  | { kind: 'external' };
 
 const CLICK_SLOP = 4;
 
@@ -80,12 +114,14 @@ export class InteractionController {
     on('pointerup', (e) => this.onPointerUp(e));
     on('pointercancel', (e) => this.onPointerUp(e));
     on('pointerleave', (e) => {
+      if (!this.drag) host.inputHandler()?.pointerLeave?.();
       if (e.pointerType === 'mouse' && !this.drag) host.clearPointer();
       host.setHoverSeparator(-1);
     });
     on('wheel', (e) => this.onWheel(e), { passive: false });
     on('dblclick', (e) => {
       const p = this.local(e);
+      if (host.inputHandler()?.doubleClick?.(this.pointer(e))) return;
       host.onDoubleClick(host.hitRegion(p.x, p.y));
     });
     on('keydown', (e) => this.onKey(e));
@@ -100,6 +136,25 @@ export class InteractionController {
   private local(e: MouseEvent): PointerInfo {
     const r = this.host.root.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  private pointer(e: MouseEvent | PointerEvent): ChartPointer {
+    const p = this.local(e);
+    const r = this.host.hitRegion(p.x, p.y);
+    return {
+      x: p.x,
+      y: p.y,
+      paneIndex: r.kind === 'pane' ? r.paneIndex : -1,
+      region: r.kind,
+      button: e.button,
+      shiftKey: e.shiftKey,
+      altKey: e.altKey,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      pointerType: 'pointerType' in e ? e.pointerType : 'mouse',
+      clientX: e.clientX,
+      clientY: e.clientY,
+    };
   }
 
   private setCursor(c: string): void {
@@ -123,6 +178,11 @@ export class InteractionController {
       return;
     }
     if (this.pointers.size > 2) return;
+    const handler = this.host.inputHandler();
+    if (handler?.pointerDown?.(this.pointer(e))) {
+      this.drag = { kind: 'external' };
+      return;
+    }
     const region = this.host.hitRegion(p.x, p.y);
     switch (region.kind) {
       case 'pane': {
@@ -163,11 +223,25 @@ export class InteractionController {
     const p = this.local(e);
     if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, p);
     const d = this.drag;
+    if (d?.kind === 'external') {
+      this.host.inputHandler()?.pointerMove?.(this.pointer(e), true);
+      this.host.setPointer(p.x, p.y);
+      return;
+    }
     if (!d) {
       const region = this.host.hitRegion(p.x, p.y);
       this.host.setHoverSeparator(region.kind === 'separator' ? (region.separator ?? -1) : -1);
+      const custom = this.host.inputHandler()?.pointerMove?.(this.pointer(e), false);
       this.setCursor(
-        region.kind === 'price-axis' ? 'ns-resize' : region.kind === 'time-axis' ? 'ew-resize' : region.kind === 'separator' ? 'row-resize' : 'crosshair',
+        custom
+          ? custom
+          : region.kind === 'price-axis'
+            ? 'ns-resize'
+            : region.kind === 'time-axis'
+              ? 'ew-resize'
+              : region.kind === 'separator'
+                ? 'row-resize'
+                : 'crosshair',
       );
       if (region.kind === 'pane') this.host.setPointer(p.x, p.y);
       else this.host.clearPointer();
@@ -238,6 +312,11 @@ export class InteractionController {
       return;
     }
     this.drag = null;
+    if (d?.kind === 'external') {
+      this.host.inputHandler()?.pointerUp?.(this.pointer(e));
+      if (e.pointerType !== 'mouse') this.host.clearPointer();
+      return;
+    }
     this.setCursor('crosshair');
     if (d?.kind === 'pan') {
       if (!d.moved) this.host.onClick(p.x, p.y);
@@ -310,6 +389,10 @@ export class InteractionController {
   }
 
   private onKey(e: KeyboardEvent): void {
+    if (this.host.inputHandler()?.keyDown?.(e)) {
+      e.preventDefault();
+      return;
+    }
     const ts = this.host.ts;
     const step = Math.max(40, ts.width * 0.1);
     if (e.altKey && (e.key === 'r' || e.key === 'R')) {

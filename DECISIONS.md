@@ -73,3 +73,17 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D33. Keyboard routing.** Letters typed on the chart open symbol search pre-filled; digits open the interval box; `/`, `.`, `?`, Ctrl+K, Ctrl+S, Ctrl+Z/Y, Shift+F/Alt+F, Alt+R/G/I/S. Keys are ignored while typing in inputs or while a dialog or menu is open. The interval box's text lives in the store, so fast typing cannot race a render (bug A11).
 
 **D34. Interim choices, revisited later.** Save as / Delete / template names use native prompt/confirm (P2: styled dialogs). UI strings are inline English until the i18n pass (§11), which extracts them into message files.
+
+**D35. Engine hooks for drawings.** A third canvas layer (`drawings`) between series and crosshair, `Chart.addLayerRenderer`, `Chart.setInputHandler` (pointer/keyboard first refusal, capture on pointer-down), and time↔logical conversion that interpolates inside session gaps and extrapolates into the future. Drawings store real timestamps, so they survive interval and symbol switches.
+
+**D36. Tools are declarative.** A tool returns `Shape[]` (line with extension/arrows, polygon, rect, circle, ellipse, arc, path, text, image). The framework draws, hit-tests and bounds them, so a tool is ~10–40 lines and third parties add tools with `registerTool()`. A unit test renders every registered tool and checks it is hit-testable near its anchors.
+
+**D37. The layout document is the source of truth for drawings (by symbol).** `DrawingManager.change` writes into the store; store changes (undo/redo, another chart showing the same symbol) flow back with a JSON guard against loops. One undo history covers chart and drawing edits. Drawings sync across every chart showing the same symbol. The manager also keeps an optional internal history for standalone (non-terminal) embedding.
+
+**D38. Stickers use Unicode emoji rendered by the system font.** No emoji image set is bundled, so there is no third-party asset licence to track. Tradeoff: glyphs look slightly different per OS. If identical rendering is required, an openly licensed set (e.g. Noto Emoji, Apache-2.0) can be dropped in behind the same picker.
+
+**D39. Shortcut conflict resolved.** The spec asks for both Alt+F fullscreen (§3) and Alt+F fib retracement (§7). Alt+F is the fib retracement; fullscreen is Shift+F only.
+
+**D40. Selection and input conventions.** Ctrl/Cmd+drag on empty chart = box select (plain drag must keep panning). Shift+drag = quick measure. Shift while placing = 45° angle steps. Alt while placing = bypass magnet. Selecting a grouped drawing selects its group. Delete/copy/paste/clone work terminal-wide while a drawing is selected, so clicking the floating toolbar doesn't break the keyboard.
+
+**D41. Smart tools emit ordinary drawings in one group.** Analyses (pivots, FVG, BOS/CHoCH, zones, harmonics, sessions) are pure functions over the visible bars and return regular drawings (rectangles, lines, markers, XABCD), grouped so they can be moved, hidden or removed together and undone in one step. They are snapshots, not live indicators; live versions belong to the indicator library (§6).

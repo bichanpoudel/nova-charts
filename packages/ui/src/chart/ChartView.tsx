@@ -13,10 +13,12 @@ import {
   type ThemeMode,
 } from '@nova-charts/core';
 import { extendedHoursPredicate, type DataAdapter, type SymbolInfo } from '@nova-charts/data';
+import type { DrawingManager } from '@nova-charts/drawings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cn, Kbd, shortcutLabel } from '../primitives';
 import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
+import { useChartDrawings } from '../drawings/useChartDrawings';
 import { ChartHeader, COMPARE_COLORS } from './ChartHeader';
 import { applyRange, barsForRange, rangeInfo } from './ranges';
 import { chartRegistry } from './registry';
@@ -59,7 +61,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
   const [countOverride, setCountOverride] = useState<number | null>(null);
   const pendingRange = useRef<ReturnType<typeof rangeInfo>['id'] | null>(null);
   const pendingDate = useRef<number | null>(null);
-  const [menuRegion, setMenuRegion] = useState<{ region: HitRegion; price: number | null } | null>(null);
+  const [menuRegion, setMenuRegion] = useState<{ region: HitRegion; price: number | null; drawingId: string | null } | null>(null);
 
   // ---- chart lifecycle -----------------------------------------------------------
   useEffect(() => {
@@ -103,6 +105,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
   }, [slot.id]);
 
   useEffect(() => chartRef.current?.setTheme(theme), [theme]);
+  const drawingsUi = useChartDrawings(chartRef, slot, active);
   useEffect(() => chartRef.current?.applyOptions({ zoom: { anchor: prefs.zoomAnchor }, timeScale: { rightOffset: prefs.rightOffset } }), [prefs.zoomAnchor, prefs.rightOffset]);
   useEffect(() => {
     const c = chartRef.current;
@@ -281,7 +284,10 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
     const region = c.hitRegion(x, y);
     const pane = c.pane(Math.max(0, region.paneIndex));
     const price = pane && region.kind === 'pane' ? pane.gridScale().yToPrice(y - pane.top) : null;
-    setMenuRegion({ region, price });
+    const m = drawingsUi.mgrRef.current;
+    const drawingId = region.kind === 'pane' && m ? m.hitTest(x, y) : null;
+    if (drawingId && m && !m.getSelection().includes(drawingId)) m.setSelection([drawingId]);
+    setMenuRegion({ region, price, drawingId });
     api.getState().setActive(index);
   };
 
@@ -302,7 +308,9 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Content className="nv-menu" collisionPadding={8}>
-            {region === 'price-axis' ? (
+            {menuRegion?.drawingId && drawingsUi.mgrRef.current ? (
+              <DrawingMenu id={menuRegion.drawingId} chartId={slot.id} mgr={drawingsUi.mgrRef.current} />
+            ) : region === 'price-axis' ? (
               <>
                 <ContextMenu.Label className="nv-label">Price scale</ContextMenu.Label>
                 {(['normal', 'log', 'percent', 'indexed'] as const).map((m) => (
@@ -351,6 +359,10 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
                   <span className="flex-1">Reset chart view</span>
                   <Kbd>{shortcutLabel('Alt+R')}</Kbd>
                 </ContextMenu.Item>
+                <ContextMenu.Item className="nv-item" onSelect={() => drawingsUi.mgrRef.current?.paste()}>
+                  <span className="flex-1">Paste drawings</span>
+                  <Kbd>{shortcutLabel('Ctrl+V')}</Kbd>
+                </ContextMenu.Item>
                 <ContextMenu.Item className="nv-item" onSelect={() => s.openSearch('compare')}>
                   Compare or add symbol…
                 </ContextMenu.Item>
@@ -363,6 +375,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
         </ContextMenu.Portal>
       </ContextMenu.Root>
 
+      {drawingsUi.overlay}
       <ChartHeader
         info={info}
         interval={slot.interval}
@@ -403,5 +416,32 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme }: Ch
         </div>
       )}
     </div>
+  );
+}
+
+function DrawingMenu({ id, chartId, mgr }: { id: string; chartId: string; mgr: DrawingManager }): JSX.Element {
+  const api = useTerminalApi();
+  const d = mgr.getDrawings().find((x) => x.id === id);
+  const item = (label: string, fn: () => void, shortcut?: string): JSX.Element => (
+    <ContextMenu.Item className="nv-item" onSelect={fn}>
+      <span className="flex-1">{label}</span>
+      {shortcut && <Kbd>{shortcutLabel(shortcut)}</Kbd>}
+    </ContextMenu.Item>
+  );
+  if (!d) return <ContextMenu.Label className="nv-label">Drawing</ContextMenu.Label>;
+  return (
+    <>
+      <ContextMenu.Label className="nv-label">{d.name || d.type}</ContextMenu.Label>
+      {item('Settings…', () => api.getState().setUi({ drawingSettings: { chartId, drawingId: id } }))}
+      {item('Clone', () => mgr.duplicate([id]), 'Ctrl+D')}
+      {item('Copy', () => mgr.copy([id]), 'Ctrl+C')}
+      <ContextMenu.Separator className="nv-sep" />
+      {item('Bring to front', () => mgr.bringToFront([id]))}
+      {item('Send to back', () => mgr.sendToBack([id]))}
+      <ContextMenu.Separator className="nv-sep" />
+      {item(d.locked ? 'Unlock' : 'Lock', () => mgr.setLocked([id], !d.locked))}
+      {item('Hide', () => mgr.setHidden([id], true))}
+      {item('Delete', () => mgr.remove([id]), 'Del')}
+    </>
   );
 }

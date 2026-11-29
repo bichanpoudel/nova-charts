@@ -160,6 +160,41 @@ export class TimeScale {
     return Math.max(0, lo - 1);
   }
 
+  /**
+   * Fractional logical index for a time: interpolated between bars (so anchors
+   * inside session gaps keep their place) and extrapolated beyond the data.
+   */
+  timeToLogical(t: number): number {
+    const n = this.count;
+    if (n === 0) return 0;
+    const first = this.times[0]!;
+    const last = this.times[n - 1]!;
+    if (t <= first) return (t - first) / this.intervalMs;
+    if (t >= last) return n - 1 + (t - last) / this.intervalMs;
+    let lo = 0;
+    let hi = n;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (this.times[mid]! <= t) lo = mid + 1;
+      else hi = mid;
+    }
+    const i = lo - 1;
+    const t0 = this.times[i]!;
+    const t1 = this.times[i + 1]!;
+    return i + (t1 > t0 ? (t - t0) / (t1 - t0) : 0);
+  }
+
+  /** Inverse of timeToLogical. */
+  logicalToTime(l: number): number {
+    const n = this.count;
+    if (n === 0) return NaN;
+    if (l <= 0) return this.times[0]! + l * this.intervalMs;
+    if (l >= n - 1) return this.times[n - 1]! + (l - (n - 1)) * this.intervalMs;
+    const i = Math.floor(l);
+    const f = l - i;
+    return this.times[i]! + f * (this.times[i + 1]! - this.times[i]!);
+  }
+
   // ---- coordinates --------------------------------------------------------
 
   private get baseIndex(): number {

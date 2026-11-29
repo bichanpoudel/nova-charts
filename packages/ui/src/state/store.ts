@@ -2,6 +2,7 @@ import { BRAND } from '@nova-charts/core';
 import { createContext, useContext } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import type { LayoutStorage } from './storage';
+import type { Drawing } from '@nova-charts/drawings';
 import type { ChartSlot, GridId, LayoutDoc, Notice, Prefs, SaveStatus } from './types';
 
 export const GRID_PRESETS: ReadonlyArray<{ id: GridId; label: string; rows: number; cols: number }> = [
@@ -47,6 +48,17 @@ export const DEFAULT_PREFS: Prefs = {
   snapshotIncludeDrawings: true,
   customIntervals: [],
   chartTemplates: [],
+  magnet: 'off',
+  stayInDrawingMode: false,
+  lockDrawings: false,
+  hideDrawings: false,
+  favoriteTools: ['trend-line', 'horizontal-line', 'fib-retracement', 'rectangle', 'long-position', 'text'],
+  favoritesBarVisible: false,
+  lastTool: {},
+  toolTemplates: {},
+  toolShortcuts: {},
+  objectTreeOpen: false,
+  recentEmoji: [],
 };
 
 const PREFS_KEY = `${BRAND.storagePrefix}:prefs`;
@@ -78,6 +90,10 @@ export interface TerminalState {
   goToDateOpen: boolean;
   layoutsOpen: boolean;
   intervalBox: string | null;
+  /** Drawing tool armed on the active chart (null = cursor). */
+  activeTool: string | null;
+  /** Drawing whose settings dialog is open. */
+  drawingSettings: { chartId: string; drawingId: string } | null;
   rangeRequest: { chartId: string; range: RangeId; nonce: number } | null;
   dateRequest: { chartId: string; time: number; nonce: number } | null;
 
@@ -105,7 +121,10 @@ export interface TerminalState {
   markNoticesRead(): void;
   openSearch(mode?: SearchMode, initial?: string): void;
   closeSearch(): void;
-  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox'>>): void;
+  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings'>>): void;
+  /** Replace the drawings of a symbol (undoable). */
+  setDrawings(symbol: string, drawings: Drawing[]): void;
+  setActiveTool(type: string | null): void;
   requestRange(range: RangeId): void;
   requestDate(time: number): void;
 }
@@ -157,6 +176,8 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       goToDateOpen: false,
       layoutsOpen: false,
       intervalBox: null,
+      activeTool: null,
+      drawingSettings: null,
       rangeRequest: null,
       dateRequest: null,
 
@@ -297,6 +318,15 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       },
       setUi(patch) {
         set(patch);
+      },
+      setDrawings(symbol, drawings) {
+        const { layout } = get();
+        const prev = layout.drawings?.[symbol] ?? [];
+        if (prev === drawings || JSON.stringify(prev) === JSON.stringify(drawings)) return;
+        commit({ ...layout, drawings: { ...(layout.drawings ?? {}), [symbol]: drawings.map((d) => structuredClone(d)) }, updatedAt: Date.now() });
+      },
+      setActiveTool(type) {
+        set({ activeTool: type });
       },
       requestRange(range) {
         const c = get().layout.charts[get().layout.active];

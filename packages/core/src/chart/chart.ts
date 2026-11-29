@@ -13,7 +13,10 @@ import { intervalToMs } from '../time/interval';
 import { TickWeight } from '../time/time-weights';
 import { Emitter } from '../util/emitter';
 import { formatCompact, formatPercent, formatPrice } from '../util/number-format';
-import { InteractionController, type HitRegion, type InteractionHost } from './interaction';
+import { InteractionController, type ChartInputHandler, type HitRegion, type InteractionHost } from './interaction';
+
+/** Renders into the drawings layer (between series and crosshair). */
+export type LayerRenderer = (ctx: DrawContext, chart: Chart) => void;
 import { Pane, type PaneOptions } from './pane';
 
 export type CrosshairMode = 'magnet' | 'free' | 'hidden';
@@ -147,6 +150,7 @@ export interface ScreenshotOptions {
 
 const INV_OVERLAY = 1;
 const INV_MAIN = 2;
+const INV_DRAWINGS = 4;
 const SEP = 1;
 const TIME_AXIS_H = 28;
 const LABEL_H = 20;
@@ -195,6 +199,8 @@ export class Chart implements InteractionHost {
   private readonly breaks: number[] = [];
   private destroyed = false;
   private liveVisible = true;
+  private input: ChartInputHandler | null = null;
+  private readonly layerRenderers: LayerRenderer[] = [];
   private shadePredicate: ((time: number) => boolean) | null = null;
   private shadeColor: string | null = null;
   /** Per main-index cache: 0 unknown, 1 plain, 2 shaded. */
@@ -357,6 +363,55 @@ export class Chart implements InteractionHost {
         runStart = -1;
       }
     }
+  }
+
+  /** Install a handler that receives pointer/keyboard input before navigation. */
+  setInputHandler(handler: ChartInputHandler | null): void {
+    this.input = handler;
+  }
+
+  inputHandler(): ChartInputHandler | null {
+    return this.input;
+  }
+
+  /** Add a renderer for the drawings layer. Returns a disposer. */
+  addLayerRenderer(renderer: LayerRenderer): () => void {
+    this.layerRenderers.push(renderer);
+    this.invalidate(INV_DRAWINGS);
+    return () => {
+      const i = this.layerRenderers.indexOf(renderer);
+      if (i >= 0) this.layerRenderers.splice(i, 1);
+      this.invalidate(INV_DRAWINGS);
+    };
+  }
+
+  /** Request a repaint of one layer without touching the others. */
+  requestRedraw(layer: 'main' | 'drawings' | 'overlay' = 'main'): void {
+    this.invalidate(layer === 'main' ? INV_MAIN : layer === 'drawings' ? INV_DRAWINGS : INV_OVERLAY);
+  }
+
+  /** Chart-space y (CSS px) of a price on a pane's scale. */
+  priceToY(price: number, paneIndex = 0, scaleId?: string): number {
+    const p = this.panes[paneIndex];
+    if (!p) return NaN;
+    return p.top + (scaleId ? p.scale(scaleId) : p.gridScale()).priceToY(price);
+  }
+
+  /** Price at a chart-space y on a pane's scale. */
+  yToPrice(y: number, paneIndex = 0, scaleId?: string): number {
+    const p = this.panes[paneIndex];
+    if (!p) return NaN;
+    return (scaleId ? p.scale(scaleId) : p.gridScale()).yToPrice(y - p.top);
+  }
+
+  /** Chart-space x of a time (interpolated between bars, extrapolated beyond). */
+  timeToX(time: number): number {
+    return this.leftW + this.ts.indexToX(this.ts.timeToLogical(time));
+  }
+
+  /** Time at a chart-space x. */
+  xToTime(x: number): number {
+    return this.ts.logicalToTime(this.ts.xToIndex(x - this.leftW));
   }
 
   /** Whether the last bar is currently on screen. */
@@ -739,6 +794,7 @@ export class Chart implements InteractionHost {
       // Crosshair depends on scales that may have just changed.
       if (this.crossInput.source !== 'none') this.resolveCrosshair(false);
     }
+    if (level & (INV_MAIN | INV_DRAWINGS)) this.renderDrawings();
     this.renderOverlay();
     const dt = performance.now() - t0;
     this.stats.lastFrameMs = dt;
@@ -1127,6 +1183,16 @@ export class Chart implements InteractionHost {
       } else consider(sourceValue(st, j, s.options.source));
     }
     return best;
+  }
+
+  private renderDrawings(): void {
+    const ctx = this.backend.layer('drawings');
+    ctx.clear();
+    if (this.layerRenderers.length === 0) return;
+    ctx.save();
+    ctx.clip(0, 0, this.width, this.height - this.timeAxisH);
+    for (const r of this.layerRenderers) r(ctx, this);
+    ctx.restore();
   }
 
   private renderOverlay(): void {

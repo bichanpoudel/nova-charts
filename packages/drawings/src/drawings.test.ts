@@ -1,0 +1,191 @@
+import { BarStore, darkTheme, type DrawContext } from '@nova-charts/core';
+import { describe, expect, it } from 'vitest';
+import { distToSegment, extendSegment, hitShapes, pointInPolygon, type RenderDefaults } from './geometry';
+import { BUILT_IN_TOOLS, registerBuiltInTools } from './index';
+import { DrawingManager } from './manager';
+import { allTools, getTool } from './registry';
+import { classifyHarmonic, fairValueGaps, marketStructure, pivots, sessionBoxes } from './smart';
+import { anchoredVwap, volumeProfile } from './tools/forecast';
+import { CATEGORIES, DEFAULT_STYLE, type Anchor, type BarData, type Drawing, type P, type ToolContext } from './types';
+
+registerBuiltInTools();
+
+const noop = (): void => {};
+const fakeCtx = { measureText: (t: string) => t.length * 7 } as unknown as DrawContext;
+
+function bars(rows: Array<[number, number, number, number]>, volume = 100): BarStore {
+  const s = new BarStore();
+  s.setBars(rows.map(([o, h, l, c], i) => ({ time: i * 60_000, open: o, high: h, low: l, close: c, volume })));
+  return s;
+}
+
+/** Linear fake coordinate system: x = time / 6000 (10 px per minute bar), y = 1000 - price * 5. */
+function context(d: Drawing, store: BarStore | null = null): ToolContext {
+  const toScreen = (a: Anchor): P => ({ x: a.time / 6000, y: 1000 - a.price * 5 });
+  const toAnchor = (p: P): Anchor => ({ time: p.x * 6000, price: (1000 - p.y) / 5 });
+  const ts = { timeToLogical: (t: number) => t / 60_000, logicalToTime: (l: number) => l * 60_000, barSpacing: 10, intervalMs: 60_000 };
+  const data: BarData = {
+    store,
+    indexAtOrAfter: (t) => (store ? Math.min(store.length - 1, store.lowerBound(t)) : -1),
+    indexAtOrBefore: (t) => (store ? Math.max(0, store.upperBound(t) - 1) : -1),
+    intervalMs: 60_000,
+    precision: 2,
+  };
+  return {
+    d,
+    pts: d.points.map(toScreen),
+    pane: { x: 0, y: 0, w: 2000, h: 1000 },
+    chart: { timeScale: () => ts, getTheme: () => darkTheme, mainSeries: () => null } as unknown as ToolContext['chart'],
+    theme: darkTheme,
+    data,
+    selected: false,
+    creating: false,
+    toScreen,
+    toAnchor,
+    formatPrice: (v) => v.toFixed(2),
+  };
+}
+
+const defaults: RenderDefaults = { color: '#fff', width: 1.5, dash: 'solid', textColor: '#fff', fontFamily: 'sans-serif', fontSize: 13, bold: false, italic: false, rect: { x: 0, y: 0, w: 2000, h: 1000 }, emphasis: false };
+
+function drawingFor(type: string): Drawing {
+  const def = getTool(type)!;
+  const n = typeof def.points === 'number' ? def.points : 4;
+  // Zig-zag anchors spread over time and price.
+  const points: Anchor[] = Array.from({ length: n }, (_, i) => ({ time: (20 + i * 15) * 60_000, price: 100 + (i % 2 === 0 ? 0 : 20) + i * 3 }));
+  return { id: type, type, points, style: { ...DEFAULT_STYLE, ...(def.defaults ?? {}), text: 'Label' }, params: { ...(def.params ?? {}) }, locked: false, hidden: false, z: 1, paneIndex: 0, createdAt: 1 };
+}
+
+describe('geometry', () => {
+  it('distance to segments, polygons and extension to the pane', () => {
+    expect(distToSegment({ x: 5, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5);
+    expect(distToSegment({ x: -3, y: 4 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5);
+    expect(pointInPolygon({ x: 5, y: 5 }, [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }])).toBe(true);
+    expect(pointInPolygon({ x: 15, y: 5 }, [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }])).toBe(false);
+    const [a, b] = extendSegment({ x: 10, y: 10 }, { x: 20, y: 20 }, { x: 0, y: 0, w: 100, h: 50 }, true, true);
+    expect(a).toEqual({ x: 0, y: 0 });
+    expect(b).toEqual({ x: 50, y: 50 });
+  });
+});
+
+describe('tool registry', () => {
+  it('covers every category with the full built-in set', () => {
+    expect(BUILT_IN_TOOLS.length).toBeGreaterThanOrEqual(95);
+    const cats = new Set(allTools().map((t) => t.category));
+    for (const c of CATEGORIES) if (c.id !== 'smart') expect(cats.has(c.id), c.id).toBe(true);
+    const types = allTools().map((t) => t.type);
+    expect(new Set(types).size).toBe(types.length);
+    for (const t of allTools()) expect(t.icon.length, t.type).toBeGreaterThan(5);
+  });
+
+  it('every drawing tool produces geometry that can be hit near its anchors', () => {
+    const store = bars(Array.from({ length: 200 }, (_, i) => [100 + Math.sin(i / 5) * 5, 106 + Math.sin(i / 5) * 5, 94 + Math.sin(i / 5) * 5, 101 + Math.sin(i / 5) * 5]));
+    const misses: string[] = [];
+    for (const def of allTools()) {
+      if (def.mode) continue;
+      const d = drawingFor(def.type);
+      const c = context(d, store);
+      def.init?.(d, c);
+      const c2 = context(d, store);
+      const shapes = def.shapes(c2);
+      expect(Array.isArray(shapes), def.type).toBe(true);
+      // Something hit-testable exists somewhere near the anchors (within the bounding box of anchors ± 40 px).
+      const xs = c2.pts.map((p) => p.x);
+      const ys = c2.pts.map((p) => p.y);
+      let hit = false;
+      for (let x = Math.min(...xs) - 40; x <= Math.max(...xs) + 40 && !hit; x += 3) {
+        for (let y = Math.min(...ys) - 60; y <= Math.max(...ys) + 60 && !hit; y += 3) {
+          if (hitShapes(fakeCtx, shapes, { x, y }, defaults)) hit = true;
+        }
+      }
+      if (!hit) misses.push(def.type);
+    }
+    expect(misses).toEqual([]);
+  });
+});
+
+describe('volume profile and VWAP', () => {
+  it('bins volume, finds the POC and a 70% value area', () => {
+    // Three bars: most volume concentrated around 10-11.
+    const s = new BarStore();
+    s.setBars([
+      { time: 0, open: 10, high: 11, low: 10, close: 11, volume: 1000 },
+      { time: 1, open: 11, high: 11, low: 10, close: 10, volume: 1000 },
+      { time: 2, open: 12, high: 14, low: 12, close: 13, volume: 100 },
+    ]);
+    const vp = volumeProfile(s, 0, 2, 4)!;
+    expect(vp.step).toBe(1);
+    // Bin 0 = [10,11): both big bars (low 10 to high 11 spans bins 0..1).
+    expect(vp.up[0]! + vp.down[0]!).toBeCloseTo(1000);
+    expect(vp.poc === 0 || vp.poc === 1).toBe(true);
+    const total = Array.from(vp.up).reduce((a, b) => a + b, 0) + Array.from(vp.down).reduce((a, b) => a + b, 0);
+    expect(total).toBeCloseTo(2100);
+    let va = 0;
+    for (let b = vp.vaLow; b <= vp.vaHigh; b++) va += vp.up[b]! + vp.down[b]!;
+    expect(va / total).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('anchored VWAP equals the volume-weighted typical price', () => {
+    const s = new BarStore();
+    s.setBars([
+      { time: 0, open: 1, high: 3, low: 1, close: 2, volume: 10 },
+      { time: 1, open: 2, high: 6, low: 3, close: 3, volume: 30 },
+    ]);
+    const { vwap } = anchoredVwap(s, 0);
+    expect(vwap[0]).toBeCloseTo(2);
+    expect(vwap[1]).toBeCloseTo((2 * 10 + 4 * 30) / 40);
+  });
+});
+
+describe('smart tools', () => {
+  it('finds swing pivots', () => {
+    const closes = [1, 2, 3, 4, 5, 4, 3, 2, 1, 2, 3];
+    const s = bars(closes.map((c) => [c, c + 0.5, c - 0.5, c]));
+    const p = pivots(s, 0, s.length - 1, 2, 2);
+    expect(p.highs).toEqual([4]);
+    expect(p.lows).toEqual([8]);
+  });
+
+  it('detects and fills fair value gaps', () => {
+    const s = bars([
+      [10, 11, 9, 10],
+      [10, 14, 10, 14],
+      [14, 16, 12, 15], // low 12 > high of bar 0 (11): bullish gap [11, 12]
+      [15, 15, 13, 14],
+      [14, 14, 10.5, 11], // trades back below 11: filled
+    ]);
+    const gaps = fairValueGaps(s, 0, 4);
+    expect(gaps).toHaveLength(1);
+    expect(gaps[0]).toMatchObject({ dir: 'up', bottom: 11, top: 12, filled: true, end: 4 });
+  });
+
+  it('labels break of structure and change of character', () => {
+    // Up swing, pullback, break above (BOS up), then a break below the last low (CHoCH down).
+    const path = [10, 11, 12, 14, 12, 11, 12, 15, 16, 14, 12, 10, 9, 8];
+    const s = bars(path.map((c) => [c, c + 0.2, c - 0.2, c]));
+    const ev = marketStructure(s, 0, s.length - 1, 1);
+    expect(ev.some((e) => e.kind === 'BOS' && e.dir === 'up')).toBe(true);
+    expect(ev.some((e) => e.kind === 'CHoCH' && e.dir === 'down')).toBe(true);
+  });
+
+  it('classifies a textbook Gartley', () => {
+    // XA = 100 -> 200; AB retraces 0.618 -> 138.2; BC 0.618 of AB -> 176.4; AD 0.786 -> D = 121.4 (CD/BC ≈ 1.437)
+    expect(classifyHarmonic(100, 200, 138.2, 176.4, 121.4)).toBe('Gartley');
+    expect(classifyHarmonic(100, 200, 190, 195, 50)).toBeNull();
+  });
+
+  it('session boxes only on intraday data', () => {
+    const s = bars(Array.from({ length: 50 }, () => [1, 2, 0, 1]));
+    expect(sessionBoxes({ bars: s, from: 0, to: 49, intervalMs: 86_400_000 })).toEqual([]);
+  });
+});
+
+describe('serialisation', () => {
+  it('round-trips versioned JSON and rejects other formats', () => {
+    const d = drawingFor('fib-retracement');
+    const json = JSON.stringify({ format: 'nova-drawings', version: 1, drawings: [d] });
+    expect(DrawingManager.parse(json)).toEqual([d]);
+    expect(() => DrawingManager.parse('{"format":"other"}')).toThrow();
+  });
+  void noop;
+});

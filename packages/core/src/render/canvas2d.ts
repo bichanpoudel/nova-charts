@@ -1,7 +1,7 @@
 import type { RectBatch } from './batch';
-import type { DrawContext, Fill, LayerId, LineStyle, PolylineStyle, RenderBackend, TextStyle } from './types';
+import type { DrawContext, Fill, LayerId, LineStyle, PathCommand, PolylineStyle, RenderBackend, TextStyle } from './types';
 
-const LAYERS: readonly LayerId[] = ['main', 'overlay'];
+const LAYERS: readonly LayerId[] = ['main', 'drawings', 'overlay'];
 
 class Canvas2DContext implements DrawContext {
   readonly canvas: HTMLCanvasElement;
@@ -237,6 +237,55 @@ class Canvas2DContext implements DrawContext {
       this.applyLine(stroke, false);
       c.stroke();
       c.setLineDash([]);
+    }
+  }
+
+  path(cmds: readonly PathCommand[], stroke: LineStyle | null, fill?: Fill | null): void {
+    const c = this.ctx;
+    c.beginPath();
+    for (const k of cmds) {
+      switch (k[0]) {
+        case 'M':
+          c.moveTo(k[1], k[2]);
+          break;
+        case 'L':
+          c.lineTo(k[1], k[2]);
+          break;
+        case 'Q':
+          c.quadraticCurveTo(k[1], k[2], k[3], k[4]);
+          break;
+        case 'C':
+          c.bezierCurveTo(k[1], k[2], k[3], k[4], k[5], k[6]);
+          break;
+        case 'A':
+          c.arc(k[1], k[2], Math.max(0, k[3]), k[4], k[5], k[6] ?? false);
+          break;
+        case 'E':
+          c.ellipse(k[1], k[2], Math.max(0, k[3]), Math.max(0, k[4]), k[5], k[6], k[7]);
+          break;
+        case 'Z':
+          c.closePath();
+          break;
+      }
+    }
+    if (fill) {
+      c.fillStyle = this.fillStyle(fill);
+      c.fill();
+    }
+    if (stroke) {
+      this.applyLine(stroke, false);
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.stroke();
+      c.setLineDash([]);
+    }
+  }
+
+  image(source: CanvasImageSource, x: number, y: number, w: number, h: number): void {
+    try {
+      this.ctx.drawImage(source, x, y, w, h);
+    } catch {
+      // Image not decoded yet / tainted: skip this frame.
     }
   }
 

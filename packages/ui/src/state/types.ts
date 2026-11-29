@@ -1,4 +1,5 @@
 import type { ChartStyle, PriceScaleMode, ThemeMode, ZoomAnchor } from '@nova-charts/core';
+import type { Drawing, DrawingStyle, MagnetMode, ParamValue } from '@nova-charts/drawings';
 
 /** One chart in a layout. Serialisable. */
 export interface ChartSlot {
@@ -27,6 +28,14 @@ export interface LayoutDoc {
   favorite: boolean;
   updatedAt: number;
   thumbnail?: string;
+  /** Drawings by symbol: every chart showing a symbol shares (syncs) its drawings. */
+  drawings?: Record<string, Drawing[]>;
+}
+
+export interface ToolTemplate {
+  name: string;
+  style: Partial<DrawingStyle>;
+  params: Record<string, ParamValue>;
 }
 
 export type ClockZone = 'exchange' | 'local' | string;
@@ -46,6 +55,21 @@ export interface Prefs {
   customIntervals: string[];
   /** Chart templates: named style/scale presets. */
   chartTemplates: Array<{ name: string; style: ChartStyle; scaleMode: PriceScaleMode; inverted: boolean }>;
+  // ---- drawing preferences ----
+  magnet: MagnetMode;
+  stayInDrawingMode: boolean;
+  lockDrawings: boolean;
+  hideDrawings: boolean;
+  favoriteTools: string[];
+  favoritesBarVisible: boolean;
+  /** Last tool used per toolbar category (shown as the category icon). */
+  lastTool: Record<string, string>;
+  /** Saved style templates per tool type. */
+  toolTemplates: Record<string, ToolTemplate[]>;
+  /** Shortcut overrides: tool type -> "Alt+X" ('' disables). */
+  toolShortcuts: Record<string, string>;
+  objectTreeOpen: boolean;
+  recentEmoji: string[];
 }
 
 export interface Notice {

@@ -1,11 +1,33 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { chartRegistry } from '../chart/registry';
+import { chartRegistry, drawingRegistry } from '../chart/registry';
 import { IconBell, IconCamera, IconCopy, IconDownload, IconExternal } from '../icons';
 import { cn, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from '../primitives';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 
 /** Composite the whole grid at 2x for export. */
-export function snapshotCanvas(chartIds: string[]): HTMLCanvasElement | null {
+export function snapshotCanvas(chartIds: string[], includeDrawings = true): HTMLCanvasElement | null {
+  // Temporarily hide drawings for the capture when asked.
+  const restore: Array<() => void> = [];
+  if (!includeDrawings) {
+    for (const id of chartIds) {
+      const m = drawingRegistry.get(id);
+      if (!m) continue;
+      const prev = m.hideAll;
+      m.hideAll = true;
+      restore.push(() => {
+        m.hideAll = prev;
+        chartRegistry.get(id)?.requestRedraw('drawings');
+      });
+    }
+  }
+  try {
+    return capture(chartIds);
+  } finally {
+    restore.forEach((r) => r());
+  }
+}
+
+function capture(chartIds: string[]): HTMLCanvasElement | null {
   const shots = chartIds.map((id) => {
     const chart = chartRegistry.get(id);
     return chart ? { shot: chart.takeScreenshot({ pixelRatio: Math.max(2, window.devicePixelRatio || 1) }), el: chart.root } : null;
@@ -40,7 +62,7 @@ export function SnapshotMenu(): JSX.Element {
   const fileName = `${chart.symbol.replace(':', '_')}_${chart.interval}_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
 
   const withCanvas = (fn: (c: HTMLCanvasElement) => void): void => {
-    const c = snapshotCanvas(ids);
+    const c = snapshotCanvas(ids, includeDrawings);
     if (!c) s.notify('Nothing to capture yet', 'error');
     else fn(c);
   };

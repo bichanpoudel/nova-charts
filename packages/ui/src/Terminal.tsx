@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import type { StoreApi } from 'zustand';
 import { BottomBar, resolveDisplayZone } from './BottomBar';
 import { ChartView } from './chart/ChartView';
-import { chartRegistry } from './chart/registry';
+import { chartRegistry, drawingRegistry } from './chart/registry';
 import { CommandPalette, GoToDateDialog, ShortcutsDialog, type Command } from './dialogs';
 import { cn, TooltipProvider } from './primitives';
 import { LocalLayoutStorage, type LayoutStorage } from './state/storage';
@@ -15,6 +15,10 @@ import { layoutThumbnail, OpenLayoutDialog } from './topbar/LayoutMenus';
 import { snapshotCanvas } from './topbar/SnapshotMenu';
 import { SymbolSearchDialog } from './topbar/SymbolSearch';
 import { TopBar } from './TopBar';
+import { allTools } from '@nova-charts/drawings';
+import { DrawingSettingsDialog } from './drawings/DrawingSettings';
+import { FavoritesBar, LeftToolbar, toolShortcut } from './drawings/LeftToolbar';
+import { ObjectTree } from './drawings/ObjectTree';
 
 export interface TerminalProps {
   adapter: DataAdapter;
@@ -97,6 +101,40 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
       }
       if (dialogOpen || isTyping(e.target)) return;
       const chartId = activeChart(s).id;
+      // Drawing edits work wherever focus is (e.g. after clicking the floating toolbar).
+      const mgr = drawingRegistry.get(chartId);
+      if (mgr && !(e.target as HTMLElement)?.closest?.('.nova-chart')) {
+        const sel = mgr.getSelection();
+        if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length) {
+          e.preventDefault();
+          mgr.remove(sel);
+          return;
+        }
+        if (mod && e.key.toLowerCase() === 'c' && sel.length) {
+          mgr.copy();
+          return;
+        }
+        if (mod && e.key.toLowerCase() === 'd' && sel.length) {
+          e.preventDefault();
+          mgr.duplicate();
+          return;
+        }
+        if (mod && e.key.toLowerCase() === 'v') {
+          mgr.paste();
+          return;
+        }
+      }
+      // Drawing tool shortcuts (Alt+T trend line, Alt+H horizontal …), user-editable.
+      if (e.altKey && !mod) {
+        const combo = `Alt+${e.shiftKey ? 'Shift+' : ''}${e.code.replace(/^Key|^Digit/, '')}`;
+        const tool = allTools().find((t) => toolShortcut(t, s.prefs.toolShortcuts) === combo);
+        if (tool) {
+          e.preventDefault();
+          s.setActiveTool(tool.mode === 'cursor' ? null : tool.type);
+          s.setPrefs({ lastTool: { ...s.prefs.lastTool, [tool.category]: tool.type } });
+          return;
+        }
+      }
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
         void s.save(layoutThumbnail(chartId)).then(() => s.notify('Layout saved', 'success'));
@@ -108,12 +146,12 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
         s.redo();
       } else if (mod) {
         return;
-      } else if ((e.shiftKey && e.key === 'F') || (e.altKey && e.code === 'KeyF')) {
+      } else if (e.shiftKey && e.key === 'F') {
         e.preventDefault();
         toggleFullscreen();
       } else if (e.altKey && e.code === 'KeyS') {
         e.preventDefault();
-        const c = snapshotCanvas(s.layout.charts.map((x) => x.id));
+        const c = snapshotCanvas(s.layout.charts.map((x) => x.id), s.prefs.snapshotIncludeDrawings);
         if (c) {
           const a = document.createElement('a');
           a.download = `${BRAND.storagePrefix}-snapshot.png`;
@@ -161,15 +199,21 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
   return (
     <div ref={rootRef} className={cn('flex h-full min-h-0 flex-col bg-bg text-fg', fullscreen && 'fixed inset-0 z-40')} data-testid="terminal">
       <TopBar brand={brand} storage={storage} fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />
-      <main
-        className="grid min-h-0 flex-1 gap-px bg-line"
-        style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-        aria-label="Charts"
-      >
-        {layout.charts.map((c, i) => (
-          <ChartView key={c.id} slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} />
-        ))}
-      </main>
+      <div className="flex min-h-0 flex-1">
+        <LeftToolbar />
+        <main
+          className="grid min-h-0 min-w-0 flex-1 gap-px bg-line"
+          style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          aria-label="Charts"
+        >
+          {layout.charts.map((c, i) => (
+            <ChartView key={c.id} slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} />
+          ))}
+        </main>
+        <ObjectTree />
+      </div>
+      <FavoritesBar />
+      <DrawingSettingsDialog />
       <BottomBar info={info} />
       <SymbolSearchDialog adapter={adapter} />
       <CommandPalette adapter={adapter} storage={storage} {...(commands ? { extraCommands: commands } : {})} />
@@ -212,7 +256,16 @@ export function Terminal({ adapter, storage, brand, initialSymbol, initialInterv
       const { params, api, storage: st } = store;
       const layoutId = params?.get('layout');
       if (layoutId) await api.getState().openLayout(layoutId);
-      else if (!params?.get('symbol')) await restoreLastLayout(api, st);
+      else if (await restoreLastLayout(api, st)) {
+        // Deep-linked symbol/interval apply to the restored layout's active chart (not an undo step).
+        const sym = params?.get('symbol');
+        const iv = params?.get('interval');
+        if (sym || iv) {
+          const s = api.getState();
+          const charts = s.layout.charts.map((c, i) => (i === s.layout.active ? { ...c, ...(sym ? { symbol: sym } : {}), ...(iv ? { interval: iv } : {}) } : c));
+          api.setState({ layout: { ...s.layout, charts } });
+        }
+      }
       setReady(true);
       onReady?.(api);
     })();

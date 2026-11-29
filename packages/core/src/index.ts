@@ -17,9 +17,10 @@ export {
   type RenderStats,
   type AddSeriesParams,
   type ScreenshotOptions,
+  type LayerRenderer,
 } from './chart/chart';
 export { Pane, type PaneOptions } from './chart/pane';
-export type { HitRegion, HitRegionKind } from './chart/interaction';
+export type { HitRegion, HitRegionKind, ChartPointer, ChartInputHandler } from './chart/interaction';
 
 export type { Bar, BarColumns, UpdateResult } from './model/bar';
 export { BarStore } from './model/bar-store';
@@ -50,7 +51,7 @@ export { PAINTERS, type PaintArgs, type SeriesPainter } from './series/painters'
 
 export { RectBatch, PointBuffer } from './render/batch';
 export { Canvas2DBackend } from './render/canvas2d';
-export type { DrawContext, RenderBackend, LayerId, LineStyle, PolylineStyle, TextStyle, Fill, LinearGradientFill } from './render/types';
+export type { DrawContext, RenderBackend, LayerId, LineStyle, PolylineStyle, TextStyle, Fill, LinearGradientFill, PathCommand } from './render/types';
 
 export {
   darkTheme,

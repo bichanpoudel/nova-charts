@@ -31,6 +31,10 @@ Evidence lives in `audit/` (screenshots, command logs, click log). Re-run with `
 | A10 | Typing a symbol and pressing Enter before the debounce acted on stale results | P1 | `topbar/SymbolSearch.tsx` | **fixed** (found by e2e) |
 | A11 | Fast typing in the interval box dropped digits (render race) | P1 | `topbar/IntervalMenu.tsx` | **fixed**: box text lives in the store (e2e) |
 | A12 | Price-axis tick labels drew underneath the last-price label | P2 | `core/src/chart/chart.ts` | **fixed** |
+| A14 | Store selector returned a fresh `[]` each render → infinite re-render (React #185) | P0 | `drawings/LeftToolbar.tsx` | **fixed** (found by the browser check) |
+| A15 | Text-capable tools opened the text editor on creation, stealing focus from shortcuts | P1 | `drawings/src/tools/*` | **fixed** (`editOnCreate` only for textual tools) |
+| A16 | `?symbol=` deep link skipped restoring the last layout, so reload lost drawings | P1 | `ui/src/Terminal.tsx` | **fixed** (restore, then apply deep link) |
+| A17 | Delete/copy/paste ignored after clicking the floating toolbar (focus left the chart) | P1 | `ui/src/Terminal.tsx` | **fixed** (terminal-wide drawing keys) |
 | A13 | Tailwind v4 pulled in `lightningcss` (MPL-2.0), violating the licence rule | P1 | demo build | **fixed**: Tailwind v3.4 (MIT tree); `pnpm licenses` passes |
 
 ## Feature inventory
@@ -105,7 +109,24 @@ Evidence lives in `audit/` (screenshots, command logs, click log). Re-run with `
 | 4 | Right-click menus: chart, price axis, time axis | **done**; drawing/indicator menus with §6–7 | | e2e "context menu" |
 | 5 | Chart settings dialog (8 tabs) | missing | P1 |
 | 6 | Indicators dialog + 150 indicators + settings | missing | P1 |
-| 7 | Drawing toolbar, framework, ~110 tools, smart tools, actions | missing | P1 |
+| 7 | Drawing framework: time/price anchors, click-click + click-drag + freehand + multi-point creation, rubber band, weak/strong magnet, Shift 45° constraint, Alt bypass, selection, Shift multi-select, Ctrl box-select, handles, move, copy/paste/clone (across charts), z-order, group/ungroup, lock, hide, delete, undo/redo (global), versioned JSON, per-interval visibility, templates, defaults for new drawings, sync across charts by symbol | **done** | | `drawings.test.ts`, `e2e/drawings.spec.ts` (7 flows) |
+| 7 | Cursors (cross, dot, arrow, laser pointer, eraser) | **done** | | registry test |
+| 7 | Trend lines (9), channels (4), pitchforks (4) | **done** | | every tool hit-tested in `drawings.test.ts` |
+| 7 | Fibonacci (11) and Gann (4) with editable levels | **done** | | e2e settings-dialog levels |
+| 7 | Chart patterns (6), Elliott waves (5), cycles (3) | **done** | | |
+| 7 | Forecasting (long/short with R:R, quantity, fees, open P&L; forecast; bar pattern; ghost feed; projection; sector) and volume (anchored VWAP, fixed-range and anchored volume profile with POC/value area) | **done** | | VWAP + profile unit tests |
+| 7 | Measurers: price, date, date-and-price (bars, time, %, ticks, volume) | **done** | | |
+| 7 | Brushes and shapes (16) | **done** | | |
+| 7 | Annotation (13) incl. image and post idea (image via file picker → data URL) | **done** | | e2e inline text |
+| 7 | Icons and stickers: searchable emoji picker with recents | **done** (Unicode emoji via system font; no bundled assets, see D38) | | |
+| 7 | Smart tools: auto trendlines, S/R zones, supply/demand, order blocks, FVG, BOS/CHoCH, equal highs/lows, liquidity sweeps, session boxes, harmonic auto-detect; risk-reward and position-size calculators; Shift-drag quick measure | **done** | | `drawings.test.ts` fixtures, e2e smart FVG |
+| 7 | "Describe to draw" | present, disabled until the assistant provider (§11.7) | P1 | `DrawingAssistant` interface in `smart.ts` |
+| 7 | Left toolbar: category buttons showing last tool, fly-outs with search/groups/stars/shortcuts, floating favourites bar | **done** | | `audit` screenshots, e2e |
+| 7 | Actions: measure, zoom box, magnet off/weak/strong, stay in drawing mode, lock/hide/remove fly-outs with counts + confirm + undo, object tree | **done**; indicator/position variants disabled until §6/§11 | P1 for those | e2e "object tree, hide…" |
+| 7 | Snap to indicator values | missing (needs §6) | P1 | |
+| 7 | Floating selection toolbar (colour, width, style, text, templates, lock, settings, delete, more) and settings dialog (Style, Text, Levels, Inputs, Coordinates, Visibility) | **done** | | e2e |
+| 7 | Object tree: search, visibility, lock, rename, z-order, group, folders (groups) | **done** | | e2e |
+| 7 | Tool shortcuts (Alt+T/H/J/V/C/F, Alt+Shift+R) shown in menus; user overrides stored in `prefs.toolShortcuts` | **done**; editor UI arrives with the shortcut editor (§12) | P2 | e2e |
 | 8 | Widget dock, widget API, 19 widgets, MarketDataProvider + mock | missing | P1 |
 | 9 | SoA store | done (Float64Array) | |
 | 9 | Data worker, transferable buffers | missing | P1 |

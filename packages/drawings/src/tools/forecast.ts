@@ -1,0 +1,460 @@
+import type { BarStore } from '@nova-charts/core';
+import { dist, lerp } from '../geometry';
+import type { Anchor, P, Shape, ToolContext, ToolDefinition } from '../types';
+import { alpha, label, measure, pill, priceText, seg } from './common';
+
+// ---- volume profile ----------------------------------------------------------------
+
+export interface VolumeProfile {
+  /** Bin lower edges. */
+  low: number;
+  step: number;
+  up: Float64Array;
+  down: Float64Array;
+  poc: number;
+  /** Value area (inclusive bin indices). */
+  vaLow: number;
+  vaHigh: number;
+}
+
+/**
+ * Volume by price over bars [i0, i1]: each bar's volume is spread uniformly over
+ * the bins its high-low range covers, split by bar direction. Value area grows
+ * from the POC toward the larger neighbour until it holds `valueArea` of volume.
+ */
+export function volumeProfile(st: BarStore, i0: number, i1: number, rows: number, valueArea = 0.7): VolumeProfile | null {
+  if (i1 < i0 || rows < 1) return null;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = i0; i <= i1; i++) {
+    lo = Math.min(lo, st.low[i]!);
+    hi = Math.max(hi, st.high[i]!);
+  }
+  if (!(hi > lo)) hi = lo + 1e-9;
+  const step = (hi - lo) / rows;
+  const up = new Float64Array(rows);
+  const down = new Float64Array(rows);
+  for (let i = i0; i <= i1; i++) {
+    const v = st.volume[i]!;
+    if (!(v > 0)) continue;
+    const b0 = Math.min(rows - 1, Math.floor((st.low[i]! - lo) / step));
+    const b1 = Math.min(rows - 1, Math.floor((st.high[i]! - lo) / step));
+    const share = v / (b1 - b0 + 1);
+    const arr = st.close[i]! >= st.open[i]! ? up : down;
+    for (let b = b0; b <= b1; b++) arr[b]! += share;
+  }
+  let poc = 0;
+  let total = 0;
+  for (let b = 0; b < rows; b++) {
+    const t = up[b]! + down[b]!;
+    total += t;
+    if (t > up[poc]! + down[poc]!) poc = b;
+  }
+  let vaLow = poc;
+  let vaHigh = poc;
+  let acc = up[poc]! + down[poc]!;
+  while (acc < total * valueArea && (vaLow > 0 || vaHigh < rows - 1)) {
+    const below = vaLow > 0 ? up[vaLow - 1]! + down[vaLow - 1]! : -1;
+    const above = vaHigh < rows - 1 ? up[vaHigh + 1]! + down[vaHigh + 1]! : -1;
+    if (above >= below) acc += up[++vaHigh]! + down[vaHigh]!;
+    else acc += up[--vaLow]! + down[vaLow]!;
+  }
+  return { low: lo, step, up, down, poc, vaLow, vaHigh };
+}
+
+function profileShapes(c: ToolContext, i0: number, i1: number, xLeft: number, xRight: number): Shape[] {
+  const st = c.data.store;
+  if (!st || i1 < i0) return [];
+  const rows = Number(c.d.params['rows'] ?? 24);
+  const vp = volumeProfile(st, i0, i1, rows);
+  if (!vp) return [];
+  const th = c.theme;
+  const maxV = Math.max(...Array.from(vp.up, (u, b) => u + vp.down[b]!));
+  const width = Math.max(40, Math.min(220, (xRight - xLeft) * 0.35));
+  const out: Shape[] = [];
+  for (let b = 0; b < rows; b++) {
+    const yTop = c.toScreen({ time: 0, price: vp.low + (b + 1) * vp.step }).y;
+    const yBot = c.toScreen({ time: 0, price: vp.low + b * vp.step }).y;
+    const h = Math.max(1, Math.abs(yBot - yTop) - 1);
+    const inVa = b >= vp.vaLow && b <= vp.vaHigh;
+    const wu = maxV > 0 ? (vp.up[b]! / maxV) * width : 0;
+    const wd = maxV > 0 ? (vp.down[b]! / maxV) * width : 0;
+    out.push({ k: 'rect', x: xLeft, y: Math.min(yTop, yBot), w: wu, h, fill: alpha(th.up, inVa ? 0.45 : 0.22), stroke: false, noHit: true });
+    out.push({ k: 'rect', x: xLeft + wu, y: Math.min(yTop, yBot), w: wd, h, fill: alpha(th.down, inVa ? 0.45 : 0.22), stroke: false, noHit: true });
+  }
+  const pocY = c.toScreen({ time: 0, price: vp.low + (vp.poc + 0.5) * vp.step }).y;
+  out.push(seg({ x: xLeft, y: pocY }, { x: xRight, y: pocY }, { color: '#F2A541', width: 1.5, noHit: true }));
+  out.push(label(xRight + 4, pocY, 'POC', { size: 10, color: '#F2A541', noHit: true }));
+  const vah = c.toScreen({ time: 0, price: vp.low + (vp.vaHigh + 1) * vp.step }).y;
+  const val = c.toScreen({ time: 0, price: vp.low + vp.vaLow * vp.step }).y;
+  out.push(seg({ x: xLeft, y: vah }, { x: xRight, y: vah }, { dash: 'dashed', width: 1, noHit: true }), seg({ x: xLeft, y: val }, { x: xRight, y: val }, { dash: 'dashed', width: 1, noHit: true }));
+  out.push({ k: 'rect', x: xLeft, y: Math.min(vah, val), w: xRight - xLeft, h: Math.abs(val - vah), fill: null, stroke: true, width: 1, dash: 'dotted' });
+  return out;
+}
+
+// ---- anchored VWAP ------------------------------------------------------------------
+
+export function anchoredVwap(st: BarStore, from: number): { vwap: Float64Array; sd: Float64Array } {
+  const n = Math.max(0, st.length - from);
+  const vwap = new Float64Array(n);
+  const sd = new Float64Array(n);
+  let pv = 0;
+  let vol = 0;
+  let pv2 = 0;
+  for (let k = 0; k < n; k++) {
+    const i = from + k;
+    const tp = (st.high[i]! + st.low[i]! + st.close[i]!) / 3;
+    const v = Number.isFinite(st.volume[i]!) && st.volume[i]! > 0 ? st.volume[i]! : 1;
+    pv += tp * v;
+    pv2 += tp * tp * v;
+    vol += v;
+    const m = pv / vol;
+    vwap[k] = m;
+    sd[k] = Math.sqrt(Math.max(0, pv2 / vol - m * m));
+  }
+  return { vwap, sd };
+}
+
+// ---- positions ------------------------------------------------------------------------
+
+function avgRange(c: ToolContext, at: number): number {
+  const st = c.data.store;
+  if (!st || st.length === 0) return Math.abs(at) * 0.01;
+  const end = Math.min(st.length - 1, c.data.indexAtOrBefore(Date.now()));
+  let s = 0;
+  let n = 0;
+  for (let i = Math.max(0, end - 50); i <= end; i++) {
+    s += st.high[i]! - st.low[i]!;
+    n++;
+  }
+  return n ? s / n : Math.abs(at) * 0.01;
+}
+
+function position(side: 'long' | 'short'): ToolDefinition {
+  const sign = side === 'long' ? 1 : -1;
+  return {
+    type: `${side}-position`,
+    label: side === 'long' ? 'Long position' : 'Short position',
+    category: 'forecast',
+    group: 'Forecasting',
+    icon: side === 'long' ? 'M4 4h16v7H4zM4 11h16v9H4zM8 8l4-3 4 3' : 'M4 4h16v9H4zM4 13h16v7H4zM8 16l4 3 4-3',
+    points: 1,
+    params: { account: 10000, riskPercent: 1, quantity: 0, fees: 0 },
+    paramSpecs: [
+      { key: 'account', label: 'Account size', kind: 'number', min: 0 },
+      { key: 'riskPercent', label: 'Risk %', kind: 'number', min: 0, max: 100, step: 0.1 },
+      { key: 'quantity', label: 'Quantity (0 = from risk)', kind: 'number', min: 0 },
+      { key: 'fees', label: 'Fees per trade', kind: 'number', min: 0 },
+    ],
+    init: (d, c) => {
+      const e = d.points[0]!;
+      const r = avgRange(c, e.price);
+      const ts = c.chart.timeScale();
+      const end = ts.logicalToTime(ts.timeToLogical(e.time) + 25);
+      d.points = [e, { time: end, price: e.price + sign * 3 * r }, { time: end, price: e.price - sign * 1.5 * r }];
+    },
+    constrain: (pts, i) => {
+      if (pts.length < 3) return;
+      if (i === 1) pts[2] = { ...pts[2]!, time: pts[1]!.time };
+      if (i === 2) pts[1] = { ...pts[1]!, time: pts[2]!.time };
+    },
+    shapes: (c) => {
+      if (c.d.points.length < 3) return [{ k: 'circle', c: c.pts[0]!, r: 4, fill: c.d.style.color }];
+      const [e, t, s] = c.d.points as [Anchor, Anchor, Anchor];
+      const pe = c.pts[0]!;
+      const x1 = c.pts[1]!.x;
+      const yt = c.pts[1]!.y;
+      const ys = c.pts[2]!.y;
+      const th = c.theme;
+      const risk = Math.abs(e.price - s.price);
+      const reward = Math.abs(t.price - e.price);
+      const acct = Number(c.d.params['account'] ?? 0);
+      const riskPct = Number(c.d.params['riskPercent'] ?? 1);
+      const fees = Number(c.d.params['fees'] ?? 0);
+      const qty = Number(c.d.params['quantity']) || (risk > 0 ? Math.floor(((acct * riskPct) / 100 / risk) * 1000) / 1000 : 0);
+      const pct = (p: number): string => `${(((p - e.price) / e.price) * 100 * sign).toFixed(2)}%`;
+      const out: Shape[] = [
+        { k: 'rect', x: pe.x, y: Math.min(pe.y, yt), w: x1 - pe.x, h: Math.abs(yt - pe.y), fill: alpha(th.up, 0.18), stroke: false },
+        { k: 'rect', x: pe.x, y: Math.min(pe.y, ys), w: x1 - pe.x, h: Math.abs(ys - pe.y), fill: alpha(th.down, 0.18), stroke: false },
+        seg(pe, { x: x1, y: pe.y }, { color: c.theme.textStrong, width: 1 }),
+      ];
+      // Live P&L from the last close after entry.
+      const st = c.data.store;
+      let pnl = '';
+      if (st && st.length > 0 && st.time[st.length - 1]! >= e.time) {
+        const last = st.close[st.length - 1]!;
+        const v = (last - e.price) * sign * qty - fees;
+        pnl = `\nOpen P&L ${v >= 0 ? '+' : ''}${v.toFixed(2)} (${pct(last)})`;
+        const yl = c.toScreen({ time: e.time, price: last }).y;
+        out.push(seg({ x: pe.x, y: yl }, { x: x1, y: yl }, { dash: 'dotted', width: 1, color: v >= 0 ? th.up : th.down, noHit: true }));
+      }
+      if (c.d.style.showLabels) {
+        const cx = (pe.x + x1) / 2;
+        out.push(pill(cx, yt + (sign > 0 ? -10 : 10), `Target ${priceText(c, t.price)} (${pct(t.price)}) · ${(reward * qty).toFixed(2)}`, th.up));
+        out.push(pill(cx, ys + (sign > 0 ? 10 : -10), `Stop ${priceText(c, s.price)} (${pct(s.price)}) · ${(-risk * qty).toFixed(2)}`, th.down));
+        out.push(
+          label(cx, pe.y, `Entry ${priceText(c, e.price)} · Qty ${qty}\nR:R ${(risk > 0 ? reward / risk : 0).toFixed(2)}${pnl}`, {
+            align: 'center',
+            size: 11,
+            bg: alpha('#10151D', 0.85),
+            color: '#E6EAF2',
+            pad: 4,
+            noHit: true,
+          }),
+        );
+      }
+      return out;
+    },
+  };
+}
+
+// ---- deterministic ghost candles ----------------------------------------------------------------
+
+function ghostCandles(c: ToolContext, path: P[], barsPerSegment: number[], seed: number): Shape[] {
+  const out: Shape[] = [];
+  const th = c.theme;
+  const sp = Math.max(1, c.chart.timeScale().barSpacing);
+  const w = Math.max(1, sp * 0.6);
+  let s = seed;
+  const rnd = (): number => ((s = (s * 16807) % 2147483647) / 2147483647);
+  let prevY = path[0]?.y ?? 0;
+  for (let k = 0; k < path.length - 1; k++) {
+    const a = path[k]!;
+    const b = path[k + 1]!;
+    const n = Math.max(1, barsPerSegment[k] ?? 1);
+    for (let j = 1; j <= n; j++) {
+      const p = lerp(a, b, j / n);
+      const o = prevY;
+      const cl = p.y + (rnd() - 0.5) * 4;
+      const top = Math.min(o, cl) - rnd() * 6;
+      const bot = Math.max(o, cl) + rnd() * 6;
+      const up = cl <= o;
+      const col = alpha(up ? th.up : th.down, 0.55);
+      out.push(seg({ x: p.x, y: top }, { x: p.x, y: bot }, { color: col, width: 1, noHit: true }));
+      out.push({ k: 'rect', x: p.x - w / 2, y: Math.min(o, cl), w, h: Math.max(1, Math.abs(cl - o)), fill: col, stroke: false, noHit: true });
+      prevY = cl;
+    }
+  }
+  return out;
+}
+
+export const FORECAST_TOOLS: ToolDefinition[] = [
+  position('long'),
+  position('short'),
+  {
+    type: 'position-forecast',
+    label: 'Position forecast',
+    category: 'forecast',
+    group: 'Forecasting',
+    icon: 'M4 17l7-7 3 3 6-6M17 4h3v3M4 20h16',
+    points: 2,
+    shapes: (c) => {
+      const [a, b] = [c.pts[0]!, c.pts[1]!];
+      const up = c.d.points[1]!.price >= c.d.points[0]!.price;
+      return [
+        seg(a, b, { arrowB: true }),
+        { k: 'circle', c: b, r: 5, fill: up ? c.theme.up : c.theme.down },
+        pill(b.x, b.y + (up ? -22 : 22), measure(c, c.d.points[0]!, c.d.points[1]!).replace('\n', ' · '), up ? c.theme.up : c.theme.down),
+      ];
+    },
+  },
+  {
+    type: 'bar-pattern',
+    label: 'Bar pattern',
+    category: 'forecast',
+    group: 'Forecasting',
+    icon: 'M4 6v8M7 9v9M10 5v7M15 10v8M18 13v7M21 9v7',
+    points: 3,
+    shapes: (c) => {
+      const st = c.data.store;
+      const [a, b, target] = c.d.points as [Anchor, Anchor, Anchor];
+      const out: Shape[] = [{ k: 'rect', x: Math.min(c.pts[0]!.x, c.pts[1]!.x), y: c.pane.y, w: Math.abs(c.pts[1]!.x - c.pts[0]!.x), h: c.pane.h, fill: 'rgba(91,140,255,0.06)', stroke: true, dash: 'dotted', width: 1 }];
+      if (!st || !target) return out;
+      const i0 = c.data.indexAtOrAfter(Math.min(a.time, b.time));
+      const i1 = c.data.indexAtOrBefore(Math.max(a.time, b.time));
+      if (i1 < i0) return out;
+      const ts = c.chart.timeScale();
+      const base = ts.timeToLogical(target.time);
+      const shift = target.price - st.open[i0]!;
+      const th = c.theme;
+      const w = Math.max(1, ts.barSpacing * 0.6);
+      for (let i = i0; i <= Math.min(i1, i0 + 2000); i++) {
+        const x = c.toScreen({ time: ts.logicalToTime(base + (i - i0)), price: 0 }).x;
+        const y = (p: number): number => c.toScreen({ time: 0, price: p + shift }).y;
+        const up = st.close[i]! >= st.open[i]!;
+        const col = alpha(up ? th.up : th.down, 0.5);
+        out.push(seg({ x, y: y(st.high[i]!) }, { x, y: y(st.low[i]!) }, { color: col, width: 1, noHit: true }));
+        out.push({ k: 'rect', x: x - w / 2, y: Math.min(y(st.open[i]!), y(st.close[i]!)), w, h: Math.max(1, Math.abs(y(st.close[i]!) - y(st.open[i]!))), fill: col, stroke: false, noHit: true });
+      }
+      out.push({ k: 'circle', c: c.pts[2]!, r: 4, fill: c.d.style.color });
+      return out;
+    },
+  },
+  {
+    type: 'ghost-feed',
+    label: 'Ghost feed',
+    category: 'forecast',
+    group: 'Forecasting',
+    icon: 'M4 16l5-6 4 4 7-8M4 20h16',
+    points: 'multi',
+    shapes: (c) => {
+      const ts = c.chart.timeScale();
+      const bars = c.d.points.slice(1).map((p, k) => Math.round(Math.abs(ts.timeToLogical(p.time) - ts.timeToLogical(c.d.points[k]!.time))));
+      return [{ k: 'poly', pts: c.pts, dash: 'dotted', width: 1 }, ...ghostCandles(c, c.pts, bars, (c.d.createdAt % 100000) + 7)];
+    },
+  },
+  {
+    type: 'projection',
+    label: 'Projection',
+    category: 'forecast',
+    group: 'Forecasting',
+    icon: 'M3 18L9 6l4 6 8-2',
+    points: 3,
+    shapes: (c) => {
+      const [a, b, p] = c.d.points as [Anchor, Anchor, Anchor];
+      const ts = c.chart.timeScale();
+      const proj: Anchor = { time: ts.logicalToTime(ts.timeToLogical(p.time) + (ts.timeToLogical(b.time) - ts.timeToLogical(a.time))), price: p.price + (b.price - a.price) };
+      const q = c.toScreen(proj);
+      return [{ k: 'poly', pts: [c.pts[0]!, c.pts[1]!, c.pts[2]!] }, seg(c.pts[2]!, q, { dash: 'dashed', arrowB: true }), pill(q.x, q.y - 14, `${priceText(c, proj.price)} (${(((proj.price - p.price) / p.price) * 100).toFixed(2)}%)`, c.d.style.color)];
+    },
+  },
+  {
+    type: 'sector',
+    label: 'Sector',
+    category: 'forecast',
+    group: 'Forecasting',
+    icon: 'M12 12L20 6M12 12l8 6M18 7a8 8 0 0 1 0 10',
+    points: 3,
+    defaults: { fill: 'rgba(91,140,255,0.12)' },
+    shapes: (c) => {
+      const [o, a, b] = [c.pts[0]!, c.pts[1]!, c.pts[2]!];
+      const r = dist(o, a);
+      const a0 = Math.atan2(a.y - o.y, a.x - o.x);
+      const a1 = Math.atan2(b.y - o.y, b.x - o.x);
+      const pts: P[] = [o];
+      let d = a1 - a0;
+      if (d > Math.PI) d -= Math.PI * 2;
+      if (d < -Math.PI) d += Math.PI * 2;
+      for (let k = 0; k <= 32; k++) pts.push({ x: o.x + Math.cos(a0 + (d * k) / 32) * r, y: o.y + Math.sin(a0 + (d * k) / 32) * r });
+      return [{ k: 'poly', pts, closed: true, fill: c.d.style.fill }, label(o.x, o.y - 10, `${Math.abs((d * 180) / Math.PI).toFixed(1)}°`, { align: 'center', size: 11, noHit: true })];
+    },
+  },
+  {
+    type: 'anchored-vwap',
+    label: 'Anchored VWAP',
+    category: 'forecast',
+    group: 'Volume',
+    icon: 'M6 4v16M6 14c3-1 5-6 8-6s4 3 6 2',
+    points: 1,
+    params: { bands: 1 },
+    paramSpecs: [{ key: 'bands', label: 'Standard deviation bands', kind: 'number', min: 0, max: 3, step: 0.5 }],
+    defaults: { color: '#F2A541' },
+    shapes: (c) => {
+      const st = c.data.store;
+      if (!st || st.length === 0) return [];
+      const from = c.data.indexAtOrAfter(c.d.points[0]!.time);
+      const { vwap, sd } = anchoredVwap(st, from);
+      const k = Number(c.d.params['bands'] ?? 0);
+      const line = (off: number): P[] => Array.from(vwap, (v, j) => c.toScreen({ time: st.time[from + j]!, price: v + off * sd[j]! }));
+      const out: Shape[] = [];
+      const main = line(0);
+      out.push({ k: 'path', cmds: main.map((p, i) => (i === 0 ? ['M', p.x, p.y] : ['L', p.x, p.y])), hit: main });
+      if (k > 0) {
+        for (const s of [k, -k]) {
+          const pts = line(s);
+          out.push({ k: 'path', cmds: pts.map((p, i) => (i === 0 ? ['M', p.x, p.y] : ['L', p.x, p.y])), hit: pts, dash: 'dashed', width: 1, noHit: true });
+        }
+      }
+      out.push({ k: 'circle', c: c.pts[0]!, r: 3.5, fill: c.d.style.color });
+      return out;
+    },
+  },
+  {
+    type: 'fixed-range-volume-profile',
+    label: 'Fixed range volume profile',
+    category: 'forecast',
+    group: 'Volume',
+    icon: 'M4 4v16M4 6h9M4 10h14M4 14h10M4 18h6M20 4v16',
+    points: 2,
+    params: { rows: 24 },
+    paramSpecs: [{ key: 'rows', label: 'Rows', kind: 'number', min: 4, max: 200 }],
+    shapes: (c) => {
+      const [a, b] = c.d.points as [Anchor, Anchor];
+      const i0 = c.data.indexAtOrAfter(Math.min(a.time, b.time));
+      const i1 = c.data.indexAtOrBefore(Math.max(a.time, b.time));
+      const xl = Math.min(c.pts[0]!.x, c.pts[1]!.x);
+      const xr = Math.max(c.pts[0]!.x, c.pts[1]!.x);
+      return [
+        seg({ x: xl, y: c.pane.y }, { x: xl, y: c.pane.y + c.pane.h }, { dash: 'dotted', width: 1 }),
+        seg({ x: xr, y: c.pane.y }, { x: xr, y: c.pane.y + c.pane.h }, { dash: 'dotted', width: 1 }),
+        ...profileShapes(c, i0, i1, xl, xr),
+      ];
+    },
+  },
+  {
+    type: 'anchored-volume-profile',
+    label: 'Anchored volume profile',
+    category: 'forecast',
+    group: 'Volume',
+    icon: 'M6 4v16M6 6h8M6 10h12M6 14h9M6 18h5',
+    points: 1,
+    params: { rows: 24 },
+    paramSpecs: [{ key: 'rows', label: 'Rows', kind: 'number', min: 4, max: 200 }],
+    shapes: (c) => {
+      const st = c.data.store;
+      if (!st || st.length === 0) return [];
+      const i0 = c.data.indexAtOrAfter(c.d.points[0]!.time);
+      const xl = c.pts[0]!.x;
+      const xr = c.toScreen({ time: st.time[st.length - 1]!, price: 0 }).x;
+      return [seg({ x: xl, y: c.pane.y }, { x: xl, y: c.pane.y + c.pane.h }, { dash: 'dotted', width: 1 }), ...profileShapes(c, i0, st.length - 1, xl, Math.max(xr, xl + 40))];
+    },
+  },
+];
+
+// ---- measurers ------------------------------------------------------------------------
+
+function measurer(kind: 'price' | 'date' | 'both'): (c: ToolContext) => Shape[] {
+  return (c) => {
+    const [a, b] = [c.pts[0]!, c.pts[1]!];
+    const [A, B] = c.d.points as [Anchor, Anchor];
+    const up = B.price >= A.price;
+    const col = up ? c.theme.up : c.theme.down;
+    const fill = alpha(col, 0.14);
+    const out: Shape[] = [];
+    const st = c.data.store;
+    const ts = c.chart.timeScale();
+    const bars = Math.round(ts.timeToLogical(B.time) - ts.timeToLogical(A.time));
+    let vol = 0;
+    if (st && kind !== 'price') {
+      const i0 = c.data.indexAtOrAfter(Math.min(A.time, B.time));
+      const i1 = c.data.indexAtOrBefore(Math.max(A.time, B.time));
+      for (let i = i0; i <= i1; i++) if (Number.isFinite(st.volume[i]!)) vol += st.volume[i]!;
+    }
+    const dp = B.price - A.price;
+    const tick = Math.pow(10, -c.data.precision);
+    const priceLine = `${dp >= 0 ? '+' : ''}${priceText(c, dp)} (${((dp / A.price) * 100).toFixed(2)}%) · ${Math.round(dp / tick)} ticks`;
+    const span = measure(c, A, B).split('\n')[1] ?? '';
+    const volText = vol > 0 ? ` · vol ${vol >= 1e6 ? `${(vol / 1e6).toFixed(2)}M` : vol >= 1e3 ? `${(vol / 1e3).toFixed(1)}K` : vol.toFixed(0)}` : '';
+    if (kind === 'price') {
+      out.push({ k: 'rect', x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.max(2, Math.abs(b.x - a.x)), h: Math.abs(b.y - a.y), fill, stroke: false });
+      out.push(seg({ x: (a.x + b.x) / 2, y: a.y }, { x: (a.x + b.x) / 2, y: b.y }, { arrowB: true, color: col }));
+      out.push(pill((a.x + b.x) / 2, b.y + (up ? -14 : 14), priceLine, col));
+    } else if (kind === 'date') {
+      out.push({ k: 'rect', x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.max(2, Math.abs(b.y - a.y)), fill: alpha('#5B8CFF', 0.14), stroke: false });
+      out.push(seg({ x: a.x, y: (a.y + b.y) / 2 }, { x: b.x, y: (a.y + b.y) / 2 }, { arrowB: true, color: '#5B8CFF' }));
+      out.push(pill((a.x + b.x) / 2, Math.max(a.y, b.y) + 14, `${bars} bars, ${span.replace(/^\d+ bars, /, '')}${volText}`, '#5B8CFF'));
+    } else {
+      out.push({ k: 'rect', x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y), fill, stroke: false });
+      out.push(seg({ x: (a.x + b.x) / 2, y: a.y }, { x: (a.x + b.x) / 2, y: b.y }, { arrowB: true, color: col, noHit: true }));
+      out.push(seg({ x: a.x, y: (a.y + b.y) / 2 }, { x: b.x, y: (a.y + b.y) / 2 }, { arrowB: true, color: col, noHit: true }));
+      out.push(pill((a.x + b.x) / 2, b.y + (up ? -22 : 22), `${priceLine}\n${bars} bars, ${span.replace(/^\d+ bars, /, '')}${volText}`, col));
+    }
+    return out;
+  };
+}
+
+export const MEASURE_TOOLS: ToolDefinition[] = [
+  { type: 'price-range', label: 'Price range', category: 'measure', icon: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4', points: 2, shapes: measurer('price') },
+  { type: 'date-range', label: 'Date range', category: 'measure', icon: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4', points: 2, shapes: measurer('date') },
+  { type: 'date-price-range', label: 'Date and price range', category: 'measure', icon: 'M4 4h16v16H4zM12 6v12M6 12h12', points: 2, shapes: measurer('both') },
+];

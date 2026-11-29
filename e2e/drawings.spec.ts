@@ -1,0 +1,211 @@
+import { expect, test, type Page } from '@playwright/test';
+
+type Box = { x: number; y: number; width: number; height: number };
+
+async function open(page: Page, query = 'symbol=NOVX:BTCUSD&interval=1h&live=0'): Promise<Box> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`/?${query}`);
+  await page.waitForFunction(() => window.__nova?.ready === true, undefined, { timeout: 30_000 });
+  expect(errors).toEqual([]);
+  return (await page.locator('[data-testid="chart-0"]').boundingBox())!;
+}
+
+const at = (b: Box, fx: number, fy: number): [number, number] => [b.x + b.width * fx, b.y + b.height * fy];
+
+const drawings = (page: Page, symbol = 'NOVX:BTCUSD') =>
+  page.evaluate((sym) => window.__nova!.api.getState().layout.drawings?.[sym] ?? [], symbol);
+
+async function pickTool(page: Page, category: string, type: string): Promise<void> {
+  await page.getByTestId(`tool-flyout-${category}`).click();
+  await page.getByTestId(`tool-${type}`).click();
+}
+
+async function clicks(page: Page, b: Box, pts: Array<[number, number]>): Promise<void> {
+  for (const [fx, fy] of pts) await page.mouse.click(...at(b, fx, fy));
+}
+
+test('draw ten different tools from the toolbar, then undo and persist', async ({ page }) => {
+  const b = await open(page);
+  const plan: Array<[string, string, Array<[number, number]>]> = [
+    ['lines', 'trend-line', [[0.1, 0.6], [0.3, 0.3]]],
+    ['lines', 'horizontal-line', [[0.5, 0.2]]],
+    ['lines', 'parallel-channel', [[0.1, 0.8], [0.3, 0.6], [0.2, 0.9]]],
+    ['fib', 'fib-retracement', [[0.35, 0.7], [0.45, 0.3]]],
+    ['fib', 'gann-box', [[0.5, 0.5], [0.6, 0.7]]],
+    ['patterns', 'abcd', [[0.6, 0.8], [0.65, 0.6], [0.7, 0.7], [0.75, 0.5]]],
+    ['forecast', 'short-position', [[0.8, 0.4]]],
+    ['measure', 'price-range', [[0.4, 0.8], [0.42, 0.9]]],
+    ['shapes', 'ellipse', [[0.2, 0.2], [0.3, 0.3]]],
+    ['annotation', 'flag-mark', [[0.7, 0.3]]],
+  ];
+  for (const [cat, type, pts] of plan) {
+    await pickTool(page, cat, type);
+    await clicks(page, b, pts);
+  }
+  const list = await drawings(page);
+  expect(list.map((d) => d.type)).toEqual(plan.map((p) => p[1]));
+  // Undo removes the last one; redo restores it.
+  await page.getByTestId('undo').click();
+  expect(await drawings(page)).toHaveLength(9);
+  await page.getByTestId('redo').click();
+  expect(await drawings(page)).toHaveLength(10);
+  // Save and reload: drawings come back.
+  await page.keyboard.press('Control+s');
+  await expect(page.getByTestId('save-status')).toHaveText('Saved');
+  await page.reload();
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  expect(await drawings(page)).toHaveLength(10);
+});
+
+test('drag creation, selection toolbar, move, delete and lock', async ({ page }) => {
+  const b = await open(page);
+  await pickTool(page, 'shapes', 'rectangle');
+  // Click-drag creates in one gesture.
+  await page.mouse.move(...at(b, 0.3, 0.3));
+  await page.mouse.down();
+  await page.mouse.move(...at(b, 0.45, 0.5), { steps: 8 });
+  await page.mouse.up();
+  let [d] = await drawings(page);
+  expect(d!.type).toBe('rectangle');
+  // Selected after creation: the floating toolbar appears; change colour.
+  await expect(page.getByTestId('drawing-toolbar')).toBeVisible();
+  await page.getByTestId('dt-color').click();
+  await page.getByRole('button', { name: 'Colour #EF4F6B' }).click();
+  [d] = await drawings(page);
+  expect(d!.style.color).toBe('#EF4F6B');
+  // Move by dragging the edge.
+  const before = d!.points[0]!;
+  const [ex, ey] = at(b, 0.3, 0.4);
+  await page.mouse.move(ex, ey);
+  await page.mouse.down();
+  await page.mouse.move(ex + 80, ey + 40, { steps: 6 });
+  await page.mouse.up();
+  [d] = await drawings(page);
+  expect(d!.points[0]!.time).toBeGreaterThan(before.time);
+  expect(d!.points[0]!.price).toBeLessThan(before.price);
+  // Lock: dragging no longer moves it.
+  await page.getByTestId('dt-lock').click();
+  const locked = (await drawings(page))[0]!.points[0]!;
+  await page.mouse.move(ex + 80, ey + 40);
+  await page.mouse.down();
+  await page.mouse.move(ex + 200, ey, { steps: 4 });
+  await page.mouse.up();
+  expect((await drawings(page))[0]!.points[0]).toEqual(locked);
+  // Unlock, then Delete key removes it.
+  await page.mouse.click(ex + 80, ey + 40);
+  await page.getByTestId('dt-lock').click();
+  await page.keyboard.press('Delete');
+  expect(await drawings(page)).toHaveLength(0);
+});
+
+test('handle drag, strong magnet snaps to OHLC, shift constrains angle', async ({ page }) => {
+  const b = await open(page);
+  await page.getByTestId('action-magnet').click();
+  await page.getByTestId('magnet-strong').click();
+  await page.keyboard.press('Alt+t');
+  await clicks(page, b, [[0.5, 0.45], [0.6, 0.35]]);
+  const [d] = await drawings(page);
+  const snapped = await page.evaluate((p) => {
+    const st = window.__nova!.chart.mainSeries()!.store;
+    const i = st.indexAtOrBefore(p.time);
+    return st.time[i] === p.time && [st.open[i], st.high[i], st.low[i], st.close[i]].includes(p.price);
+  }, d!.points[0]!);
+  expect(snapped).toBe(true);
+  // Shift while placing the second point snaps to 45° steps (here: horizontal).
+  await page.getByTestId('action-magnet').click();
+  await page.getByTestId('magnet-off').click();
+  await page.keyboard.press('Alt+t');
+  await page.mouse.click(...at(b, 0.2, 0.7));
+  await page.keyboard.down('Shift');
+  await page.mouse.click(...at(b, 0.35, 0.71));
+  await page.keyboard.up('Shift');
+  const flat = (await drawings(page))[1]!;
+  expect(Math.abs(flat.points[0]!.price - flat.points[1]!.price) / flat.points[0]!.price).toBeLessThan(0.0005);
+  // Drag the second handle somewhere else.
+  const h = await page.evaluate((p) => {
+    const c = window.__nova!.chart;
+    return { x: c.timeToX(p.time), y: c.priceToY(p.price) };
+  }, flat.points[1]!);
+  await page.mouse.click(...at(b, 0.27, 0.705));
+  await page.mouse.move(b.x + h.x, b.y + h.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x + h.x + 30, b.y + h.y - 60, { steps: 5 });
+  await page.mouse.up();
+  const moved = (await drawings(page))[1]!;
+  expect(moved.points[1]!.price).toBeGreaterThan(flat.points[1]!.price);
+});
+
+test('object tree, hide all, remove all with undo', async ({ page }) => {
+  const b = await open(page);
+  await page.keyboard.press('Alt+h');
+  await clicks(page, b, [[0.5, 0.3]]);
+  await page.keyboard.press('Alt+v');
+  await clicks(page, b, [[0.4, 0.5]]);
+  await page.getByTestId('action-tree').click();
+  await expect(page.getByTestId('tree-row')).toHaveCount(2);
+  await page.getByRole('button', { name: /^Hide Horizontal line/ }).click();
+  expect((await drawings(page)).find((d) => d.type === 'horizontal-line')!.hidden).toBe(true);
+  page.once('dialog', (dlg) => void dlg.accept());
+  await page.getByTestId('action-remove').click();
+  await page.getByTestId('remove-drawings').click();
+  expect(await drawings(page)).toHaveLength(0);
+  await page.keyboard.press('Control+z');
+  expect(await drawings(page)).toHaveLength(2);
+});
+
+test('settings dialog edits levels; text tools edit inline', async ({ page }) => {
+  const b = await open(page);
+  await page.keyboard.press('Alt+f');
+  await clicks(page, b, [[0.3, 0.7], [0.5, 0.3]]);
+  await page.getByTestId('dt-settings').click();
+  await page.getByRole('tab', { name: 'levels' }).click();
+  await page.getByRole('checkbox', { name: 'Show level 0.236' }).uncheck();
+  await page.getByTestId('drawing-settings-ok').click();
+  const fib = (await drawings(page))[0]!;
+  expect(fib.style.levels.find((l) => l.value === 0.236)!.visible).toBe(false);
+
+  await pickTool(page, 'annotation', 'text');
+  await clicks(page, b, [[0.6, 0.5]]);
+  const editor = page.getByTestId('drawing-text-editor');
+  await expect(editor).toBeVisible();
+  await editor.fill('Breakout level');
+  await page.keyboard.press('Enter');
+  const t = (await drawings(page)).find((d) => d.type === 'text')!;
+  expect(t.style.text).toBe('Breakout level');
+});
+
+test('smart tools generate editable drawings', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('tool-flyout-smart').click();
+  await page.getByTestId('smart-fvg').click();
+  const list = await drawings(page);
+  expect(list.length).toBeGreaterThan(0);
+  expect(list.every((d) => d.type === 'rectangle' && d.group)).toBe(true);
+});
+
+test('drawings sync across charts with the same symbol and paste between charts', async ({ page }) => {
+  const b = await open(page);
+  await page.getByTestId('grid-menu').click();
+  await page.getByRole('menuitem', { name: '2 charts side by side' }).click();
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  const left = (await page.locator('[data-testid="chart-0"]').boundingBox())!;
+  await page.keyboard.press('Alt+h');
+  await page.mouse.click(left.x + left.width * 0.5, left.y + left.height * 0.3);
+  // Same symbol on chart 1: the line is there too.
+  const counts = await page.evaluate(() => {
+    const s = window.__nova!.api.getState();
+    return s.layout.charts.map((c) => (s.layout.drawings?.[c.symbol] ?? []).length);
+  });
+  expect(counts).toEqual([1, 1]);
+  // Change chart 1 to another symbol and paste the copied line there.
+  await page.keyboard.press('Control+c');
+  const right = (await page.locator('[data-testid="chart-1"]').boundingBox())!;
+  await page.mouse.click(right.x + right.width * 0.5, right.y + right.height * 0.6);
+  await page.evaluate(() => window.__nova!.api.getState().updateChart({ symbol: 'NOVX:ETHUSD' }, 1));
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  await page.mouse.click(right.x + right.width * 0.5, right.y + right.height * 0.6);
+  await page.keyboard.press('Control+v');
+  expect(await drawings(page, 'NOVX:ETHUSD')).toHaveLength(1);
+  void b;
+});
