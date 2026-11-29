@@ -1,5 +1,32 @@
 # Nova Charts
 
+## Project Status and Disclosure
+
+**Early stage.** Nova Charts is in its initial development phase. It may not work
+on every platform, browser or device, and some features are incomplete. Test it
+carefully in your own environment before using it in anything important.
+
+**Built with AI.** This project was created with the help of AI coding tools.
+Review the code, run the tests, and audit it before using it in production.
+
+**Original code.** The code, icons, styles and assets in this repository were
+written from scratch. No source code, assets or other material from any
+proprietary or third-party charting product was copied or used. Features and
+workflows were inspired by publicly documented capabilities of existing
+charting platforms and by common industry conventions; the implementation and
+visual design are our own.
+
+**Independent project.** Nova Charts is not affiliated with, endorsed by, or
+sponsored by any other charting product or company. All trademarks belong to
+their respective owners.
+
+**No warranty, not financial advice.** This software is provided "as is" under
+the license in this repository. Charts, indicators and signals are for
+information only and are not investment advice. You are responsible for any
+decisions you make with them.
+
+**Contributions.** Bug reports, test results and pull requests are welcome.
+Please do not submit code or assets copied from proprietary products.
 **An open-source trading terminal and charting library**: a fast canvas engine, 157 indicators, 96 drawing tools, alerts, bar replay, a watchlist, and **Papaya Script** for writing your own indicators in a language compatible with Pine Script® syntax. MIT licensed and fully white-label.
 
 ![Nova Charts terminal](docs/images/terminal.png)
