@@ -101,3 +101,30 @@ export function ChartTypeIcon({ type, ...p }: Omit<IconProps, "type"> & { type: 
   const C = ChartTypeIcons[type];
   return <C {...p} />;
 }
+
+/**
+ * Product mark: three rising candles and a spark on an accent tile. Colours come from the
+ * theme tokens, so a rebrand recolours it; replace this component to use your own logo.
+ */
+export function BrandMark({ size = 26, ...rest }: SVGProps<SVGSVGElement> & { size?: number }): JSX.Element {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" {...rest}>
+      <defs>
+        <linearGradient id="nv-brand-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="var(--nv-accent, #7c5cff)" />
+          <stop offset="1" stopColor="var(--nv-success, #22ab94)" />
+        </linearGradient>
+      </defs>
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#nv-brand-g)" />
+      <g stroke="#fff" strokeWidth="1.6" strokeLinecap="round">
+        <path d="M9 13v12M15 10v13M21 7v12" opacity="0.9" />
+      </g>
+      <g fill="#fff">
+        <rect x="7" y="16" width="4" height="6" rx="1" />
+        <rect x="13" y="13" width="4" height="7" rx="1" />
+        <rect x="19" y="10" width="4" height="6" rx="1" />
+      </g>
+      <path d="M25.5 3.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#fff" />
+    </svg>
+  );
+}

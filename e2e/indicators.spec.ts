@@ -87,10 +87,17 @@ test('double-click the chart hides and shows indicators; chart settings apply li
     s.addIndicator('ema');
   });
   const box = (await page.getByTestId('chart-0').boundingBox())!;
+  expect(await paneCount(page)).toBe(2);
   await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.3);
-  await expect.poll(() => slotIndicators(page).then((l) => l.every((i) => i.hidden))).toBe(true);
+  // cleared off the canvas: RSI pane removed, no legends, a pill to bring them back; instances untouched
+  await expect.poll(() => paneCount(page)).toBe(1);
+  await expect(page.getByTestId('indicator-legend')).toHaveCount(0);
+  await expect(page.getByTestId('indicators-off-pill')).toContainText('2 indicators hidden');
+  expect((await slotIndicators(page)).every((i) => !i.hidden)).toBe(true);
+  await page.screenshot({ path: 'audit/visual-clean-canvas.png' });
   await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.3);
-  await expect.poll(() => slotIndicators(page).then((l) => l.every((i) => !i.hidden))).toBe(true);
+  await expect.poll(() => paneCount(page)).toBe(2);
+  await expect(page.getByTestId('indicator-legend')).toHaveCount(2);
 
   // crosshair follows the pointer price (free mode) rather than snapping to the candle
   await page.evaluate(() => {

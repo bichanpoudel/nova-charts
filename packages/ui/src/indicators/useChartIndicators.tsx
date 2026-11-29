@@ -3,7 +3,7 @@ import { IndicatorManager, onIndicatorsChange, registerBuiltInIndicators, type I
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { IconClose, IconEye, IconSettings } from '../icons';
 import { cn, Tip } from '../primitives';
-import { useTerminalApi } from '../state/store';
+import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
 import { ensureScriptIndicator } from './scripts';
 
@@ -65,6 +65,9 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
   const [rows, setRows] = useState<IndicatorLegendRow[]>([]);
   const [tops, setTops] = useState<number[]>([]);
   const crossIndex = useRef<number | null>(null);
+  const off = useTerminal((s) => !!s.indicatorsOff[slot.id]);
+  const offRef = useRef(off);
+  offRef.current = off;
   const listRef = useRef<readonly IndicatorInstance[]>(NONE);
   listRef.current = slot.indicators ?? NONE;
   const raf = useRef(0);
@@ -93,18 +96,15 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       chart.on('dataChange', refresh),
       chart.on('resize', refresh),
       chart.on('priceScaleChange', refresh),
-      // Double-click the chart: hide all indicators, double-click again to bring them back.
+      // Double-click the chart: clear every indicator off the canvas (panes, lines, legends); again to restore.
       chart.on('doubleClick', () => {
         const s = api.getState();
-        const list = s.layout.charts[indexRef.current]?.indicators ?? [];
-        if (!list.length) return;
-        const allHidden = list.every((i) => i.hidden);
-        s.updateChart({ indicators: list.map((i) => ({ ...i, hidden: !allHidden })) }, indexRef.current);
-        s.notify(allHidden ? 'Indicators shown' : 'Indicators hidden. Double-click the chart to show them.', 'info');
+        if (!(s.layout.charts[indexRef.current]?.indicators ?? []).length) return;
+        s.toggleIndicatorsOff(slot.id);
       }),
       // A script was edited or a definition replaced: rebuild affected indicators.
       onIndicatorsChange(() => {
-        sync(mgr, listRef.current);
+        sync(mgr, offRef.current ? NONE : listRef.current);
         refresh();
       }),
     ];
@@ -123,15 +123,31 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
     const mgr = mgrRef.current;
     const chart = chartRef.current;
     if (!mgr || !chart) return;
-    sync(mgr, list ?? NONE);
+    sync(mgr, off ? NONE : (list ?? NONE));
     setRows(mgr.legend(crossIndex.current));
     const t: number[] = [];
     for (let i = 0; i < chart.paneCount(); i++) t.push(chart.paneTop(i));
     setTops(t);
-  }, [list, chartRef]);
+  }, [list, chartRef, off]);
 
   const overlays = rows.filter((r) => r.overlay);
   const panes = rows.filter((r) => !r.overlay);
+  const total = list?.length ?? 0;
+  if (off && total > 0) {
+    return {
+      overlayLegend: (
+        <button
+          type="button"
+          className="pointer-events-auto mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-2.5 py-0.5 text-[12px] text-muted hover:text-fg"
+          onClick={() => api.getState().toggleIndicatorsOff(slot.id)}
+          data-testid="indicators-off-pill"
+        >
+          <IconEye size={14} /> {total} indicator{total > 1 ? 's' : ''} hidden · show
+        </button>
+      ),
+      paneLegends: null,
+    };
+  }
   return {
     overlayLegend: overlays.length ? (
       <div className="flex flex-col items-start">

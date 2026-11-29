@@ -109,6 +109,9 @@ export interface TerminalState {
   indicatorsOpen: boolean;
   /** Chart settings dialog open. */
   settingsOpen: boolean;
+  /** Charts whose indicators are temporarily removed from the canvas (double-click). */
+  indicatorsOff: Record<string, boolean>;
+  toggleIndicatorsOff(chartId: string): void;
   /** Alerts dialog (optionally prefilled with a price). */
   alertDialog: { price?: number } | null;
   /** Bar replay on one chart: picking the start bar, then replaying up to `index`. */
@@ -214,6 +217,11 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       editorOpen: false,
       settingsOpen: false,
       alertDialog: null,
+      indicatorsOff: {},
+      toggleIndicatorsOff(chartId) {
+        const cur = get().indicatorsOff;
+        set({ indicatorsOff: { ...cur, [chartId]: !cur[chartId] } });
+      },
       replay: null,
       setReplay(next) {
         if (next === null) return set({ replay: null });

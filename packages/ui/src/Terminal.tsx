@@ -22,6 +22,7 @@ import { ObjectTree } from './drawings/ObjectTree';
 import { IndicatorSettingsDialog, IndicatorsDialog } from './indicators/IndicatorDialogs';
 import { useScriptRegistry } from './indicators/scripts';
 import { AppDialogHost } from './AppDialog';
+import { BrandMark } from './icons';
 import { isSafeSymbol, isValidInterval } from './state/sanitize';
 import { ChartSettingsDialog } from './ChartSettings';
 import { AlertEngine, AlertsDialog } from './alerts';
@@ -310,7 +311,7 @@ export function Terminal({ adapter, storage, brand, initialSymbol, initialInterv
     <StoreContext.Provider value={store.api}>
       <TooltipProvider delayDuration={350} skipDelayDuration={150}>
         <div className={cn('h-full', className)}>
-          {ready ? <Shell adapter={adapter} storage={store.storage} brand={brand === undefined ? <span className="px-1 text-[14px] font-semibold text-accent">{BRAND.name}</span> : brand} {...(commands ? { commands } : {})} /> : null}
+          {ready ? <Shell adapter={adapter} storage={store.storage} brand={brand === undefined ? <span className="flex items-center gap-2 px-1 text-[15px] font-semibold tracking-tight text-fg"><BrandMark size={26} />{BRAND.name}</span> : brand} {...(commands ? { commands } : {})} /> : null}
         </div>
       </TooltipProvider>
     </StoreContext.Provider>

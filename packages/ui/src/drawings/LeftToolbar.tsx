@@ -44,7 +44,7 @@ function RailButton({ label, shortcut, active, onClick, children, testId }: { la
         aria-pressed={active}
         onClick={onClick}
         data-testid={testId}
-        className={cn('inline-flex h-10 w-10 items-center justify-center rounded-sm text-fg hover:bg-hover', active && 'bg-accent/20 text-accent')}
+        className={cn('inline-flex h-[var(--rb,40px)] w-10 items-center justify-center rounded-md text-fg hover:bg-hover', active && 'bg-accent/20 text-accent')}
       >
         {children}
       </button>
@@ -76,7 +76,7 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
             type="button"
             aria-label={current ? current.label : cat.label}
             aria-pressed={isActive}
-            className={cn('inline-flex h-10 w-10 items-center justify-center rounded-sm text-fg hover:bg-hover', isActive && 'bg-accent/20 text-accent')}
+            className={cn('inline-flex h-[var(--rb,40px)] w-10 items-center justify-center rounded-md text-fg hover:bg-hover', isActive && 'bg-accent/20 text-accent')}
             onClick={() => (cat.id === 'smart' || cat.id === 'stickers' || !current ? setOpen(true) : arm(current))}
             data-testid={`tool-cat-${cat.id}`}
           >
@@ -269,7 +269,7 @@ function ActionFlyout({ label, icon, children, active, testId }: { label: string
     <Popover.Root>
       <Tip label={label} side="right">
         <Popover.Trigger asChild>
-          <button type="button" aria-label={label} className={cn('inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover', active ? 'text-accent' : 'text-fg')} data-testid={testId}>
+          <button type="button" aria-label={label} className={cn('inline-flex h-[var(--rb,40px)] w-10 items-center justify-center rounded-md hover:bg-hover', active ? 'text-accent' : 'text-fg')} data-testid={testId}>
             <ToolIcon path={icon} />
           </button>
         </Popover.Trigger>
@@ -320,11 +320,11 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-line bg-surface py-2 [&>*]:shrink-0" data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-0.5 overflow-hidden border-r border-line bg-surface py-1.5 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(26px, calc((100dvh - 150px) / 21), 40px)' }} data-testid="left-toolbar">
       {CATEGORIES.map((c) => (
         <CategoryButton key={c.id} cat={c} />
       ))}
-      <div className="my-1 h-px w-7 bg-line" />
+      <div className="my-0.5 h-px w-7 shrink-0 bg-line" />
       <RailButton label="Measure (or Shift-drag)" onClick={() => mgr()?.startMeasure()} testId="action-measure">
         <ToolIcon path={ICON.measure} />
       </RailButton>
@@ -373,7 +373,7 @@ export function LeftToolbar(): JSX.Element {
         <FlyItem disabled>Remove indicators (with indicators)</FlyItem>
         <FlyItem onClick={() => void removeAll()} testId="remove-all">Remove drawings and indicators</FlyItem>
       </ActionFlyout>
-      <div className="my-1 h-px w-7 bg-line" />
+      <div className="my-0.5 h-px w-7 shrink-0 bg-line" />
       <RailButton label="Object tree" active={prefs.objectTreeOpen} onClick={() => s.setPrefs({ objectTreeOpen: !prefs.objectTreeOpen })} testId="action-tree">
         <ToolIcon path={ICON.tree} />
       </RailButton>
