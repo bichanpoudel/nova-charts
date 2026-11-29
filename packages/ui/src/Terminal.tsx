@@ -20,6 +20,8 @@ import { DrawingSettingsDialog } from './drawings/DrawingSettings';
 import { FavoritesBar, LeftToolbar, toolShortcut } from './drawings/LeftToolbar';
 import { ObjectTree } from './drawings/ObjectTree';
 import { IndicatorSettingsDialog, IndicatorsDialog } from './indicators/IndicatorDialogs';
+import { useScriptRegistry } from './indicators/scripts';
+import { PapayaEditor } from './indicators/PapayaEditor';
 
 export interface TerminalProps {
   adapter: DataAdapter;
@@ -47,6 +49,7 @@ function isTyping(t: EventTarget | null): boolean {
 }
 
 function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; storage: LayoutStorage; brand: ReactNode; commands?: Command[] }): JSX.Element {
+  useScriptRegistry();
   const api = useTerminalApi();
   const layout = useTerminal((s) => s.layout);
   const theme = useTerminal((s) => s.prefs.theme);
@@ -218,6 +221,7 @@ function Shell({ adapter, storage, brand, commands }: { adapter: DataAdapter; st
         </main>
         <ObjectTree />
       </div>
+      <PapayaEditor />
       <FavoritesBar />
       <DrawingSettingsDialog />
       <IndicatorsDialog />

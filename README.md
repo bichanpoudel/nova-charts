@@ -2,7 +2,7 @@
 
 A white-label, open-source financial charting platform with its own high-performance rendering engine. MIT licensed, with no required branding.
 
-> **Status:** core engine, terminal shell (top bar, header, bottom bar, layouts) and the drawing framework with 96 tools are done. Indicators are next. See [PROGRESS.md](PROGRESS.md) and [DECISIONS.md](DECISIONS.md).
+> **Status:** core engine, terminal shell (top bar, header, bottom bar, layouts) and the drawing framework with 96 tools are done. 157 indicators and Papaya Script are in. See [PROGRESS.md](PROGRESS.md) and [DECISIONS.md](DECISIONS.md).
 
 ## Documentation
 
@@ -11,6 +11,7 @@ A white-label, open-source financial charting platform with its own high-perform
 | [Getting started](docs/GETTING-STARTED.md) | Run the demo; embed a chart, the web component or the full terminal |
 | [Data adapters](docs/DATA-ADAPTERS.md) | Connect your own market data (REST, WebSocket, CSV) |
 | [Drawings](docs/DRAWINGS.md) | Draw from code, save/load, smart analyses, write custom tools |
+| [Papaya Script](docs/PAPAYA-SCRIPT.md) | Write custom indicators in a language compatible with Pine Script® syntax |
 | [Automation](docs/AUTOMATION.md) | Drive the terminal from scripts, tests or LLM tool calls |
 | [AGENTS.md](AGENTS.md) and [llms.txt](llms.txt) | AI coding agents and LLMs working with this repo |
 
@@ -21,6 +22,8 @@ A white-label, open-source financial charting platform with its own high-perform
 | `@nova-charts/core` | Framework-agnostic engine: scales, renderer, series, interaction. Zero dependencies, about 34 KB gzip. |
 | `@nova-charts/data` | `DataAdapter` interface and a deterministic mock adapter. |
 | `@nova-charts/drawings` | Drawing framework: 96 tools, smart analyses (trendlines, S/R, FVG, order blocks…), custom tool API. |
+| `@nova-charts/indicators` | 157 built-in indicators, the `ta` maths library, and `IndicatorManager`. |
+| `@nova-charts/papaya` | Papaya Script: a bar-by-bar scripting engine for custom indicators, compatible with Pine Script® syntax. |
 | `@nova-charts/ui` | React: `<NovaChart>` wrapper and the full `<Terminal>`. |
 | `apps/demo` | Demo terminal and performance test bench. |
 
@@ -89,3 +92,5 @@ import { NovaChart } from '@nova-charts/ui';
 ## Licensing
 
 MIT. Dependencies are permissive only; see [LICENSES.md](LICENSES.md). Market data comes from whichever provider you plug in through a `DataAdapter`, so data licensing stays outside the core.
+
+Pine Script® is a trademark of TradingView, Inc. Papaya Script is an independent implementation, not affiliated with TradingView.

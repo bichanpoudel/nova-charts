@@ -97,3 +97,13 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-I3. Full recompute, throttled.** Each live update recomputes all indicators at most every 150 ms. All 157 together take about 250 ms on 20k bars, so a typical chart with a few indicators costs a few ms per update. Incremental (last-bar) updates can come later if profiling asks for it.
 
 **D-I4. Indicators compute on the displayed bars.** With Heikin Ashi or Renko selected, indicators use those bars. Forward-shifted plots (Ichimoku spans, Alligator) are not drawn beyond the last bar yet.
+
+## Papaya Script
+
+**D-P1. Own name, compatible syntax.** The language is called Papaya Script and described as "compatible with Pine Script® syntax". Pine Script is a TradingView trademark; we never call ours Pine Script and share no code with TradingView.
+
+**D-P2. Compile to closures, run bar by bar.** Source → tokens (indent-aware) → AST → a tree of JS closures. Each variable slot keeps a per-bar history array, so `x[n]` is an array read. `var` slots carry their last value into the next bar; other slots start each bar as `na`. Built-ins keep state per call site (node id) inside the current function instance, and each call site of a user function gets its own instance. This is the same memory model scripts written for Pine Script expect.
+
+**D-P3. Scripts are indicators.** `papayaIndicator()` turns a compiled script into an `IndicatorDefinition`, so panes, legends, settings, undo, saving and live updates come from the indicator system unchanged. Instances store the script source, so layouts are self-contained.
+
+**D-P4. Unsupported visuals warn instead of failing.** `plotshape`, `label.new`, `fill`, `bgcolor` and similar calls compile and are skipped with a warning, so scripts pasted from elsewhere still show their plots.

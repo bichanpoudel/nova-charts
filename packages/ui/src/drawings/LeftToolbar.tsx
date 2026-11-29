@@ -311,7 +311,7 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-11 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-surface py-1" data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-11 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r [&>*]:shrink-0 border-line bg-surface py-1" data-testid="left-toolbar">
       {CATEGORIES.map((c) => (
         <CategoryButton key={c.id} cat={c} />
       ))}

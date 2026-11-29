@@ -14,6 +14,7 @@ Nova Charts: a white-label, MIT-licensed financial charting engine and React tra
 | `packages/data` | `DataAdapter` contract (`src/types.ts`), `MockAdapter`, market status and sessions. |
 | `packages/drawings` | `DrawingManager`, tool registry, 96 tools in `src/tools/`, smart analyses in `src/smart.ts`. |
 | `packages/indicators` | 157 indicators as declarative definitions (`src/library/`), maths in `src/math.ts` (exported as `ta`), `IndicatorManager` that keeps chart series in sync. |
+| `packages/papaya` | Papaya Script: lexer, parser, closure compiler and bar-by-bar runtime (`src/runtime.ts`, with the `ta`/`math`/`array` library), examples, `papayaIndicator()`. |
 | `packages/ui` | React terminal: `Terminal.tsx`, Zustand store in `src/state/`, toolbars, dialogs. |
 | `apps/demo` | Vite demo app; exposes `window.__nova` for tests. |
 | `e2e/` | Playwright browser tests. |
@@ -56,6 +57,8 @@ pnpm dev           # demo at http://localhost:5173
 - Add a chart style (Heikin Ashi, etc.): transform in `packages/core/src/transforms/`, entry in `CHART_STYLES`.
 - Add a drawing tool: a `ToolDefinition` in `packages/drawings/src/tools/`, add it to `BUILT_IN_TOOLS` in `src/index.ts`. See [docs/DRAWINGS.md](docs/DRAWINGS.md).
 - Add an indicator: a definition in `packages/indicators/src/library/` (`compute` returns one Float64Array per plot, NaN for gaps); it appears in the dialog automatically. Add a known-value test.
+- Add a Papaya built-in: an entry in `makeLibrary()` in `packages/papaya/src/runtime.ts` (`p` lists parameter names for named arguments; keep per-call state in `st`). Add a test comparing it with the indicator library where one exists, and list it in docs/PAPAYA-SCRIPT.md.
+- Never call the language "Pine Script": say "compatible with Pine Script® syntax" (trademark of TradingView).
 - Add a data source: implement `DataAdapter`. See [docs/DATA-ADAPTERS.md](docs/DATA-ADAPTERS.md).
 - Drive the terminal from code or an LLM tool call: see [docs/AUTOMATION.md](docs/AUTOMATION.md).
 

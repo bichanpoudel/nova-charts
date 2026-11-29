@@ -60,6 +60,8 @@ export const DEFAULT_PREFS: Prefs = {
   toolShortcuts: {},
   objectTreeOpen: false,
   recentEmoji: [],
+  scripts: [],
+  editorHeight: 320,
 };
 
 const PREFS_KEY = `${BRAND.storagePrefix}:prefs`;
@@ -97,6 +99,9 @@ export interface TerminalState {
   drawingSettings: { chartId: string; drawingId: string } | null;
   /** Indicators dialog open. */
   indicatorsOpen: boolean;
+  /** Papaya Script editor panel open, and the script it shows. */
+  editorOpen: boolean;
+  editorScriptId: string | null;
   /** Indicator whose settings dialog is open (on the active chart). */
   indicatorSettings: { chartId: string; indicatorId: string } | null;
   rangeRequest: { chartId: string; range: RangeId; nonce: number } | null;
@@ -126,12 +131,15 @@ export interface TerminalState {
   markNoticesRead(): void;
   openSearch(mode?: SearchMode, initial?: string): void;
   closeSearch(): void;
-  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings' | 'indicatorsOpen' | 'indicatorSettings'>>): void;
+  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings' | 'indicatorsOpen' | 'indicatorSettings' | 'editorOpen' | 'editorScriptId'>>): void;
   /** Replace the drawings of a symbol (undoable). */
   setDrawings(symbol: string, drawings: Drawing[]): void;
   setActiveTool(type: string | null): void;
   /** Add an indicator to a chart (default: active). Returns its id. */
-  addIndicator(type: string, inputs?: IndicatorInstance['inputs'], index?: number): string;
+  addIndicator(type: string, inputs?: IndicatorInstance['inputs'], index?: number, source?: string): string;
+  /** Save (create or update) a Papaya script; charts using it pick up the new source. */
+  saveScript(script: { id?: string; name: string; source: string }): string;
+  deleteScript(id: string): void;
   updateIndicator(id: string, patch: Partial<Omit<IndicatorInstance, 'id' | 'type'>>, index?: number): void;
   removeIndicator(id: string, index?: number): void;
   requestRange(range: RangeId): void;
@@ -188,6 +196,8 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       activeTool: null,
       drawingSettings: null,
       indicatorsOpen: false,
+      editorOpen: false,
+      editorScriptId: null,
       indicatorSettings: null,
       rangeRequest: null,
       dateRequest: null,
@@ -339,13 +349,31 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       setActiveTool(type) {
         set({ activeTool: type });
       },
-      addIndicator(type, inputs = {}, index) {
+      addIndicator(type, inputs = {}, index, source) {
         const { layout } = get();
         const slot = layout.charts[index ?? layout.active];
         const id = newId('i');
         if (!slot) return id;
-        get().updateChart({ indicators: [...(slot.indicators ?? []), { id, type, inputs: { ...inputs } }] }, index);
+        get().updateChart({ indicators: [...(slot.indicators ?? []), { id, type, inputs: { ...inputs }, ...(source !== undefined ? { source } : {}) }] }, index);
         return id;
+      },
+      saveScript({ id, name, source }) {
+        const sid = id ?? newId('s');
+        const prev = get().prefs.scripts;
+        const entry = { id: sid, name, source, updatedAt: Date.now() };
+        const scripts = prev.some((x) => x.id === sid) ? prev.map((x) => (x.id === sid ? entry : x)) : [...prev, entry];
+        get().setPrefs({ scripts });
+        // Charts showing this script get the new source (one undoable layout change).
+        const { layout } = get();
+        const type = `papaya:${sid}`;
+        if (layout.charts.some((c) => c.indicators?.some((x) => x.type === type && x.source !== source))) {
+          const charts = layout.charts.map((c) => (c.indicators?.some((x) => x.type === type) ? { ...c, indicators: c.indicators.map((x) => (x.type === type ? { ...x, source } : x)) } : c));
+          commit({ ...layout, charts, updatedAt: Date.now() });
+        }
+        return sid;
+      },
+      deleteScript(id) {
+        get().setPrefs({ scripts: get().prefs.scripts.filter((x) => x.id !== id) });
       },
       updateIndicator(id, patch, index) {
         const { layout } = get();

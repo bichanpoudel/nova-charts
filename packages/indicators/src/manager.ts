@@ -93,7 +93,7 @@ export class IndicatorManager {
       if (!def) continue;
       const key = JSON.stringify([inst.type, resolveInputs(def, inst.inputs), inst.colors ?? {}]);
       const cur = this.entries.get(inst.id);
-      if (cur && cur.key === key) {
+      if (cur && cur.key === key && cur.def === def) {
         cur.inst = inst;
         this.applyVisibility(cur);
         continue;

@@ -1,0 +1,22 @@
+{
+  "name": "@nova-charts/papaya",
+  "version": "0.1.0",
+  "description": "Papaya Script: a bar-by-bar scripting engine for custom indicators, compatible with Pine Script syntax (subset).",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@nova-charts/core": "workspace:*",
+    "@nova-charts/indicators": "workspace:^"
+  }
+}

@@ -2,7 +2,7 @@
 
 > White-label, MIT-licensed financial charting engine (TypeScript, Canvas 2D, zero dependencies) plus a React trading terminal with 96 drawing tools. Market data comes from a pluggable DataAdapter. Times are UTC milliseconds; bars are { time, open, high, low, close, volume }.
 
-Packages: @nova-charts/core (engine), @nova-charts/data (DataAdapter contract, MockAdapter), @nova-charts/drawings (DrawingManager, tools, smart analyses), @nova-charts/ui (React <Terminal>, <NovaChart>). Not on npm yet: use the pnpm workspace, or `pnpm build` and `pnpm pack`.
+Packages: @nova-charts/core (engine), @nova-charts/indicators (157 indicators, `ta` maths), @nova-charts/papaya (Papaya Script engine), @nova-charts/data (DataAdapter contract, MockAdapter), @nova-charts/drawings (DrawingManager, tools, smart analyses), @nova-charts/ui (React <Terminal>, <NovaChart>). Not on npm yet: use the pnpm workspace, or `pnpm build` and `pnpm pack`.
 
 Minimal chart:
   const chart = createChart(el, { theme: 'dark' });
@@ -19,6 +19,7 @@ Intervals: count + unit, where unit is T (ticks), s, m, h, D, W or M. Examples: 
 - [Getting started](docs/GETTING-STARTED.md): run the demo; embed a bare chart, the web component, the React chart or the full terminal
 - [Data adapters](docs/DATA-ADAPTERS.md): the DataAdapter contract, a REST + WebSocket template, static/CSV data
 - [Drawings](docs/DRAWINGS.md): DrawingManager, drawing from code with make(), tool ids, save/load, smart analyses, custom tools
+- [Papaya Script](docs/PAPAYA-SCRIPT.md): custom indicator language compatible with Pine Script® syntax (bar-by-bar series, ta.*, plot, input); what is supported and how to validate a script with compile()
 - [Automation](docs/AUTOMATION.md): terminal store actions, deep links, mapping LLM tool calls to chart actions
 - [AGENTS.md](AGENTS.md): repo map, commands and rules for AI coding agents
 

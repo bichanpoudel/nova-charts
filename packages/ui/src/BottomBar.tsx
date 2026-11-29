@@ -95,6 +95,7 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
   const hasExtended = !!info?.extendedSession;
   return (
     <footer className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line bg-surface px-1.5" aria-label="Chart status bar" data-testid="bottombar">
+      <PapayaTab />
       <div role="group" aria-label="Date range" className="flex items-center">
         {RANGES.map((r) => (
           <Tip key={r.id} label={`${r.label} (${r.interval} bars)`} side="top">
@@ -135,5 +136,23 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
       <Toggle label="%" tip="Percent scale" pressed={chart.scaleMode === 'percent'} onClick={() => s.updateChart({ scaleMode: chart.scaleMode === 'percent' ? 'normal' : 'percent' })} />
       <Toggle label="Lock" tip="Lock price-to-bar ratio" pressed={chart.lockRatio} onClick={() => s.updateChart({ lockRatio: !chart.lockRatio })} />
     </footer>
+  );
+}
+
+function PapayaTab(): JSX.Element {
+  const api = useTerminalApi();
+  const open = useTerminal((s) => s.editorOpen);
+  return (
+    <Tip label="Write your own indicators (Pine Script–compatible syntax)" side="top">
+      <button
+        type="button"
+        className={cn('mr-1 h-7 rounded-sm px-2 text-[12px] font-semibold hover:bg-hover', open ? 'bg-hover text-accent' : 'text-fg')}
+        onClick={() => api.getState().setUi({ editorOpen: !open })}
+        aria-pressed={open}
+        data-testid="papaya-tab"
+      >
+        Papaya Script
+      </button>
+    </Tip>
   );
 }

@@ -12,10 +12,11 @@
 | 7. Drawing framework, 96 drawing tools + 10 smart analyses, left toolbar, floating toolbar, settings, object tree | done (indicator-dependent bits wait for §6; describe-to-draw waits for §11.7) | `drawings.test.ts`, `e2e/drawings.spec.ts` |
 | Docs for users and AI agents | done | `docs/` (getting started, data adapters, drawings, automation), `AGENTS.md`, `llms.txt`; examples checked by `packages/ui/src/docs-examples.test.ts` |
 | 6. Indicators: library, dialog, legends, settings | done: 157 indicators in `@nova-charts/indicators`, `IndicatorManager`, dialog (Ctrl+I), pane legends, settings, undo, saved in layouts | `indicators.test.ts`, `e2e/indicators.spec.ts`, `audit/visual-indicators.png` |
-| Papaya Script (Pine-compatible scripting) | next | |
+| Papaya Script (compatible with Pine Script® syntax) | done: `@nova-charts/papaya` (lexer, parser, closure compiler, bar-by-bar series runtime, ~150 built-ins), docked editor (highlighting, autocomplete, signature help, live errors, examples, reference), scripts stored per user and inside layouts | `papaya.test.ts` (ta.* matches the indicator library bar for bar), `e2e/papaya.spec.ts`, `audit/visual-papaya*.png` |
+| UI polish and icons, more tools, alerts, replay | next | |
 | 5, 8–13 | pending | |
 
-Test counts: 107 unit, 33 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 121 unit, 35 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

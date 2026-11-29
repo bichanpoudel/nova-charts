@@ -1,10 +1,17 @@
 import type { Chart } from '@nova-charts/core';
-import { IndicatorManager, registerBuiltInIndicators, type IndicatorLegendRow } from '@nova-charts/indicators';
+import { IndicatorManager, onIndicatorsChange, registerBuiltInIndicators, type IndicatorInstance, type IndicatorLegendRow } from '@nova-charts/indicators';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { IconClose, IconEye, IconSettings } from '../icons';
 import { cn, Tip } from '../primitives';
 import { useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
+import { ensureScriptIndicator } from './scripts';
+
+const NONE: IndicatorInstance[] = [];
+function sync(mgr: IndicatorManager, list: readonly IndicatorInstance[]): void {
+  for (const i of list) if (i.source !== undefined && i.type.startsWith('papaya:')) ensureScriptIndicator(i.type, i.source);
+  mgr.set(list);
+}
 
 /** Indicator managers by chart slot id (automation, tests). */
 const managers = new Map<string, IndicatorManager>();
@@ -55,6 +62,8 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
   const [rows, setRows] = useState<IndicatorLegendRow[]>([]);
   const [tops, setTops] = useState<number[]>([]);
   const crossIndex = useRef<number | null>(null);
+  const listRef = useRef<readonly IndicatorInstance[]>(NONE);
+  listRef.current = slot.indicators ?? NONE;
   const raf = useRef(0);
 
   useEffect(() => {
@@ -81,6 +90,11 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       chart.on('dataChange', refresh),
       chart.on('resize', refresh),
       chart.on('priceScaleChange', refresh),
+      // A script was edited or a definition replaced: rebuild affected indicators.
+      onIndicatorsChange(() => {
+        sync(mgr, listRef.current);
+        refresh();
+      }),
     ];
     return () => {
       offs.forEach((f) => f());
@@ -97,7 +111,7 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
     const mgr = mgrRef.current;
     const chart = chartRef.current;
     if (!mgr || !chart) return;
-    mgr.set(list ?? []);
+    sync(mgr, list ?? NONE);
     setRows(mgr.legend(crossIndex.current));
     const t: number[] = [];
     for (let i = 0; i < chart.paneCount(); i++) t.push(chart.paneTop(i));

@@ -3,7 +3,7 @@ import type { BarColumns } from '@nova-charts/core';
 export type InputValue = number | string | boolean;
 export type Inputs = Record<string, InputValue>;
 
-export type IndicatorCategory = 'moving-averages' | 'trend' | 'oscillators' | 'momentum' | 'volatility' | 'volume' | 'bands' | 'statistics' | 'other';
+export type IndicatorCategory = 'moving-averages' | 'trend' | 'oscillators' | 'momentum' | 'volatility' | 'volume' | 'bands' | 'statistics' | 'scripts' | 'other';
 
 export const CATEGORY_LABEL: Record<IndicatorCategory, string> = {
   'moving-averages': 'Moving averages',
@@ -14,6 +14,7 @@ export const CATEGORY_LABEL: Record<IndicatorCategory, string> = {
   volume: 'Volume',
   bands: 'Bands and channels',
   statistics: 'Statistics',
+  scripts: 'Papaya scripts',
   other: 'Other',
 };
 
@@ -74,4 +75,6 @@ export interface IndicatorInstance {
   hidden?: boolean;
   /** Per-plot colour overrides by plot key. */
   colors?: Record<string, string>;
+  /** Script source for script-backed types (`papaya:*`), so layouts stay self-contained. */
+  source?: string;
 }

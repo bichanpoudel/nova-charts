@@ -61,6 +61,14 @@ export function IndicatorsDialog(): JSX.Element {
             aria-label="Search indicators"
             data-testid="indicator-search"
           />
+          <button
+            type="button"
+            className="h-7 shrink-0 rounded-sm border border-line px-2 text-[12px] hover:bg-hover"
+            onClick={() => api.getState().setUi({ indicatorsOpen: false, editorOpen: true, editorScriptId: null })}
+            data-testid="indicator-new-script"
+          >
+            + New Papaya script
+          </button>
         </div>
         <div className="flex min-h-0 flex-1">
           <nav className="w-48 shrink-0 overflow-y-auto border-r border-line py-1" aria-label="Indicator categories">

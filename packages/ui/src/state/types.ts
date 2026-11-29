@@ -73,6 +73,17 @@ export interface Prefs {
   toolShortcuts: Record<string, string>;
   objectTreeOpen: boolean;
   recentEmoji: string[];
+  /** The user's Papaya scripts. */
+  scripts: SavedScript[];
+  /** Papaya editor panel height in px. */
+  editorHeight: number;
+}
+
+export interface SavedScript {
+  id: string;
+  name: string;
+  source: string;
+  updatedAt: number;
 }
 
 export interface Notice {

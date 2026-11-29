@@ -33,6 +33,7 @@ export function buildCommands(api: StoreApi<TerminalState>, extra: Command[] = [
     { id: 'live', label: 'Go to live', group: 'Chart', shortcut: 'End', run: () => chartRegistry.get(chartId())?.timeScale().scrollToRealtime() },
     { id: 'fit', label: 'Fit all data', group: 'Chart', run: () => chartRegistry.get(chartId())?.timeScale().fitContent() },
     { id: 'indicators', label: 'Indicators…', group: 'Chart', shortcut: 'Ctrl+I', keywords: 'study studies rsi macd', run: () => s().setUi({ indicatorsOpen: true }) },
+    { id: 'papaya', label: 'Papaya Script editor', group: 'Chart', keywords: 'pine script code custom indicator', run: () => s().setUi({ editorOpen: true }) },
     { id: 'goto', label: 'Go to date…', group: 'Chart', shortcut: 'Alt+G', run: () => s().setUi({ goToDateOpen: true }) },
     { id: 'log', label: 'Price scale: logarithmic', group: 'Scale', keywords: 'log', run: () => s().updateChart({ scaleMode: 'log' }) },
     { id: 'pct', label: 'Price scale: percent', group: 'Scale', run: () => s().updateChart({ scaleMode: 'percent' }) },
