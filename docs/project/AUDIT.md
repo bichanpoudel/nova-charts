@@ -175,3 +175,7 @@ The Papaya Script panel is now a script card (line count, compile status as you 
 ## Object tree removed; larger left rail; settings dialog and form controls restyled
 
 Removed the right-sidebar Object tree (panel, rail icon, palette command; saved prefs that pointed at it reset to no panel). Left rail icons are larger (up to 28px, 1.35 stroke, buttons 36-46px, rail 56px wide) and size to the window height. Native checkboxes, sliders, selects and colour wells are styled globally; the drawing Style tab now has width presets, line-style buttons, round swatches and a background colour with opacity. Floating drawing toolbar icons are 20px. Test: `e2e/panels.spec.ts` "object tree is gone…".
+
+## Position labels, context menu, settings dialog, rail spacing, Pages demo
+
+Long/short position labels are shorter ("Target 106.00 +6.00%", "Stop 97.00 -3.00%", centre pill with side, size, R/R or P&L). The chart context menu has icons, grouped sections, muted shortcuts and no dead "Add alert here / Add order here" stubs. The drawing settings Style tab uses one Line row (swatch popover, width, style) instead of presets and swatch strips, and only shows Extend left/right for line-like tools. Rail buttons are 34-40px for even spacing. The demo deploys to GitHub Pages from `.github/workflows/pages.yml` (replaces the Jekyll sample). The "every built-in example compiles" e2e test retries a detached menu item.

@@ -86,13 +86,19 @@ test('every built-in example compiles in the editor', async ({ page }) => {
     }).toPass({ timeout: 10_000 });
   };
   for (let i = 0; i < n; i++) {
-    await openMenu();
-    const item = page.getByRole('menuitem').nth(i);
-    if (await item.isDisabled()) {
-      await page.keyboard.press('Escape');
-      continue;
-    }
-    await item.click();
+    // The menu re-renders while scripts register, which can detach the item mid-click: retry the pick.
+    let skipped = false;
+    await expect(async () => {
+      await openMenu();
+      const item = page.getByRole('menuitem').nth(i);
+      if (await item.isDisabled()) {
+        await page.keyboard.press('Escape');
+        skipped = true;
+        return;
+      }
+      await item.click({ timeout: 3000 });
+    }).toPass({ timeout: 20_000 });
+    if (skipped) continue;
     await expect(page.getByTestId('papaya-status')).toContainText('Compiles');
   }
 });

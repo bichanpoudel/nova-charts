@@ -5,7 +5,7 @@ import { drawingRegistry } from '../chart/registry';
 import { IconPlus, IconTrash } from '../icons';
 import { Modal } from '../primitives';
 import { useTerminal, useTerminalApi } from '../state/store';
-import { SWATCHES } from './swatches';
+import { ColorField } from './ColorField';
 
 
 const UNITS: ReadonlyArray<[IntervalUnitKey, string]> = [
@@ -21,7 +21,7 @@ const UNITS: ReadonlyArray<[IntervalUnitKey, string]> = [
 function Row({ label, children }: { label: string; children: ReactNode }): JSX.Element {
   return (
     <label className="flex items-center justify-between gap-3 py-1.5">
-      <span className="text-muted">{label}</span>
+      <span className="text-fg">{label}</span>
       <span className="flex items-center gap-2">{children}</span>
     </label>
   );
@@ -83,48 +83,37 @@ export function DrawingSettingsDialog(): JSX.Element {
             </Tabs.List>
             <div className="max-h-[52vh] overflow-y-auto px-4 py-3">
               <Tabs.Content value="style">
-                <Row label="Colour">
-                  <span className="flex flex-wrap justify-end gap-1.5">
-                    {SWATCHES.slice(0, 8).map((c) => (
-                      <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={st.color.toLowerCase() === c.toLowerCase()} onClick={() => set({ color: c })} className={`h-6 w-6 rounded-full border-2 ${st.color.toLowerCase() === c.toLowerCase() ? 'border-fg' : 'border-transparent'}`} style={{ background: c }} />
+                <Row label={def?.category === 'forecast' && st.levels.length === 0 && !def.textEditable ? 'Border' : 'Line'}>
+                  <ColorField value={st.color} onChange={(c) => set({ color: c })} label="Line colour" />
+                  <select className="nv-input h-8 w-[88px]" value={st.width} onChange={(e) => set({ width: +e.target.value })} aria-label="Line width">
+                    {[...new Set([0.5, 1, 1.5, 2, 3, 4, 5, st.width])].sort((x, y) => x - y).map((w) => (
+                      <option key={w} value={w}>
+                        {w}px
+                      </option>
                     ))}
-                  </span>
-                  <input type="color" value={hex(st.color)} onChange={(e) => set({ color: e.target.value })} aria-label="Line colour" />
-                </Row>
-                <Row label="Line width">
-                  <span className="flex gap-1" role="group" aria-label="Line width presets">
-                    {[1, 2, 3, 4].map((w) => (
-                      <button key={w} type="button" aria-label={`${w} px`} aria-pressed={st.width === w} onClick={() => set({ width: w })} className={`inline-flex h-8 w-9 items-center justify-center rounded-md border ${st.width === w ? 'border-accent bg-accent/15 text-accent' : 'border-line text-fg hover:bg-hover'}`}>
-                        <span className="block w-5 rounded-full bg-current" style={{ height: w }} />
-                      </button>
-                    ))}
-                  </span>
-                  <input type="number" min={0.5} max={8} step={0.5} className="nv-input h-8 w-16" value={st.width} onChange={(e) => set({ width: Math.min(8, Math.max(0.5, +e.target.value || 1)) })} aria-label="Line width" />
-                </Row>
-                <Row label="Line style">
-                  <span className="flex gap-1" role="group" aria-label="Line style">
-                    {(['solid', 'dashed', 'dotted'] as LineDash[]).map((d) => (
-                      <button key={d} type="button" aria-label={d} aria-pressed={st.dash === d} onClick={() => set({ dash: d })} className={`inline-flex h-8 w-12 items-center justify-center rounded-md border ${st.dash === d ? 'border-accent bg-accent/15 text-accent' : 'border-line text-fg hover:bg-hover'}`}>
-                        <svg width="28" height="6" aria-hidden="true">
-                          <line x1="1" y1="3" x2="27" y2="3" stroke="currentColor" strokeWidth="2" strokeDasharray={d === 'dashed' ? '6 4' : d === 'dotted' ? '1.5 4' : undefined} strokeLinecap="round" />
-                        </svg>
-                      </button>
-                    ))}
-                  </span>
+                  </select>
+                  <select className="nv-input h-8 w-[104px]" value={st.dash} onChange={(e) => set({ dash: e.target.value as LineDash })} aria-label="Line style">
+                    <option value="solid">Solid</option>
+                    <option value="dashed">Dashed</option>
+                    <option value="dotted">Dotted</option>
+                  </select>
                 </Row>
                 <Row label="Background">
-                  {st.fill !== null && <input type="color" value={hex(rgbaToHex(st.fill))} onChange={(e) => set({ fill: hexToRgba(e.target.value, alphaOf(st.fill)) })} aria-label="Background colour" />}
-                  {st.fill !== null && <input type="range" min={0.05} max={1} step={0.05} className="w-24" value={alphaOf(st.fill)} onChange={(e) => set({ fill: hexToRgba(rgbaToHex(st.fill ?? ''), +e.target.value) })} aria-label="Background opacity" />}
+                  {st.fill !== null && <ColorField value={rgbaToHex(st.fill)} opacity={alphaOf(st.fill)} onChange={(c, a) => set({ fill: hexToRgba(c, a ?? alphaOf(st.fill)) })} label="Background colour" />}
                   <input type="checkbox" checked={st.fill !== null} onChange={(e) => set({ fill: e.target.checked ? 'rgba(91,140,255,0.14)' : null })} aria-label="Fill background" />
                 </Row>
-                <Row label="Extend left">
-                  <input type="checkbox" checked={st.extendLeft} onChange={(e) => set({ extendLeft: e.target.checked })} />
-                </Row>
-                <Row label="Extend right">
-                  <input type="checkbox" checked={st.extendRight} onChange={(e) => set({ extendRight: e.target.checked })} />
-                </Row>
-                <Row label="Show labels / values">
-                  <input type="checkbox" checked={st.showLabels} onChange={(e) => set({ showLabels: e.target.checked })} />
+                {(def?.category === 'lines' || def?.category === 'fib' || def?.category === 'patterns') && (
+                  <>
+                    <Row label="Extend left">
+                      <input type="checkbox" checked={st.extendLeft} onChange={(e) => set({ extendLeft: e.target.checked })} />
+                    </Row>
+                    <Row label="Extend right">
+                      <input type="checkbox" checked={st.extendRight} onChange={(e) => set({ extendRight: e.target.checked })} />
+                    </Row>
+                  </>
+                )}
+                <Row label="Labels and values">
+                  <input type="checkbox" checked={st.showLabels} onChange={(e) => set({ showLabels: e.target.checked })} aria-label="Show labels and values" />
                 </Row>
               </Tabs.Content>
               <Tabs.Content value="text">

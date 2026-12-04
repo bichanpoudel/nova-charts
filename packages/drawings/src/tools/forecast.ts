@@ -256,7 +256,6 @@ function position(side: 'long' | 'short'): ToolDefinition {
       const reward = Math.abs(t.price - e.price);
       const fees = Number(c.d.params['fees'] ?? 0);
       const qty = positionQuantity(c.d.params, e.price, s.price);
-      const pct = (p: number): string => `${(((p - e.price) / e.price) * 100 * sign).toFixed(2)}%`;
       const left = Math.min(pe.x, x1);
       const w = Math.abs(x1 - pe.x);
       const out: Shape[] = [
@@ -282,22 +281,28 @@ function position(side: 'long' | 'short'): ToolDefinition {
       out.push(seg({ x: left, y: pe.y }, { x: left + w, y: pe.y }, { color: th.text, width: 1 }));
       if (c.d.style.showLabels) {
         const cx = left + w / 2;
-        const amount = (p: number): string => fmtMoney((p - e.price) * sign * qty);
-        out.push(pill(left, yt + (sign > 0 ? -12 : 12), `Target: ${priceText(c, t.price)} (${pct(t.price)}) ${priceText(c, reward)}, Amount: ${amount(t.price)}`, th.up, { align: 'left' }));
-        out.push(pill(left, ys + (sign > 0 ? 12 : -12), `Stop: ${priceText(c, s.price)} (${pct(s.price)}) ${priceText(c, risk)}, Amount: ${amount(s.price)}`, th.down, { align: 'left' }));
-        const rr = `Risk/reward ratio: ${(risk > 0 ? reward / risk : 0).toFixed(2)}`;
+        // Short labels: price and percent on the edges; side, size and outcome in one pill by the entry.
+        const signed = (p: number): string => {
+          const v = ((p - e.price) / e.price) * 100 * sign;
+          return `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
+        };
+        out.push(pill(left, yt + (sign > 0 ? -12 : 12), `Target ${priceText(c, t.price)}  ${signed(t.price)}`, th.up, { align: 'left' }));
+        out.push(pill(left, ys + (sign > 0 ? 12 : -12), `Stop ${priceText(c, s.price)}  ${signed(s.price)}`, th.down, { align: 'left' }));
+        const rr = (risk > 0 ? reward / risk : 0).toFixed(2);
         let head: string;
         let bg: string;
         if (outcome.status === 'waiting') {
-          head = `Waiting for entry ${priceText(c, e.price)}, Qty: ${qty}`;
+          head = `${sign > 0 ? 'Long' : 'Short'} · ${qty}
+R/R ${rr}`;
           bg = th.neutral;
         } else {
           const pnl = (outcome.exitPrice - e.price) * sign * qty - fees;
-          head = `${outcome.status === 'open' ? 'Open' : 'Closed'} P&L: ${fmtMoney(pnl)} (${pct(outcome.exitPrice)}), Qty: ${qty}`;
+          head = `${pnl >= 0 ? '+' : ''}${fmtMoney(pnl)}  ${signed(outcome.exitPrice)}
+${outcome.status === 'open' ? 'Open' : 'Closed'} · R/R ${rr}`;
           bg = pnl >= 0 ? th.up : th.down;
         }
         // Just beside the entry line, on the profit side, so the line and its handles stay visible.
-        out.push(pill(cx, pe.y + (sign > 0 ? -22 : 22), `${head}\n${rr}`, bg));
+        out.push(pill(cx, pe.y + (sign > 0 ? -22 : 22), head, bg));
       }
       return out;
     },

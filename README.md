@@ -3,6 +3,7 @@
 **An advanced, open-source financial charting library for the web.** A zero-dependency TypeScript engine that draws 100,000+ candles at 60 fps, with 157 technical indicators, 96 drawing tools, a scripting language for custom indicators, and a pluggable data layer. Use the engine on its own in any framework, or start from the optional React trading terminal built on top of it.
 
 MIT licensed · white-label · TypeScript · Canvas 2D · no runtime dependencies in the core (about 35 KB gzip)
+n**[Live demo](https://bichanpoudel.github.io/nova-charts/)** (runs on simulated data)
 
 ![A Nova Charts chart with indicators, drawings and events](docs/images/terminal.png)
 

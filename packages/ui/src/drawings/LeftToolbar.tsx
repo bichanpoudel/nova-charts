@@ -322,7 +322,7 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(36px, calc((100dvh - 150px) / 19), 46px)', ['--ri' as string]: 'clamp(22px, calc(var(--rb) - 14px), 28px)' }} data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(34px, calc((100dvh - 150px) / 19), 40px)', ['--ri' as string]: 'clamp(22px, calc(var(--rb) - 10px), 28px)' }} data-testid="left-toolbar">
       {CATEGORIES.map((c, i) => (
         <Fragment key={c.id}>
           <CategoryButton cat={c} />

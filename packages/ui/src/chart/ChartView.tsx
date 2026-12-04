@@ -1,6 +1,7 @@
 import { BRAND } from '@nova-charts/core';
 import { BrandMark } from '../icons';
 import * as ContextMenu from '@radix-ui/react-context-menu';
+import { BellPlus, CalendarDays, ClipboardPaste, Copy, GitCompareArrows, RotateCcw, Settings } from 'lucide-react';
 import {
   applyChartStyle,
   createTheme,
@@ -441,35 +442,43 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
             ) : (
               <>
                 {menuRegion?.price !== null && menuRegion?.price !== undefined && info && (
-                  <ContextMenu.Item className="nv-item" onSelect={() => s.setUi({ alertDialog: { price: +menuRegion.price!.toFixed(info.pricePrecision) } })} data-testid="menu-add-alert">
-                    Add alert at {menuRegion.price.toFixed(info.pricePrecision)}…
-                  </ContextMenu.Item>
+                  <>
+                    <ContextMenu.Item className="nv-item" onSelect={() => s.setUi({ alertDialog: { price: +menuRegion.price!.toFixed(info.pricePrecision) } })} data-testid="menu-add-alert">
+                      <BellPlus size={18} strokeWidth={1.5} aria-hidden />
+                      <span className="flex-1">Add alert at {menuRegion.price.toFixed(info.pricePrecision)}</span>
+                      <Kbd>{shortcutLabel('Alt+A')}</Kbd>
+                    </ContextMenu.Item>
+                    <ContextMenu.Item className="nv-item" onSelect={() => void navigator.clipboard?.writeText(menuRegion.price!.toFixed(info.pricePrecision))}>
+                      <Copy size={18} strokeWidth={1.5} aria-hidden />
+                      <span className="flex-1">Copy price {menuRegion.price.toFixed(info.pricePrecision)}</span>
+                    </ContextMenu.Item>
+                    <ContextMenu.Separator className="nv-sep" />
+                  </>
                 )}
-                {menuRegion?.price !== null && menuRegion?.price !== undefined && info && (
-                  <ContextMenu.Item className="nv-item" onSelect={() => void navigator.clipboard?.writeText(menuRegion.price!.toFixed(info.pricePrecision))}>
-                    Copy price {menuRegion.price.toFixed(info.pricePrecision)}
-                  </ContextMenu.Item>
-                )}
-                <ContextMenu.Item className="nv-item" disabled title="Alerts arrive with the alerts engine">
-                  Add alert here
-                </ContextMenu.Item>
-                <ContextMenu.Item className="nv-item" disabled title="Orders arrive with paper trading">
-                  Add order here
-                </ContextMenu.Item>
-                <ContextMenu.Separator className="nv-sep" />
                 <ContextMenu.Item className="nv-item" onSelect={() => chartRef.current?.resetScales()}>
+                  <RotateCcw size={18} strokeWidth={1.5} aria-hidden />
                   <span className="flex-1">Reset chart view</span>
                   <Kbd>{shortcutLabel('Alt+R')}</Kbd>
                 </ContextMenu.Item>
                 <ContextMenu.Item className="nv-item" onSelect={() => drawingsUi.mgrRef.current?.paste()}>
+                  <ClipboardPaste size={18} strokeWidth={1.5} aria-hidden />
                   <span className="flex-1">Paste drawings</span>
                   <Kbd>{shortcutLabel('Ctrl+V')}</Kbd>
                 </ContextMenu.Item>
+                <ContextMenu.Separator className="nv-sep" />
                 <ContextMenu.Item className="nv-item" onSelect={() => s.openSearch('compare')}>
-                  Compare or add symbol…
+                  <GitCompareArrows size={18} strokeWidth={1.5} aria-hidden />
+                  <span className="flex-1">Compare or add symbol…</span>
                 </ContextMenu.Item>
                 <ContextMenu.Item className="nv-item" onSelect={() => s.setUi({ goToDateOpen: true })}>
-                  Go to date…
+                  <CalendarDays size={18} strokeWidth={1.5} aria-hidden />
+                  <span className="flex-1">Go to date…</span>
+                  <Kbd>{shortcutLabel('Alt+G')}</Kbd>
+                </ContextMenu.Item>
+                <ContextMenu.Separator className="nv-sep" />
+                <ContextMenu.Item className="nv-item" onSelect={() => s.setUi({ settingsOpen: true })}>
+                  <Settings size={18} strokeWidth={1.5} aria-hidden />
+                  <span className="flex-1">Settings…</span>
                 </ContextMenu.Item>
               </>
             )}

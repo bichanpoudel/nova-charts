@@ -221,8 +221,8 @@ describe('long / short position', () => {
     const def = getTool('long-position')!;
     const d = { ...drawingFor('long-position'), points: [{ time: 0, price: 100 }, { time: 4 * 60_000, price: 106 }, { time: 4 * 60_000, price: 97 }] };
     const texts = def.shapes(context(d, st)).flatMap((x) => (x.k === 'text' ? [x.text] : []));
-    expect(texts.some((t) => t.startsWith('Closed P&L: '))).toBe(true);
-    expect(texts.some((t) => t.startsWith('Target: 106.00'))).toBe(true);
+    expect(texts.some((t) => t.includes('Closed'))).toBe(true);
+    expect(texts.some((t) => t.startsWith('Target 106.00'))).toBe(true);
     const hs = def.handles!(d, context(d).toScreen);
     expect(hs.map((h) => h.cursor)).toEqual(['ns-resize', 'ns-resize', 'ew-resize', 'move']);
     // The target handle cannot cross the entry.
