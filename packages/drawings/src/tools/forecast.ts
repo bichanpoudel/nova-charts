@@ -217,7 +217,7 @@ function position(side: 'long' | 'short'): ToolDefinition {
     },
     // Target and stop on the left edge (drag up/down), width on the right edge (drag left/right), entry at the left middle.
     handles: (d, toScreen) => {
-      if (d.points.length < 3) return [{ p: toScreen(d.points[0]!), shape: 'square', cursor: 'move', drag: (o, to) => [to, ...o.slice(1)] }];
+      if (d.points.length < 3) return [{ p: toScreen(d.points[0]!), cursor: 'move', drag: (o, to) => [to, ...o.slice(1)] }];
       const [e, t, s] = d.points as [Anchor, Anchor, Anchor];
       const pe = toScreen(e);
       const pt = toScreen(t);
@@ -226,11 +226,10 @@ function position(side: 'long' | 'short'): ToolDefinition {
       const clampT = (price: number, o: Anchor[]): number => (sign > 0 ? Math.max(price, o[0]!.price) : Math.min(price, o[0]!.price));
       const clampS = (price: number, o: Anchor[]): number => (sign > 0 ? Math.min(price, o[0]!.price) : Math.max(price, o[0]!.price));
       return [
-        { p: { x: pe.x, y: pt.y }, shape: 'square', cursor: 'ns-resize', drag: (o, to) => [o[0]!, { ...o[1]!, price: clampT(to.price, o) }, o[2]!] },
-        { p: { x: pe.x, y: ps.y }, shape: 'square', cursor: 'ns-resize', drag: (o, to) => [o[0]!, o[1]!, { ...o[2]!, price: clampS(to.price, o) }] },
+        { p: { x: pe.x, y: pt.y }, cursor: 'ns-resize', drag: (o, to) => [o[0]!, { ...o[1]!, price: clampT(to.price, o) }, o[2]!] },
+        { p: { x: pe.x, y: ps.y }, cursor: 'ns-resize', drag: (o, to) => [o[0]!, o[1]!, { ...o[2]!, price: clampS(to.price, o) }] },
         {
           p: { x: pt.x, y: pe.y },
-          shape: 'square',
           cursor: 'ew-resize',
           drag: (o, to) => {
             const time = Math.max(to.time, o[0]!.time + 1);
@@ -239,7 +238,6 @@ function position(side: 'long' | 'short'): ToolDefinition {
         },
         {
           p: pe,
-          shape: 'square',
           cursor: 'move',
           // Entry price and start time; target and stop stay where they are (drag the body to move everything).
           drag: (o, to) => [{ time: Math.min(to.time, o[1]!.time - 1), price: to.price }, o[1]!, o[2]!],
@@ -285,9 +283,9 @@ function position(side: 'long' | 'short'): ToolDefinition {
       if (c.d.style.showLabels) {
         const cx = left + w / 2;
         const amount = (p: number): string => fmtMoney((p - e.price) * sign * qty);
-        out.push(pill(cx, yt + (sign > 0 ? -12 : 12), `Target: ${priceText(c, t.price)} (${pct(t.price)}) ${priceText(c, reward)}, Amount: ${amount(t.price)}`, th.up));
-        out.push(pill(cx, ys + (sign > 0 ? 12 : -12), `Stop: ${priceText(c, s.price)} (${pct(s.price)}) ${priceText(c, risk)}, Amount: ${amount(s.price)}`, th.down));
-        const rr = `Risk/Reward Ratio: ${(risk > 0 ? reward / risk : 0).toFixed(2)}`;
+        out.push(pill(left, yt + (sign > 0 ? -12 : 12), `Target: ${priceText(c, t.price)} (${pct(t.price)}) ${priceText(c, reward)}, Amount: ${amount(t.price)}`, th.up, { align: 'left' }));
+        out.push(pill(left, ys + (sign > 0 ? 12 : -12), `Stop: ${priceText(c, s.price)} (${pct(s.price)}) ${priceText(c, risk)}, Amount: ${amount(s.price)}`, th.down, { align: 'left' }));
+        const rr = `Risk/reward ratio: ${(risk > 0 ? reward / risk : 0).toFixed(2)}`;
         let head: string;
         let bg: string;
         if (outcome.status === 'waiting') {
@@ -298,7 +296,8 @@ function position(side: 'long' | 'short'): ToolDefinition {
           head = `${outcome.status === 'open' ? 'Open' : 'Closed'} P&L: ${fmtMoney(pnl)} (${pct(outcome.exitPrice)}), Qty: ${qty}`;
           bg = pnl >= 0 ? th.up : th.down;
         }
-        out.push(pill(cx, pe.y, `${head}\n${rr}`, bg));
+        // Just beside the entry line, on the profit side, so the line and its handles stay visible.
+        out.push(pill(cx, pe.y + (sign > 0 ? -22 : 22), `${head}\n${rr}`, bg));
       }
       return out;
     },
