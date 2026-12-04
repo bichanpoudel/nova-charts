@@ -29,7 +29,7 @@ pnpm docs:gen    # if you added indicators, drawing tools or Papaya built-ins
 
 - Read [AGENTS.md](AGENTS.md): it lists the repository layout and the rules (no core dependencies, no hard-coded colours, UTC milliseconds, declarative tools, store actions for terminal behaviour).
 - Every bug fix comes with a regression test; every new indicator with a known-value test.
-- Record architectural decisions in [DECISIONS.md](DECISIONS.md) and user-visible changes in [CHANGELOG.md](CHANGELOG.md).
+- Record architectural decisions in [DECISIONS.md](docs/project/DECISIONS.md) and user-visible changes in [CHANGELOG.md](CHANGELOG.md).
 - Only permissive licences (MIT, ISC, Apache-2.0, BSD) for new dependencies.
 - Say "compatible with Pine Script® syntax"; never call Papaya Script "Pine Script" (TradingView trademark).
 

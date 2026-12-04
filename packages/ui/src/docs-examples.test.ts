@@ -76,3 +76,25 @@ describe('docs examples', () => {
     expect(back[0]?.style.width).toBe(2);
   });
 });
+
+describe('README examples', () => {
+  it('the Papaya snippet compiles, its input key comes from the title ("length"), and it runs as an indicator', async () => {
+    const { compile, papayaIndicator } = await import('@nova-charts/papaya');
+    const { computeIndicator, registerIndicator, registerBuiltInIndicators } = await import('@nova-charts/indicators');
+    const src = `
+//@version=5
+indicator("My RSI")
+len = input.int(14, "Length")
+plot(ta.rsi(close, len), "RSI")
+`;
+    expect(compile(src).meta.inputs.map((i) => i.key)).toEqual(['length']);
+    registerBuiltInIndicators();
+    registerIndicator(papayaIndicator('papaya:readme-rsi', src));
+    const n = 60;
+    const close = Float64Array.from({ length: n }, (_, i) => 100 + Math.sin(i / 4) * 5);
+    const cols = { time: Float64Array.from({ length: n }, (_, i) => i * 60_000), open: close, high: close, low: close, close, volume: new Float64Array(n).fill(1), length: n };
+    const mine = Object.values(computeIndicator('papaya:readme-rsi', cols, { length: 14 }))[0]!;
+    const builtIn = computeIndicator('rsi', cols, { length: 14 })['v']!;
+    expect(mine[n - 1]).toBeCloseTo(builtIn[n - 1]!, 6);
+  });
+});

@@ -104,6 +104,7 @@ export function MenuItem({
   shortcut,
   icon,
   checked,
+  'data-testid': testId,
 }: {
   children: ReactNode;
   onSelect?: (e: Event) => void;
@@ -111,9 +112,10 @@ export function MenuItem({
   shortcut?: string;
   icon?: ReactNode;
   checked?: boolean;
+  'data-testid'?: string;
 }): JSX.Element {
   return (
-    <Menu.Item className="nv-item" disabled={disabled} onSelect={onSelect}>
+    <Menu.Item className="nv-item" disabled={disabled} onSelect={onSelect} data-testid={testId}>
       <span className="flex w-7 shrink-0 justify-center text-muted">{icon}</span>
       <span className="flex-1 truncate">{children}</span>
       {checked && <span className="text-accent">✓</span>}

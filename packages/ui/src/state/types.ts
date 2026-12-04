@@ -85,6 +85,8 @@ export interface Prefs {
   leftToolbar: boolean;
   /** Starred indicator types (shown first in the dialog). */
   favoriteIndicators: string[];
+  /** Saved sets of indicators (inputs and styles, without ids). */
+  indicatorTemplates: Array<{ name: string; indicators: Array<Omit<IndicatorInstance, 'id'>> }>;
   /** Price alerts (watched while the terminal is open). */
   alerts: PriceAlert[];
   alertSound: boolean;

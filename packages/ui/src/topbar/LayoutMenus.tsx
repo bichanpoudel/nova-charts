@@ -90,8 +90,6 @@ export function LayoutNameMenu({ storage }: { storage: LayoutStorage }): JSX.Ele
   const autosave = useTerminal((s) => s.prefs.autosave);
   const recentIds = useTerminal((s) => s.prefs.recentLayouts);
   const layoutId = useTerminal((s) => s.layout.id);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(name);
   const [recent, setRecent] = useState<LayoutMeta[]>([]);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const s = api.getState();
@@ -99,53 +97,39 @@ export function LayoutNameMenu({ storage }: { storage: LayoutStorage }): JSX.Ele
     const st = api.getState();
     return layoutThumbnail(st.layout.charts[st.layout.active]?.id);
   };
-  useEffect(() => setDraft(name), [name]);
 
   const refreshRecent = (): void => {
     void storage.list().then((all) => setRecent(recentIds.map((id) => all.find((m) => m.id === id)).filter((m): m is LayoutMeta => !!m && m.id !== layoutId)));
   };
 
   const statusText = status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Unsaved';
+  const rename = async (): Promise<void> => {
+    const n = await askText('Rename chart layout', name, { label: 'New layout name', okLabel: 'Rename' });
+    if (n) s.rename(n);
+  };
   return (
     <div className="flex items-center">
-      {editing ? (
-        <input
-          autoFocus
-          className="nv-input h-9 w-40"
-          value={draft}
-          aria-label="Layout name"
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => {
-            s.rename(draft);
-            setEditing(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-            if (e.key === 'Escape') {
-              setDraft(name);
-              setEditing(false);
-            }
-          }}
-        />
-      ) : (
-        <Tip label="Rename layout (double-click)">
-          <button type="button" className="h-10 max-w-[160px] truncate rounded-sm px-2 text-[15px] hover:bg-hover" onDoubleClick={() => setEditing(true)} onClick={() => setEditing(true)} data-testid="layout-name">
-            {name}
-          </button>
-        </Tip>
-      )}
-      <span className={cn('px-1 text-[13px]', status === 'unsaved' ? 'text-warn' : 'text-muted')} aria-live="polite" data-testid="save-status">
-        {statusText}
-      </span>
       <Menu.Root onOpenChange={(o) => o && refreshRecent()}>
-        <Tip label="Layout menu">
+        <Tip label={`Layout: ${name} · ${statusText}`}>
           <Menu.Trigger asChild>
-            <button type="button" className="inline-flex h-10 w-8 items-center justify-center rounded-sm hover:bg-hover" aria-label="Layout menu" data-testid="layout-menu">
-              <IconChevronDown size={18} />
+            <button type="button" className="inline-flex h-9 max-w-[240px] items-center gap-1.5 rounded-sm px-2 text-[15px] hover:bg-hover data-[state=open]:bg-hover" aria-label={`Layout menu: ${name}, ${statusText}`} data-testid="layout-menu" onDoubleClick={() => void rename()}>
+              <span className="truncate font-medium" data-testid="layout-name">
+                {name}
+              </span>
+              {/* A small dot says unsaved changes are pending; the full text is in the tooltip and menu. */}
+              <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', status === 'unsaved' ? 'bg-warn' : status === 'saving' ? 'bg-muted' : 'bg-transparent')} aria-hidden="true" />
+              <span className="sr-only" aria-live="polite" data-testid="save-status">
+                {statusText}
+              </span>
+              <IconChevronDown size={16} className="shrink-0 text-muted" />
             </button>
           </Menu.Trigger>
         </Tip>
         <MenuContent align="end" className="w-64">
+          <div className="px-3 pb-1 pt-2 text-[13px] text-muted" data-testid="save-status-label">
+            {statusText}
+            {autosave ? ' · autosave on' : ''}
+          </div>
           <MenuItem icon={<IconSave size={20} />} shortcut="Ctrl+S" onSelect={() => void s.save(thumb()).then(() => s.notify('Layout saved', 'success'))}>
             Save
           </MenuItem>
@@ -155,8 +139,8 @@ export function LayoutNameMenu({ storage }: { storage: LayoutStorage }): JSX.Ele
           }}>
             Save as…
           </MenuItem>
-          <MenuItem icon={<IconEdit size={20} />} onSelect={() => setEditing(true)}>
-            Rename
+          <MenuItem icon={<IconEdit size={20} />} onSelect={() => void rename()}>
+            Rename…
           </MenuItem>
           <MenuItem icon={<IconCopy size={20} />} onSelect={() => void s.copyLayout()}>
             Make a copy

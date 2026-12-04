@@ -1,8 +1,23 @@
 {
   "name": "@nova-charts/data",
-  "version": "1.0.0",
-  "description": "Data adapter interface and adapters (mock random walk, CSV, exchange feeds) for Nova Charts.",
+  "version": "1.1.0",
+  "description": "DataAdapter contract for Nova Charts (history, live updates, symbol search, events and news), trading sessions and market status, and a deterministic mock adapter.",
   "license": "MIT",
+  "keywords": [
+    "market-data",
+    "datafeed",
+    "trading",
+    "financial-charts"
+  ],
+  "homepage": "https://github.com/bichanpoudel/nova-charts/tree/main/packages/data#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bichanpoudel/nova-charts.git",
+    "directory": "packages/data"
+  },
+  "bugs": {
+    "url": "https://github.com/bichanpoudel/nova-charts/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./src/index.ts",
@@ -10,7 +25,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"

@@ -1,7 +1,7 @@
 import type { DataAdapter, ExchangeInfo, SymbolSearchResult, SymbolType } from '@nova-charts/data';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { IconHistory, IconSearch } from '../icons';
-import { cn, Highlight, Modal } from '../primitives';
+import { IconClose, IconHistory, IconSearch } from '../icons';
+import { cn, Highlight, Kbd, Modal } from '../primitives';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 
 const TABS: ReadonlyArray<{ id: SymbolType | 'all'; label: string }> = [
@@ -153,19 +153,20 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
     <Modal
       open={search.open}
       onOpenChange={(o) => (o ? undefined : api.getState().closeSearch())}
-      title={search.mode === 'compare' ? 'Compare or add symbol' : 'Symbol search'}
+      title={search.mode === 'compare' ? 'Compare symbol' : 'Symbol search'}
       wide
+      className="h-[min(680px,calc(100vh-80px))]"
     >
-      <div className="flex flex-col gap-2 border-b border-line p-3">
+      <div className="flex flex-col gap-3 border-b border-line px-4 pb-3 pt-3">
         <div className="relative">
-          <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <IconSearch size={20} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKey}
-            placeholder="Search symbol or name"
-            className="nv-input h-10 pl-10 text-[17px]"
+            placeholder="Symbol, name or ISIN"
+            className="h-12 w-full rounded-md border border-line bg-bg pl-11 pr-10 text-[17px] text-fg outline-none placeholder:text-muted focus:border-fg/50"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -173,27 +174,29 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
             aria-label="Search symbols"
             data-testid="symbol-search-input"
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Instrument type">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={cn('h-9 rounded-full px-3 text-[14px]', tab === t.id ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-hover hover:text-fg')}
-            >
-              {t.label}
+          {query && (
+            <button type="button" className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg" aria-label="Clear search" onClick={() => setQuery('')}>
+              <IconClose size={18} />
             </button>
-          ))}
-          <select
-            value={exchange}
-            onChange={(e) => setExchange(e.target.value)}
-            className="ml-auto h-9 rounded-sm border border-line bg-bg px-2 text-[14px] text-fg"
-            aria-label="Exchange"
-          >
-            <option value="">All exchanges</option>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" role="tablist" aria-label="Instrument type">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={cn('h-8 rounded-full border px-2.5 text-[14px] transition-colors', tab === t.id ? 'border-fg bg-fg font-medium text-bg' : 'border-line text-fg/80 hover:bg-hover hover:text-fg')}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <select value={exchange} onChange={(e) => setExchange(e.target.value)} className="h-8 w-36 shrink-0 rounded-full border border-line bg-bg px-3 text-[14px] text-fg outline-none hover:bg-hover" aria-label="Exchange">
+            <option value="">All sources</option>
             {exchanges.map((x) => (
               <option key={x.code} value={x.code}>
                 {x.code} · {x.name}
@@ -202,12 +205,12 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
           </select>
         </div>
       </div>
-      <div ref={listRef} id={listId} role="listbox" aria-label="Results" className="min-h-[240px] flex-1 overflow-y-auto p-1">
-        {rows.length === 0 && <div className="p-8 text-center text-muted">No symbols match “{query}”.</div>}
+      <div ref={listRef} id={listId} role="listbox" aria-label="Results" className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+        {rows.length === 0 && <div className="p-10 text-center text-muted">No symbols match “{query}”.</div>}
         {rows.map((r, i) => (
           <div key={`${r.symbol}-${i < recentCount ? 'r' : 'x'}`}>
-            {i === 0 && recentCount > 0 && <div className="nv-label">Recent</div>}
-            {i === recentCount && recentCount > 0 && <div className="nv-label">All results</div>}
+            {i === 0 && recentCount > 0 && <div className="nv-label px-2 pt-3">Recent</div>}
+            {i === recentCount && recentCount > 0 && <div className="nv-label px-2 pt-3">{query.trim() ? 'Results' : 'All symbols'}</div>}
             <div
               id={`${listId}-${i}`}
               data-index={i}
@@ -215,16 +218,16 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
               aria-selected={i === sel}
               onMouseEnter={() => setSel(i)}
               onClick={() => choose(r)}
-              className={cn('flex h-10 cursor-pointer items-center gap-3 rounded-sm px-3', i === sel && 'bg-hover')}
+              className={cn('flex h-12 cursor-pointer items-center gap-3 rounded-md px-2', i === sel && 'bg-hover')}
             >
-              <span className="w-4 text-muted">{i < recentCount ? <IconHistory size={18} /> : null}</span>
-              <span className="w-28 shrink-0 font-semibold">
+              <SymbolAvatar ticker={r.ticker} recent={i < recentCount} />
+              <span className="w-28 shrink-0 truncate font-semibold">
                 <Highlight text={r.ticker} query={query} />
               </span>
-              <span className="min-w-0 flex-1 truncate text-muted">
+              <span className="min-w-0 flex-1 truncate text-fg/75">
                 <Highlight text={r.name} query={query} />
               </span>
-              <span className="w-16 text-right text-[13px] text-muted">{TYPE_LABEL[r.type]}</span>
+              <span className="hidden w-16 text-right text-[13px] text-muted sm:block">{TYPE_LABEL[r.type]}</span>
               <span className="flex w-24 items-center justify-end gap-1.5 text-[14px]">
                 {r.exchange}
                 <CountryBadge {...(r.country ? { code: r.country } : {})} />
@@ -233,11 +236,32 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
           </div>
         ))}
       </div>
-      <div className="flex gap-4 border-t border-line px-4 py-2 text-[13px] text-muted">
-        <span>↑ ↓ to navigate</span>
-        <span>Enter to select</span>
-        <span>Esc to close</span>
+      <div className="flex gap-4 border-t border-line px-4 py-2.5 text-[13px] text-muted">
+        <span>
+          <Kbd>↑</Kbd> <Kbd>↓</Kbd> navigate
+        </span>
+        <span>
+          <Kbd>Enter</Kbd> select
+        </span>
+        <span>
+          <Kbd>Esc</Kbd> close
+        </span>
+        <span className="ml-auto">Simply start typing on the chart to search</span>
       </div>
     </Modal>
+  );
+}
+
+/** Round badge with the ticker's first letters; a clock marks recent symbols. */
+function SymbolAvatar({ ticker, recent }: { ticker: string; recent: boolean }): JSX.Element {
+  return (
+    <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-hover text-[12px] font-bold text-fg/80" aria-hidden="true">
+      {ticker.replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase()}
+      {recent && (
+        <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-surface text-muted">
+          <IconHistory size={12} />
+        </span>
+      )}
+    </span>
   );
 }

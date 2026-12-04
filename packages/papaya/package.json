@@ -1,8 +1,23 @@
 {
   "name": "@nova-charts/papaya",
-  "version": "1.0.0",
-  "description": "Papaya Script: a bar-by-bar scripting engine for custom indicators, compatible with Pine Script syntax (subset).",
+  "version": "1.1.0",
+  "description": "Papaya Script: a bar-by-bar scripting engine for custom chart indicators, compatible with Pine Script® syntax (a large subset).",
   "license": "MIT",
+  "keywords": [
+    "scripting-language",
+    "custom-indicators",
+    "pine-script-syntax",
+    "technical-analysis"
+  ],
+  "homepage": "https://github.com/bichanpoudel/nova-charts/tree/main/packages/papaya#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bichanpoudel/nova-charts.git",
+    "directory": "packages/papaya"
+  },
+  "bugs": {
+    "url": "https://github.com/bichanpoudel/nova-charts/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./src/index.ts",
@@ -10,7 +25,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"

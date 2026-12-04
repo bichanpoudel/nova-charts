@@ -16,13 +16,13 @@ import {
   IconSearch,
   IconSettings,
   IconSun,
-  IconTemplates,
+  IconChevronDown,
   IconTrash,
   IconUndo,
   IconSidebar,
 } from './icons';
 import { BarButton, Divider, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from './primitives';
-import { activeChart, useTerminal, useTerminalApi } from './state/store';
+import { activeChart, newId, useTerminal, useTerminalApi } from './state/store';
 import { ChartTypeMenu } from './topbar/ChartTypeMenu';
 import { IntervalMenu } from './topbar/IntervalMenu';
 import { LayoutGridMenu, LayoutNameMenu } from './topbar/LayoutMenus';
@@ -33,58 +33,84 @@ import { askText } from './AppDialog';
 type Tier = 'wide' | 'mid' | 'narrow' | 'tiny';
 const tierFor = (w: number): Tier => (w >= 1180 ? 'wide' : w >= 860 ? 'mid' : w >= 560 ? 'narrow' : 'tiny');
 
+/** The ⌄ next to Indicators: indicator templates (saved sets) and chart templates (type and scale). */
 function TemplatesMenu(): JSX.Element {
   const api = useTerminalApi();
   const templates = useTerminal((s) => s.prefs.chartTemplates);
+  const indTemplates = useTerminal((s) => s.prefs.indicatorTemplates);
   const chart = useTerminal(activeChart);
   const s = api.getState();
+  const del = (onDelete: () => void, label: string): JSX.Element => (
+    <button
+      type="button"
+      aria-label={`Delete template ${label}`}
+      className="rounded-sm p-0.5 text-muted opacity-0 hover:text-down group-hover:opacity-100 group-data-[highlighted]:opacity-100"
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onDelete();
+      }}
+    >
+      <IconTrash size={17} />
+    </button>
+  );
   return (
     <Menu.Root>
-      <Tip label="Templates">
+      <Tip label="Indicator and chart templates">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover" aria-label="Templates">
-            <IconTemplates />
+          <button type="button" className="-ml-1 inline-flex h-9 w-6 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg data-[state=open]:bg-hover" aria-label="Templates" data-testid="templates-menu">
+            <IconChevronDown size={16} />
           </button>
         </Menu.Trigger>
       </Tip>
-      <MenuContent className="w-64">
+      <MenuContent className="w-72">
+        <MenuLabel>Indicator templates</MenuLabel>
+        {indTemplates.length === 0 && <div className="px-3 pb-1 text-[14px] text-muted">Save the indicators on this chart to add them anywhere in one click.</div>}
+        {indTemplates.map((t) => (
+          <Menu.Item key={t.name} className="nv-item group" onSelect={() => s.updateChart({ indicators: t.indicators.map((i) => ({ ...i, id: newId('i') })) })} data-testid="indicator-template">
+            <span className="flex-1 truncate">{t.name}</span>
+            <span className="text-[13px] text-muted">{t.indicators.length}</span>
+            {del(() => s.setPrefs({ indicatorTemplates: api.getState().prefs.indicatorTemplates.filter((x) => x.name !== t.name) }), t.name)}
+          </Menu.Item>
+        ))}
+        <MenuItem
+          icon={<IconPlus size={18} />}
+          disabled={!chart.indicators?.length}
+          onSelect={async () => {
+            const list = activeChart(api.getState()).indicators ?? [];
+            const name = await askText('Save indicator template', `Template ${indTemplates.length + 1}`, { label: 'Template name', okLabel: 'Save' });
+            if (!name || !list.length) return;
+            const indicators = list.map(({ id: _id, ...rest }) => rest);
+            s.setPrefs({ indicatorTemplates: [...api.getState().prefs.indicatorTemplates.filter((x) => x.name !== name), { name, indicators }] });
+            s.notify(`Template “${name}” saved`, 'success');
+          }}
+          data-testid="save-indicator-template"
+        >
+          Save indicator template…
+        </MenuItem>
+        <MenuSep />
         <MenuLabel>Chart templates</MenuLabel>
-        {templates.length === 0 && <div className="px-3 py-2 text-[14px] text-muted">Save the current chart type and scale as a reusable template.</div>}
+        {templates.length === 0 && <div className="px-3 pb-1 text-[14px] text-muted">Save the chart type and scale as a reusable template.</div>}
         {templates.map((t) => (
           <Menu.Item key={t.name} className="nv-item group" onSelect={() => s.updateChart({ style: t.style, scaleMode: t.scaleMode, inverted: t.inverted })}>
             <span className="flex-1 truncate">{t.name}</span>
             <span className="text-[13px] text-muted">{chartStyleInfo(t.style).label}</span>
-            <button
-              type="button"
-              aria-label={`Delete template ${t.name}`}
-              className="rounded-sm p-0.5 text-muted opacity-0 hover:text-down group-hover:opacity-100 group-data-[highlighted]:opacity-100"
-              onPointerDown={(e) => e.stopPropagation()}
-                    onPointerUp={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                s.setPrefs({ chartTemplates: templates.filter((x) => x.name !== t.name) });
-              }}
-            >
-              <IconTrash size={18} />
-            </button>
+            {del(() => s.setPrefs({ chartTemplates: templates.filter((x) => x.name !== t.name) }), t.name)}
           </Menu.Item>
         ))}
-        <MenuSep />
         <MenuItem
           icon={<IconPlus size={18} />}
           onSelect={async () => {
-            const name = await askText('Save chart template', `${chartStyleInfo(chart.style).label} ${chart.scaleMode}`);
+            const name = await askText('Save chart template', `${chartStyleInfo(chart.style).label} ${chart.scaleMode}`, { label: 'Template name', okLabel: 'Save' });
             if (!name) return;
             s.setPrefs({ chartTemplates: [...templates.filter((x) => x.name !== name), { name, style: chart.style, scaleMode: chart.scaleMode, inverted: chart.inverted }] });
             s.notify(`Template “${name}” saved`, 'success');
           }}
         >
-          Save current as template…
+          Save chart template…
         </MenuItem>
-        <MenuSep />
-        <MenuLabel>Indicator templates</MenuLabel>
-        <div className="px-3 pb-2 text-[14px] text-muted">Available once indicators are added (Indicators dialog).</div>
       </MenuContent>
     </Menu.Root>
   );

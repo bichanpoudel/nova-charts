@@ -4,7 +4,7 @@
 
 | Step | Status | Evidence |
 | --- | --- | --- |
-| 0. Audit | done | `AUDIT.md`, `audit/` screenshots and logs |
+| 0. Audit | done | [AUDIT.md](AUDIT.md) |
 | P0/P1 defects A1–A5 | fixed, each with a regression test | `AUDIT.md` defect table |
 | 2. Zoom and scroll | done except remembered right offset (needs settings, §5) | `e2e/zoom.spec.ts`, `scales.test.ts`, `decimation.test.ts` |
 | 3–4. Top bar, header, bottom bar | done (indicator legend rows wait for §6) | `e2e/terminal.spec.ts` (12 flows), `audit/visual-*.png` |
@@ -23,10 +23,11 @@
 | Toolbar fly-outs and text editing | done: fly-outs grouped like trading terminals (Lines / Channels / Pitchforks, Fibonacci / Gann, Forecasting / Volume-based / Measurers, Brushes / Arrows / Shapes, Text and notes / Content), separators, 24 px icons, current tool highlighted, search only on long lists; cursor menu with Eraser apart; emoji picker with group tabs and Emojis / Symbols tabs (symbols take the drawing colour); text editor fixed for two-click tools and redone in place | `e2e/drawings.spec.ts` (2 new) |
 | Chart chrome, legends, indicator settings, tool sweep | done: brand mark only in the top bar; watermark is a single-colour mark that shows its name on hover; market status is a dot with a tooltip; larger symbol and OHLCV text; hidden indicators keep a dimmed name and a crossed eye; quiet "indicators hidden" hint; indicator settings with Inputs / Style tabs, per-plot visibility, colour palette and thickness (`widths`, `plotHidden` on instances); text drawings readable and offset from their handle; every one of the 95 tools drawn by script, all create and return to the cursor | `sanitize.test.ts`, `e2e/indicators.spec.ts` (1 new), `e2e/drawings.spec.ts` |
 | Right sidebar, events, final polish | done: right sidebar (rail + watchlist / alerts / object tree / news and events), news and events markers with cards, volume legend row, drawing-toolbar hide tab, zoom out, slower wheel zoom, market status card with session bar, bottom bar regrouped, fly-outs without scrollbars, production build checked | `data.test.ts`, `e2e/panels.spec.ts`, `e2e/zoom.spec.ts` |
+| Library-first release prep | done: README and docs index lead with the engine; per-package READMEs and npm metadata; llms.txt rewritten; terminal styling documented; internal notes in docs/project/, audit/ removed; top bar (interval button, Indicators ⌄ templates, layout name menu, rename dialog) and symbol search redesigned | `docs-examples.test.ts` (README), `e2e/terminal.spec.ts`, `e2e/indicators.spec.ts` |
 | Next | indicator-based alerts, server-side alerts, order entry hooks, mobile layout pass, indicator-on-indicator | |
 | 5, 8–13 | pending | |
 
-Test counts: 139 unit, 48 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 140 unit, 49 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

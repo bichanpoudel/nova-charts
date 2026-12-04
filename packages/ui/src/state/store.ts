@@ -39,7 +39,7 @@ export function newLayoutDoc(name = 'Untitled layout', chart?: Partial<ChartSlot
 
 export const DEFAULT_PREFS: Prefs = {
   theme: 'dark',
-  favIntervals: ['1m', '5m', '15m', '1h', '4h', '1D'],
+  favIntervals: [],
   favStyles: ['candles', 'line', 'area'],
   recentSymbols: [],
   recentLayouts: [],
@@ -62,6 +62,7 @@ export const DEFAULT_PREFS: Prefs = {
   recentEmoji: [],
   scripts: [],
   favoriteIndicators: [],
+  indicatorTemplates: [],
   watchlist: [],
   rightSidebar: false,
   rightPanel: 'watchlist',
@@ -73,6 +74,7 @@ export const DEFAULT_PREFS: Prefs = {
   chart: { upColor: null, downColor: null, background: null, gridVertical: true, gridHorizontal: true, crosshair: 'free', fontSize: 13, showVolume: true, showPriceLine: true, showCountdown: true, showEvents: true },
 };
 
+const OLD_FAV_INTERVALS = '1m,5m,15m,1h,4h,1D';
 const PREFS_KEY = `${BRAND.storagePrefix}:prefs`;
 const LAST_LAYOUT_KEY = `${BRAND.storagePrefix}:last-layout`;
 
@@ -80,6 +82,8 @@ function loadPrefs(): Prefs {
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<Prefs>;
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return DEFAULT_PREFS;
+    // The old default starred six intervals; treat an untouched list as the new empty default.
+    if (Array.isArray(saved.favIntervals) && saved.favIntervals.join() === OLD_FAV_INTERVALS) delete saved.favIntervals;
     return { ...DEFAULT_PREFS, ...saved, chart: { ...DEFAULT_PREFS.chart, ...(saved.chart ?? {}) }, scripts: Array.isArray(saved.scripts) ? saved.scripts : [], alerts: Array.isArray(saved.alerts) ? saved.alerts : [] };
   } catch {
     return DEFAULT_PREFS;

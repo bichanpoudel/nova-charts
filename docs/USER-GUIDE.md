@@ -5,7 +5,7 @@ Everything you can do in the Nova Charts terminal, screen by screen. Press **?**
 ## The screen
 
 ```
-┌ Top bar: logo · symbol · intervals · chart type · Indicators · templates · alerts · replay · undo/redo · layout · settings · [sidebar] ┐
+┌ Top bar: logo · symbol · interval · chart type · Indicators ⌄ · alerts · replay · undo/redo · grid · layout name ⌄ · settings · [sidebar] ┐
 │ Drawing │ Chart (price pane + indicator panes)                                       │ Panel       │ Rail     │
 │ toolbar │ news and events markers along the bottom                                   │ (watchlist, │ (icons)  │
 │ (‹ hide)│                                                                            │ alerts…)    │          │
@@ -16,7 +16,7 @@ Everything you can do in the Nova Charts terminal, screen by screen. Press **?**
 
 - **Change symbol:** click the symbol in the top bar, press **/**, or just start typing a ticker. Use the exchange and type filters in the search box; recent symbols appear first.
 - **Compare:** the **+** next to the symbol overlays other symbols as lines (shown as percent change).
-- **Interval:** pick one from the top bar, or type a number on the chart (`5` then Enter = 5 minutes; `4h`, `1D`, `1W` work too). Star intervals to keep them in the top bar.
+- **Interval:** pick one from the top bar, or type a number on the chart (`5` then Enter = 5 minutes; `4h`, `1D`, `1W` work too). The interval button shows the current one (D, 4h, 15m…); its menu groups intervals by unit (click a heading to fold it). Star intervals to keep them as one-click buttons next to it.
 - **Date range:** the bottom bar's 1D … All buttons pick a sensible interval and zoom to that period. The calendar button (Alt+G) jumps to a date.
 
 ## Moving around the chart
@@ -32,7 +32,7 @@ Everything you can do in the Nova Charts terminal, screen by screen. Press **?**
 
 ## Chart types
 
-Candles, hollow candles, bars, line (with markers, step), area, HLC area, baseline, columns, high-low, Heikin Ashi, Renko, Kagi, Line break, Range, Point & figure. Choose from the chart-type button. Templates (the grid button) save a style and scale combination for reuse.
+Candles, hollow candles, bars, line (with markers, step), area, HLC area, baseline, columns, high-low, Heikin Ashi, Renko, Kagi, Line break, Range, Point & figure. Choose from the chart-type button. Chart templates (the ⌄ next to Indicators) save a style and scale combination for reuse.
 
 ## Indicators
 
@@ -102,7 +102,8 @@ Click **Papaya Script** in the bottom bar. Write an indicator in a language comp
 ## Layouts
 
 - **Grid:** the grid button splits the screen into 2–16 charts. The active chart has a highlighted frame; symbols, intervals, crosshair and drawings can be synced.
-- **Save:** Ctrl+S (autosave is on by default). Use *Save as*, *Rename*, *Make a copy*, *Export* and *Import* from the layout menu; **.** opens the layout list.
+- **Save:** Ctrl+S (autosave is on by default). Click the layout name at the top right for *Save as*, *Rename…*, *Make a copy*, *Export* and *Import*; a small dot after the name means unsaved changes. **.** opens the layout list.
+- **Indicator templates:** the ⌄ next to *Indicators* saves the indicators on the chart (with their settings and colours) as a template and adds them to any chart in one click.
 - **Snapshots:** the camera button (Alt+S) downloads or copies an image of the chart.
 
 ## About the link in the corner

@@ -36,7 +36,7 @@ test('alert from the chart context menu is prefilled with the clicked price', as
   expect(v).toBeGreaterThan(0);
   await page.getByTestId('alert-create').click();
   await page.keyboard.press('Escape');
-  await page.screenshot({ path: 'audit/visual-alert-line.png' });
+  await page.screenshot({ path: 'test-results/visual/alert-line.png' });
 });
 
 test('bar replay: pick a bar, step, play, exit back to live', async ({ page }) => {
@@ -53,7 +53,7 @@ test('bar replay: pick a bar, step, play, exit back to live', async ({ page }) =
   await expect.poll(() => page.evaluate(() => window.__nova!.chart.mainSeries()!.store.length)).toBe(n0 + 1);
   await page.getByTestId('replay-play').click();
   await expect.poll(() => page.evaluate(() => window.__nova!.chart.mainSeries()!.store.length), { timeout: 5000 }).toBeGreaterThan(n0 + 2);
-  await page.screenshot({ path: 'audit/visual-replay.png' });
+  await page.screenshot({ path: 'test-results/visual/replay.png' });
   await page.getByTestId('replay-exit').click();
   await expect.poll(() => page.evaluate(() => window.__nova!.chart.mainSeries()!.store.length)).toBe(total);
   expect(errors).toEqual([]);

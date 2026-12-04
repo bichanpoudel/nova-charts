@@ -9,6 +9,8 @@ interface Req {
   kind: 'prompt' | 'confirm';
   title: string;
   message?: string;
+  /** Label above the text field. */
+  label?: string;
   value?: string;
   okLabel?: string;
   danger?: boolean;
@@ -27,7 +29,7 @@ function request(r: Omit<Req, 'resolve'>): Promise<string | boolean | null> {
 }
 
 /** Ask for a line of text. Resolves to null when cancelled. */
-export async function askText(title: string, value = '', opts: { message?: string; okLabel?: string } = {}): Promise<string | null> {
+export async function askText(title: string, value = '', opts: { message?: string; label?: string; okLabel?: string } = {}): Promise<string | null> {
   const v = await request({ kind: 'prompt', title, value, ...opts });
   return typeof v === 'string' ? v : null;
 }
@@ -68,11 +70,17 @@ export function AppDialogHost(): JSX.Element {
     } else close(true);
   };
   return (
-    <Modal open={!!req} onOpenChange={(o) => !o && close(req?.kind === 'confirm' ? false : null)} title={req?.title ?? ''}>
-      <form onSubmit={submit} className="flex w-[min(440px,calc(100vw-32px))] flex-col gap-3 p-5" data-testid="app-dialog">
+    <Modal open={!!req} onOpenChange={(o) => !o && close(req?.kind === 'confirm' ? false : null)} title={req?.title ?? ''} className="w-[min(460px,calc(100vw-24px))]">
+      <form onSubmit={submit} className="flex w-full flex-col gap-3 p-5" data-testid="app-dialog">
         {req?.message && <p className="text-muted">{req.message}</p>}
+        {req?.kind === 'prompt' && req.label && (
+          <label htmlFor="nv-app-dialog-input" className="-mb-1.5 text-[14px] text-muted">
+            {req.label}
+          </label>
+        )}
         {req?.kind === 'prompt' && (
           <input
+            id="nv-app-dialog-input"
             ref={input}
             autoFocus
             maxLength={120}
@@ -80,7 +88,7 @@ export function AppDialogHost(): JSX.Element {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onFocus={(e) => e.currentTarget.select()}
-            aria-label={req.title}
+            aria-label={req.label ?? req.title}
             data-testid="app-dialog-input"
           />
         )}
@@ -91,7 +99,7 @@ export function AppDialogHost(): JSX.Element {
           <button
             type="submit"
             autoFocus={req?.kind === 'confirm'}
-            className={cn('h-10 rounded-md px-5 font-medium', req?.danger ? 'bg-down text-white hover:bg-down/90' : 'bg-accent text-accent-fg hover:bg-accent-hover')}
+            className={cn('h-10 rounded-md px-5 font-medium', req?.danger ? 'bg-down text-accent-fg hover:bg-down/90' : 'bg-fg text-bg hover:opacity-90')}
             data-testid="app-dialog-ok"
           >
             {req?.okLabel ?? (req?.kind === 'confirm' ? 'Confirm' : 'Save')}

@@ -61,7 +61,7 @@ test('watchlist: open, seeded with live quotes, switch symbol, add and remove', 
   await page.getByTestId('watch-search').fill(sym!.split(':').pop()!);
   await page.getByTestId('watch-search').press('Enter');
   await expect(wl.getByTestId('watch-row')).toHaveCount(n);
-  await page.screenshot({ path: 'audit/visual-watchlist.png' });
+  await page.screenshot({ path: 'test-results/visual/watchlist.png' });
   expect(errors).toEqual([]);
 });
 

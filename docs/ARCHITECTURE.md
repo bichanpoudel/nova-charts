@@ -1,6 +1,6 @@
 # Architecture
 
-How Nova Charts is put together, for developers who extend or embed it. Decisions and their reasons are logged in [DECISIONS.md](../DECISIONS.md).
+How Nova Charts is put together, for developers who extend or embed it. Decisions and their reasons are logged in [DECISIONS.md](project/DECISIONS.md).
 
 ## Packages and dependencies
 

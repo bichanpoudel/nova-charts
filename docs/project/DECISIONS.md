@@ -44,7 +44,7 @@ Architecture and product decisions, newest last. Each entry states what was deci
 
 ## Iteration 2
 
-**D20. Audit before features.** `AUDIT.md` lists every spec item with status, severity and file. `scripts/audit-ui.mjs` clicks every control against a running preview and saves screenshots to `audit/`.
+**D20. Audit before features.** `AUDIT.md` lists every spec item with status, severity and file. The browser suite (`pnpm e2e`) now covers the controls and saves screenshots to `test-results/visual/`.
 
 **D21. ESLint 10 flat config.** typescript-eslint (recommended + `no-explicit-any` as an error + consistent type imports) and react-hooks rules. `pnpm lint` runs with `--max-warnings=0`. Intentional hook dependency exceptions carry an inline reason.
 
@@ -137,3 +137,9 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-U13. Events come from the adapter, are cached per symbol and rendered as text.** `getEvents` is called once per symbol for a wide window; markers are DOM over the canvas (few, interactive, accessible) and group when closer than a marker's width. Titles are never parsed as HTML and only https links are shown, since event feeds are third-party text.
 
 **D-U14. Wheel zoom is capped per event.** A fixed log-factor per pixel (0.001, about 10% per notch) with a cap of 0.12 per event keeps fast wheels and high-resolution mice from jumping several zoom levels at once.
+
+**D-R1. A library first, a terminal second.** The repository presents the engine and its packages as the product; `@nova-charts/ui`'s `<Terminal>` is a reference UI that uses only public APIs. This keeps the core usable in any framework and makes clear which parts are stable API.
+
+**D-R2. Internal process files live under `docs/project/`.** The decision log, progress table and defect log stay in the repository for contributors and coding agents, but out of the root. Test screenshots go to the ignored `test-results/` folder instead of being committed.
+
+**D-U15. Neutral emphasis for selection.** The selected interval, category chip and primary dialog button use the text colour inverted (`bg-fg text-bg`) rather than the accent, which stays for focus and active toggles. It reads calmer and works the same in both themes.

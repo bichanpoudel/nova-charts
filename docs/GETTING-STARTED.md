@@ -100,6 +100,33 @@ export function App() {
 }
 ```
 
+### Styling the terminal
+
+The terminal's DOM is styled with Tailwind CSS v3 classes whose colours, fonts and radii all point at the design tokens. Your app compiles them:
+
+```css
+/* app.css */
+@import '@nova-charts/ui/theme.css';   /* tokens as CSS variables, menus, dialogs */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```
+
+```js
+// tailwind.config.js
+import nova from '@nova-charts/ui/tailwind-preset';
+
+export default {
+  presets: [nova],
+  content: [
+    './src/**/*.{ts,tsx,html}',
+    './node_modules/@nova-charts/ui/{src,dist}/**/*.{js,ts,tsx}',   // the terminal's own classes
+  ],
+};
+```
+
+Inside this repository, `apps/demo/vite.config.ts` shows the same setup. The canvas (the engine, `<NovaChart>`, the web component) needs no CSS at all.
+
 `TerminalProps`:
 
 | Prop | Meaning |

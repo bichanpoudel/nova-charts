@@ -19,9 +19,9 @@ Nova Charts: a white-label, MIT-licensed financial charting engine and React tra
 | `apps/demo` | Vite demo app; exposes `window.__nova` for tests. |
 | `e2e/` | Playwright browser tests. |
 | `docs/` | Usage guides: getting started, data adapters, drawings, automation. |
-| `PROGRESS.md` | What is done and what is next. Update it when you finish a section. |
-| `DECISIONS.md` | Numbered architecture decisions with reasons. Add an entry for each new one. |
-| `AUDIT.md` | Defects found and fixed, each with its regression test. |
+| `docs/project/PROGRESS.md` | What is done and what is next. Update it when you finish a section. |
+| `docs/project/DECISIONS.md` | Numbered architecture decisions with reasons. Add an entry for each new one. |
+| `docs/project/AUDIT.md` | Defects found and fixed, each with its regression test. |
 
 ## Commands
 
@@ -65,4 +65,4 @@ pnpm dev           # demo at http://localhost:5173
 
 ## Commits
 
-One commit per finished section, with a message listing what changed and the test counts. Update `PROGRESS.md` in the same commit.
+One commit per finished section, with a message listing what changed and the test counts. Update `docs/project/PROGRESS.md` in the same commit.

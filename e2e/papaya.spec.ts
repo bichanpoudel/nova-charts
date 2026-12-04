@@ -67,7 +67,7 @@ test('write a script, see errors, autocomplete, add it to the chart and edit it 
   await page.reload();
   await page.waitForFunction(() => window.__nova?.ready === true);
   await expect(page.getByTestId('indicator-legend')).toContainText('PRSI 21');
-  await page.screenshot({ path: 'audit/visual-papaya.png' });
+  await page.screenshot({ path: 'test-results/visual/papaya.png' });
   expect(errors).toEqual([]);
 });
 

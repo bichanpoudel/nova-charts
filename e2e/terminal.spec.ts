@@ -61,6 +61,13 @@ test('interval dropdown, favourite star and type-a-number box', async ({ page })
   await page.keyboard.press('Escape');
   await expect(page.getByRole('group', { name: 'Favourite intervals' }).getByRole('button', { name: '2h' })).toBeVisible();
 
+  // Rarely used groups start folded and open on click.
+  await page.getByTestId('interval-menu').click();
+  await expect(page.getByTestId('interval-1s')).toHaveCount(0);
+  await page.getByTestId('interval-group-Seconds').click();
+  await expect(page.getByTestId('interval-1s')).toBeVisible();
+  await page.keyboard.press('Escape');
+
   await page.locator('[data-testid="chart-0"]').click({ position: { x: 300, y: 300 } });
   await page.keyboard.press('1');
   await page.keyboard.press('5');
@@ -113,9 +120,12 @@ test('undo and redo across chart changes', async ({ page }) => {
 
 test('save, rename, reload and reopen a layout', async ({ page }) => {
   await open(page);
-  await page.getByTestId('layout-name').click();
-  await page.getByRole('textbox', { name: 'Layout name' }).fill('Swing setup');
-  await page.keyboard.press('Enter');
+  // Rename from the layout menu: a "Rename chart layout" dialog.
+  await page.getByTestId('layout-menu').click();
+  await page.getByRole('menuitem', { name: 'Rename…' }).click();
+  await expect(page.getByTestId('app-dialog')).toContainText('New layout name');
+  await page.getByRole('textbox', { name: 'New layout name' }).fill('Swing setup');
+  await page.getByRole('button', { name: 'Rename' }).click();
   await page.getByTestId('interval-menu').click();
   await page.getByTestId('interval-1D').click();
   await waitReady(page);

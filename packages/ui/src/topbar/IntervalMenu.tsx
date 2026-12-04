@@ -3,7 +3,7 @@ import * as Popover from '@radix-ui/react-popover';
 import { parseInterval } from '@nova-charts/core';
 import { useState } from 'react';
 import { IconChevronDown, IconPlus, IconStar } from '../icons';
-import { cn, MenuContent, MenuLabel, MenuSep, Modal, Tip } from '../primitives';
+import { cn, MenuContent, MenuSep, Modal, Tip } from '../primitives';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 
 export const INTERVAL_GROUPS: ReadonlyArray<{ label: string; items: string[] }> = [
@@ -52,6 +52,11 @@ function sortIntervals(list: string[]): string[] {
   return [...list].sort((a, b) => parseInterval(a).ms - parseInterval(b).ms);
 }
 
+/** Short top-bar label: "D", "W", "M" for single days/weeks/months, otherwise the interval as is ("4h", "15m"). */
+export function intervalShortLabel(iv: string): string {
+  return iv === '1D' ? 'D' : iv === '1W' ? 'W' : iv === '1M' ? 'M' : iv;
+}
+
 export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
   const api = useTerminalApi();
   const chart = useTerminal(activeChart);
@@ -59,6 +64,8 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
   const custom = useTerminal((s) => s.prefs.customIntervals);
   const [customOpen, setCustomOpen] = useState(false);
   const [customText, setCustomText] = useState('');
+  // Collapsed groups (Ticks and Seconds start folded: rarely used).
+  const [folded, setFolded] = useState<Record<string, boolean>>({ Ticks: true, Seconds: true });
   const s = api.getState();
   const set = (iv: string): void => s.updateChart({ interval: iv });
   const toggleFav = (iv: string): void => {
@@ -69,7 +76,7 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
 
   return (
     <div className="flex items-center">
-      {!compact && (
+      {!compact && favs.length > 0 && (
         <div className="flex items-center" role="group" aria-label="Favourite intervals">
           {favs.map((iv) => (
             <Tip key={iv} label={intervalLongName(iv)}>
@@ -77,9 +84,9 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
                 type="button"
                 onClick={() => set(iv)}
                 aria-pressed={chart.interval === iv}
-                className={cn('h-10 rounded-sm px-1.5 text-[15px] hover:bg-hover', chart.interval === iv ? 'text-accent' : 'text-fg')}
+                className={cn('h-9 min-w-9 rounded-sm px-1.5 text-[15px] hover:bg-hover', chart.interval === iv ? 'font-semibold text-fg' : 'text-fg/75')}
               >
-                {iv}
+                {intervalShortLabel(iv)}
               </button>
             </Tip>
           ))}
@@ -90,42 +97,68 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
           <Menu.Trigger asChild>
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-0.5 rounded-sm px-1.5 text-[15px] hover:bg-hover"
+              className="inline-flex h-9 min-w-9 items-center justify-center gap-0.5 rounded-sm px-2 text-[15px] font-semibold hover:bg-hover data-[state=open]:bg-hover"
               aria-label={`Interval: ${intervalLongName(chart.interval)}`}
               data-testid="interval-menu"
             >
-              {(compact || !favs.includes(chart.interval)) && <span className="text-accent">{chart.interval}</span>}
-              <IconChevronDown size={18} />
+              {(compact || !favs.includes(chart.interval)) && <span>{intervalShortLabel(chart.interval)}</span>}
+              {!compact && favs.includes(chart.interval) && <IconChevronDown size={16} />}
             </button>
           </Menu.Trigger>
         </Tip>
-        <MenuContent className="w-60">
-          {groups.map((g, gi) => (
-            <div key={g.label}>
-              {gi > 0 && <MenuSep />}
-              <MenuLabel>{g.label}</MenuLabel>
-              {g.items.map((iv) => (
-                <Menu.Item key={iv} className="nv-item group" onSelect={() => set(iv)} data-testid={`interval-${iv}`}>
-                  <span className={cn('flex-1', chart.interval === iv && 'text-accent')}>{intervalLongName(iv)}</span>
-                  <button
-                    type="button"
-                    aria-label={favs.includes(iv) ? `Remove ${iv} from favourites` : `Add ${iv} to favourites`}
-                    aria-pressed={favs.includes(iv)}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      toggleFav(iv);
-                    }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onPointerUp={(e) => e.stopPropagation()}
-                    className={cn('rounded-sm p-0.5 hover:bg-raised', favs.includes(iv) ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100 group-data-[highlighted]:opacity-100')}
-                  >
-                    <IconStar size={18} fill={favs.includes(iv) ? 'currentColor' : 'none'} />
-                  </button>
-                </Menu.Item>
-              ))}
-            </div>
-          ))}
+        <MenuContent className="w-60 py-1">
+          {groups.map((g, gi) => {
+            const isFolded = !!folded[g.label] && !g.items.includes(chart.interval);
+            return (
+              <div key={g.label} role="group" aria-label={g.label}>
+                {gi > 0 && <MenuSep />}
+                <button
+                  type="button"
+                  className="flex h-8 w-full items-center justify-between rounded-sm px-2 text-[12px] font-semibold uppercase tracking-wide text-muted hover:text-fg"
+                  aria-expanded={!isFolded}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setFolded({ ...folded, [g.label]: !isFolded });
+                  }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  data-testid={`interval-group-${g.label}`}
+                >
+                  {g.label}
+                  <IconChevronDown size={16} className={cn('transition-transform', !isFolded && 'rotate-180')} />
+                </button>
+                {!isFolded &&
+                  g.items.map((iv) => {
+                    const cur = chart.interval === iv;
+                    return (
+                      <Menu.Item
+                        key={iv}
+                        className={cn('nv-item group', cur && 'bg-fg font-medium text-bg data-[highlighted]:bg-fg hover:bg-fg')}
+                        onSelect={() => set(iv)}
+                        data-testid={`interval-${iv}`}
+                        aria-current={cur || undefined}
+                      >
+                        <span className="flex-1">{intervalLongName(iv)}</span>
+                        <button
+                          type="button"
+                          aria-label={favs.includes(iv) ? `Remove ${iv} from favourites` : `Add ${iv} to favourites`}
+                          aria-pressed={favs.includes(iv)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleFav(iv);
+                          }}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onPointerUp={(e) => e.stopPropagation()}
+                          className={cn('rounded-sm p-0.5', favs.includes(iv) ? 'text-warn' : cn('opacity-0 group-hover:opacity-100 group-data-[highlighted]:opacity-100', cur ? 'text-bg' : 'text-muted'))}
+                        >
+                          <IconStar size={17} fill={favs.includes(iv) ? 'currentColor' : 'none'} />
+                        </button>
+                      </Menu.Item>
+                    );
+                  })}
+              </div>
+            );
+          })}
           <MenuSep />
           <Menu.Item className="nv-item" onSelect={() => setCustomOpen(true)}>
             <IconPlus size={18} />
@@ -135,7 +168,7 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
       </Menu.Root>
       <Modal open={customOpen} onOpenChange={setCustomOpen} title="Add custom interval">
         <form
-          className="flex flex-col gap-3 p-4"
+          className="flex flex-col gap-3 p-5"
           onSubmit={(e) => {
             e.preventDefault();
             if (!customValid) return;
@@ -145,14 +178,19 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
             setCustomText('');
           }}
         >
-          <label className="flex flex-col gap-1">
-            <span className="text-muted">Interval (e.g. 7m, 90s, 8h, 2D, 250T)</span>
-            <input className="nv-input" autoFocus value={customText} onChange={(e) => setCustomText(e.target.value)} aria-invalid={!!customText && !customValid} />
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[14px] text-muted">Interval (e.g. 7m, 90s, 8h, 2D, 250T)</span>
+            <input className="nv-input h-10" autoFocus value={customText} onChange={(e) => setCustomText(e.target.value)} aria-invalid={!!customText && !customValid} />
           </label>
           <div className="text-[14px] text-muted">{customValid ? `Adds “${intervalLongName(customValid)}”` : 'Enter a number followed by T, s, m, h, D, W or M'}</div>
-          <button type="submit" disabled={!customValid} className="h-10 self-end rounded-sm bg-accent px-4 text-accent-fg disabled:opacity-40">
-            Add
-          </button>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="h-10 rounded-md border border-line px-4 hover:bg-hover" onClick={() => setCustomOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" disabled={!customValid} className="h-10 rounded-md bg-fg px-5 font-medium text-bg disabled:opacity-40">
+              Add
+            </button>
+          </div>
         </form>
       </Modal>
     </div>

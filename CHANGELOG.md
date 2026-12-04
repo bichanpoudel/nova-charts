@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.1.0: trading-terminal polish
+## 1.1.0: library-first release
+
+### Repository
+- The README and docs lead with the library; the terminal is presented as an optional reference UI. Per-package READMEs, npm metadata (keywords, repository, homepage), a rewritten `llms.txt`, and documented terminal styling (Tailwind preset and `theme.css`).
+- Internal notes moved to `docs/project/`; the internal `audit/` screenshots and crawler script were removed (tests now write screenshots to `test-results/visual/`).
+- README code samples are covered by `docs-examples.test.ts`.
+
 
 ### Terminal (`@nova-charts/ui`)
 - Right sidebar with an icon rail (watchlist, alerts, object tree, news and events), opened from the far right of the top bar.
@@ -12,6 +18,8 @@
 - Handles show resize cursors; drawings show a pointer; text tools edit in place for one- and two-click tools.
 - Market status as a dot with a card (status, countdown, today's session bar); quieter logo and watermark; larger OHLC text.
 - No visible scrollbars inside the terminal, its menus and dialogs.
+- Top bar: the interval button shows the current interval; its menu has foldable unit groups and favourites. Indicators has a ⌄ menu with indicator templates (save a set, apply it anywhere) and chart templates. The layout name opens its menu; renaming uses a dialog.
+- Symbol search: larger field with clear button, neutral category chips, symbol badges, keyboard hints.
 
 ### Engine (`@nova-charts/core`)
 - Mouse-wheel zoom is about 10% per notch (was about 16%) and one event never jumps more than about 12%.

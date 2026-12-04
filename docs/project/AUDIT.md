@@ -1,7 +1,7 @@
 # Audit
 
 Status: **done** · **partial** · **broken** · **missing**. Severity: **P0** blocks use · **P1** important · **P2** polish.
-Evidence lives in `audit/` (screenshots, command logs, click log). Re-run with `node scripts/audit-ui.mjs` against a running preview.
+The original evidence (screenshots, command logs, click log) was kept out of the published repository. Browser tests now save their screenshots to `test-results/visual/`.
 
 ## Step 0 baseline (iteration 2 start, commit 48dfafc)
 
@@ -45,6 +45,9 @@ Evidence lives in `audit/` (screenshots, command logs, click log). Re-run with `
 | A25 | `getEvents` was in the adapter contract but nothing called it; the demo adapter did not forward it | P2 | `ui/src/chart/events.tsx`, `apps/demo` | **fixed**: markers + panel; e2e "right sidebar…" |
 | A26 | Narrow-screen "More" menu listed Indicators as "coming soon" (disabled) | P2 | `ui/src/TopBar.tsx` | **fixed**: opens the indicators dialog |
 | A27 | `pnpm -s typecheck` / `pnpm -s lint` print nothing even on failure (silent mode hides child output), so a quiet run is not proof of a pass | P2 | process | **noted**: checks are run without `-s` and judged by exit code |
+| A28 | Renaming a layout turned the top-bar name into a cramped inline text box | P2 | `ui/src/topbar/LayoutMenus.tsx` | **fixed**: the name opens the layout menu; *Rename…* opens a labelled dialog; e2e "save, rename, reload…" |
+| A29 | Docs never said how to style the terminal (Tailwind preset + `theme.css`), so it rendered unstyled in other apps; the data package claimed CSV and exchange adapters that do not exist | P1 | `docs/GETTING-STARTED.md`, `packages/data/package.json` | **fixed**: styling section; accurate description |
+| A30 | The README's first Papaya sample used the variable name as the input key; keys come from input titles | P2 | `README.md` | **fixed** before release, found by the new README test in `docs-examples.test.ts` |
 | A13 | Tailwind v4 pulled in `lightningcss` (MPL-2.0), violating the licence rule | P1 | demo build | **fixed**: Tailwind v3.4 (MIT tree); `pnpm licenses` passes |
 
 ## Feature inventory

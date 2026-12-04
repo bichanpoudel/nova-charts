@@ -1,8 +1,25 @@
 {
   "name": "@nova-charts/indicators",
-  "version": "1.0.0",
-  "description": "Technical indicators for Nova Charts: a declarative library and a chart manager.",
+  "version": "1.1.0",
+  "description": "157 technical indicators for Nova Charts as declarative definitions, the `ta` maths library, and an IndicatorManager that keeps chart series in sync.",
   "license": "MIT",
+  "keywords": [
+    "technical-indicators",
+    "technical-analysis",
+    "rsi",
+    "macd",
+    "bollinger-bands",
+    "financial-charts"
+  ],
+  "homepage": "https://github.com/bichanpoudel/nova-charts/tree/main/packages/indicators#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bichanpoudel/nova-charts.git",
+    "directory": "packages/indicators"
+  },
+  "bugs": {
+    "url": "https://github.com/bichanpoudel/nova-charts/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./src/index.ts",
@@ -10,7 +27,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"

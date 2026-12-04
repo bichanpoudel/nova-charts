@@ -76,7 +76,7 @@ test('Ctrl+I opens the dialog; indicators survive reload and symbol change', asy
   await expect(page.getByTestId('indicator-legend')).toHaveCount(6);
   const shot = await page.getByTestId('chart-0').screenshot();
   expect(shot.byteLength).toBeGreaterThan(10_000);
-  await page.screenshot({ path: 'audit/visual-indicators.png' });
+  await page.screenshot({ path: 'test-results/visual/indicators.png' });
 });
 
 test('double-click the chart hides and shows indicators; chart settings apply live', async ({ page }) => {
@@ -94,7 +94,7 @@ test('double-click the chart hides and shows indicators; chart settings apply li
   await expect(page.getByTestId('indicator-legend')).toHaveCount(0);
   await expect(page.getByTestId('indicators-off-pill')).toHaveAttribute('aria-label', 'Show 2 hidden indicators');
   expect((await slotIndicators(page)).every((i) => !i.hidden)).toBe(true);
-  await page.screenshot({ path: 'audit/visual-clean-canvas.png' });
+  await page.screenshot({ path: 'test-results/visual/clean-canvas.png' });
   await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.3);
   await expect.poll(() => paneCount(page)).toBe(2);
   await expect(page.getByTestId('indicator-legend')).toHaveCount(2);
@@ -121,7 +121,7 @@ test('double-click the chart hides and shows indicators; chart settings apply li
   await page.getByTestId('settings-reset').click();
   expect(await page.evaluate(() => window.__nova!.chart.getOptions().crosshair.mode)).toBe('free');
   expect(await page.evaluate(() => window.__nova!.chart.series()[1]!.options.visible)).toBe(true);
-  await page.screenshot({ path: 'audit/visual-settings.png' });
+  await page.screenshot({ path: 'test-results/visual/settings.png' });
 });
 
 test('star an indicator: it appears under Favourites', async ({ page }) => {
@@ -161,5 +161,27 @@ test('indicator style: hide a plot and change its thickness; a hidden indicator 
   await expect(row.getByTestId('indicator-show')).toBeVisible();
   await row.getByTestId('indicator-show').click();
   await expect(row).not.toHaveAttribute('data-hidden', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('indicator templates: save the current set and apply it to another chart', async ({ page }) => {
+  const errors = await open(page);
+  await page.evaluate(() => {
+    const s = window.__nova!.api.getState();
+    s.addIndicator('rsi', { length: 21 });
+    s.addIndicator('ema');
+  });
+  await page.getByTestId('templates-menu').click();
+  await page.getByTestId('save-indicator-template').click();
+  await page.getByRole('textbox', { name: 'Template name' }).fill('Momentum');
+  await page.getByTestId('app-dialog-ok').click();
+  await page.evaluate(() => window.__nova!.api.getState().updateChart({ indicators: [] }));
+  expect(await slotIndicators(page)).toHaveLength(0);
+  await page.getByTestId('templates-menu').click();
+  await page.getByTestId('indicator-template').filter({ hasText: 'Momentum' }).click();
+  const list = await slotIndicators(page);
+  expect(list.map((i) => i.type)).toEqual(['rsi', 'ema']);
+  expect(list[0]!.inputs).toMatchObject({ length: 21 });
+  expect(new Set(list.map((i) => i.id)).size).toBe(2);
   expect(errors).toEqual([]);
 });

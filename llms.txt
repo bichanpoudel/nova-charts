@@ -1,42 +1,81 @@
 # Nova Charts
 
-> White-label, MIT-licensed financial charting engine (TypeScript, Canvas 2D, zero dependencies) plus a React trading terminal with 96 drawing tools. Market data comes from a pluggable DataAdapter. Times are UTC milliseconds; bars are { time, open, high, low, close, volume }.
+> Advanced, open-source financial charting library for the web. A zero-dependency TypeScript engine (Canvas 2D, layered, high-DPI; 100k+ bars at 60 fps) with 157 indicators, 96 drawing tools, Papaya Script for custom indicators (compatible with Pine Script® syntax), and a pluggable DataAdapter for market data. An optional React trading terminal is built on the same public APIs. MIT, white-label.
 
-Packages: @nova-charts/core (engine), @nova-charts/indicators (157 indicators, `ta` maths), @nova-charts/papaya (Papaya Script engine), @nova-charts/data (DataAdapter contract, MockAdapter), @nova-charts/drawings (DrawingManager, tools, smart analyses), @nova-charts/ui (React <Terminal>, <NovaChart>). Not on npm yet: use the pnpm workspace, or `pnpm build` and `pnpm pack`.
+Key facts for code generation:
+- Time is UTC milliseconds everywhere. A bar is { time, open, high, low, close, volume }. Bars must be sorted ascending by time.
+- Bars can be passed as Bar[] or as columns (BarColumns: Float64Array per field plus `length`), which is faster for large data.
+- Intervals are count + unit: T (ticks), s, m, h, D, W, M. Examples: 1m, 15m, 4h, 1D, 1W.
+- Symbols are "EXCHANGE:TICKER" strings resolved by the DataAdapter.
+- No market data is bundled; MockAdapter generates deterministic simulated data for demos and tests.
+- Packages are not on npm yet: use the pnpm workspace, or `pnpm build` and `pnpm pack`.
+
+Packages:
+- @nova-charts/core: createChart, Chart, Series, scales, themes (darkTheme, lightTheme, createTheme), time zones, chart-style transforms, defineChartElement (web component). Zero dependencies.
+- @nova-charts/data: DataAdapter contract, SymbolInfo, sessions and market status, TimeEvent, MockAdapter.
+- @nova-charts/indicators: registerBuiltInIndicators, IndicatorManager, computeIndicator, registerIndicator, `ta` maths.
+- @nova-charts/drawings: DrawingManager, make, registerBuiltInTools, registerTool, smart analyses.
+- @nova-charts/papaya: compile, papayaIndicator, PapayaError.
+- @nova-charts/ui (optional, React): <NovaChart>, <Terminal> (needs Tailwind v3 with the bundled preset and @nova-charts/ui/theme.css).
 
 Minimal chart:
-  const chart = createChart(el, { theme: 'dark' });
-  chart.addSeries('candles').setData(bars);
+  import { createChart } from '@nova-charts/core';
+  const chart = createChart(el, { theme: 'dark', timeZone: 'UTC' });   // el needs a height
+  const candles = chart.addSeries('candles');                          // also: line, area, baseline, bars, hollow-candles, step, columns, volume…
+  chart.addSeries('volume', {}, { shareDataWith: candles });
+  candles.setData(bars); candles.update(lastBar);
+  chart.priceScale('right').setMode('log');                            // normal | log | percent | indexed
+  chart.on('crosshairMove', (e) => e.time /* UTC ms */);
+
+Indicators:
+  registerBuiltInIndicators();
+  const mgr = new IndicatorManager(chart);
+  mgr.set([{ id: 'r', type: 'rsi', inputs: { length: 14 } }]);        // ids are yours; list replaces the set
+  computeIndicator('ema', columns, { length: 20 });                     // returns { plotKey: Float64Array }, NaN = no value
+
+Drawings:
+  registerBuiltInTools();
+  const dm = new DrawingManager(chart, { history: true });
+  dm.add([make('horizontal-line', [{ time, price: 100 }])]);
+  dm.setTool('trend-line');                                             // user draws; null returns to the cursor
+  const json = dm.serialize(); dm.setDrawings(DrawingManager.parse(json));
+
+Papaya Script:
+  registerIndicator(papayaIndicator('papaya:my-id', source));          // input keys are derived from input titles
+  compile(source).meta;                                                 // title, inputs, plots, warnings; throws PapayaError { line, col }
+
+DataAdapter (implement for your feed):
+  searchSymbols(query, filters?), resolveSymbol(symbol), getBars(symbolInfo, interval, from, to, options?) -> { bars: BarColumns, noData },
+  subscribe(symbolInfo, interval, onBar) -> id, unsubscribe(id), optional getEvents(symbolInfo, from, to) -> TimeEvent[] (earnings, dividend, split, rights, bonus, meeting, news).
 
 Full terminal:
-  <Terminal adapter={new MockAdapter()} initialSymbol="NOVX:BTCUSD" initialInterval="1m" onReady={(api) => ...} />
-
-Intervals: count + unit, where unit is T (ticks), s, m, h, D, W or M. Examples: 1m, 15m, 4h, 1D.
+  <Terminal adapter={new MockAdapter()} initialSymbol="NOVX:BTCUSD" initialInterval="1m" onReady={(api) => api.getState().updateChart({ interval: '5m' })} />
 
 ## Docs
 
-- [Docs index](docs/README.md)
-- [User guide](docs/USER-GUIDE.md): every terminal feature and shortcut
+- [README](README.md): overview, quick start for every package
+- [Getting started](docs/GETTING-STARTED.md): install, a bare chart, web component, React, the terminal and its styling
 - [API reference](docs/API.md): public API of all packages
-- [Architecture](docs/ARCHITECTURE.md)
-- [Indicator reference](docs/reference/INDICATORS.md), [Drawing tools](docs/reference/DRAWING-TOOLS.md), [Papaya functions](docs/reference/PAPAYA-FUNCTIONS.md)
-- [Security](docs/SECURITY.md)
-- [README](README.md): overview, packages, quick start
-- [Getting started](docs/GETTING-STARTED.md): run the demo; embed a bare chart, the web component, the React chart or the full terminal
-- [Data adapters](docs/DATA-ADAPTERS.md): the DataAdapter contract, a REST + WebSocket template, static/CSV data
+- [Data adapters](docs/DATA-ADAPTERS.md): the DataAdapter contract, a REST + WebSocket template, static/CSV data, events and news
 - [Drawings](docs/DRAWINGS.md): DrawingManager, drawing from code with make(), tool ids, save/load, smart analyses, custom tools
-- [Papaya Script](docs/PAPAYA-SCRIPT.md): custom indicator language compatible with Pine Script® syntax (bar-by-bar series, ta.*, plot, input); what is supported and how to validate a script with compile()
+- [Papaya Script](docs/PAPAYA-SCRIPT.md): the custom indicator language; what is supported; validating a script with compile()
+- [Architecture](docs/ARCHITECTURE.md): how the engine and packages fit together
 - [Automation](docs/AUTOMATION.md): terminal store actions, deep links, mapping LLM tool calls to chart actions
-- [AGENTS.md](AGENTS.md): repo map, commands and rules for AI coding agents
+- [Security](docs/SECURITY.md): protections and production checklist
+- [User guide](docs/USER-GUIDE.md): the optional terminal, screen by screen
+- [Indicator reference](docs/reference/INDICATORS.md), [Drawing tools](docs/reference/DRAWING-TOOLS.md), [Papaya functions](docs/reference/PAPAYA-FUNCTIONS.md): generated from the code
 
 ## Source of truth
 
 - [packages/core/src/index.ts](packages/core/src/index.ts): every engine export
-- [packages/data/src/types.ts](packages/data/src/types.ts): DataAdapter and SymbolInfo types
+- [packages/data/src/types.ts](packages/data/src/types.ts): DataAdapter, SymbolInfo, TimeEvent types
+- [packages/indicators/src/types.ts](packages/indicators/src/types.ts): IndicatorDefinition, IndicatorInstance
 - [packages/drawings/src/types.ts](packages/drawings/src/types.ts): Drawing, ToolDefinition, Shape
 - [packages/ui/src/state/store.ts](packages/ui/src/state/store.ts): TerminalState actions
 
 ## Optional
 
-- [PROGRESS.md](PROGRESS.md): what is built and what is next
-- [DECISIONS.md](DECISIONS.md): architecture decisions
+- [AGENTS.md](AGENTS.md): repository map, commands and rules for AI coding agents
+- [CHANGELOG.md](CHANGELOG.md): release notes
+- [docs/project/DECISIONS.md](docs/project/DECISIONS.md): architecture decisions with reasons
+- [docs/project/PROGRESS.md](docs/project/PROGRESS.md): what is built and what is next

@@ -1,8 +1,23 @@
 {
   "name": "@nova-charts/ui",
-  "version": "1.0.0",
-  "description": "React components for Nova Charts.",
+  "version": "1.1.0",
+  "description": "React components for Nova Charts: the <NovaChart> wrapper and an optional full trading terminal (<Terminal>).",
   "license": "MIT",
+  "keywords": [
+    "react",
+    "trading-terminal",
+    "financial-charts",
+    "charting-library"
+  ],
+  "homepage": "https://github.com/bichanpoudel/nova-charts/tree/main/packages/ui#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bichanpoudel/nova-charts.git",
+    "directory": "packages/ui"
+  },
+  "bugs": {
+    "url": "https://github.com/bichanpoudel/nova-charts/issues"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"
