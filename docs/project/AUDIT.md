@@ -183,3 +183,7 @@ Long/short position labels are shorter ("Target 106.00 +6.00%", "Stop 97.00 -3.0
 ## Colour themes; analyses as switches
 
 Added accent colour themes (Violet default, Black and white, Blue, Teal, Green, Amber, Orange, Rose) in Chart settings > Theme; the accent drives the UI and the line/area series and is saved in preferences. In Chart Analyzer each smart analysis is now a switch like an indicator: on draws it for the visible range (tagged `analysis:<id>`), off removes it. Tests: `e2e/panels.spec.ts` colour themes, `e2e/drawings.spec.ts` smart tools on/off.
+
+## Tool release after one drawing
+
+Audited all 96 tools in the browser: every regular tool (89, click or drag creation) releases itself after one drawing. Cursor modes, eraser, laser and the two brushes stay armed on purpose. "Stay in drawing mode" now announces itself with a toast when toggled, and brushes say they stay on until Esc. Test: `e2e/drawings.spec.ts` "tools deselect after one drawing…".

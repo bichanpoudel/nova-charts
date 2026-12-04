@@ -67,6 +67,7 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
     const s = api.getState();
     s.setPrefs({ lastTool: { ...s.prefs.lastTool, [cat.id]: def.type } });
     s.setActiveTool(def.mode === 'cursor' ? null : def.type);
+    if (def.sticky) s.notify(`${def.label} stays on for more strokes. Press Esc to finish.`, 'info');
     setOpen(false);
   };
   return (
@@ -349,7 +350,10 @@ export function LeftToolbar(): JSX.Element {
         ))}
         <div className="px-3 pb-2 text-[13px] text-muted">Hold Alt to bypass the magnet while drawing.</div>
       </ActionFlyout>
-      <RailButton label="Stay in drawing mode" active={prefs.stayInDrawingMode} onClick={() => s.setPrefs({ stayInDrawingMode: !prefs.stayInDrawingMode })} testId="action-stay">
+      <RailButton label="Stay in drawing mode" active={prefs.stayInDrawingMode} onClick={() => {
+          s.setPrefs({ stayInDrawingMode: !prefs.stayInDrawingMode });
+          s.notify(prefs.stayInDrawingMode ? 'Tools now deselect after one drawing' : 'Stay in drawing mode: tools stay armed until you press Esc', 'info');
+        }} testId="action-stay">
         <PencilLine size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
       <ActionFlyout label="Lock" icon={prefs.lockDrawings ? <Lock size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden /> : <LockOpen size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.lockDrawings} testId="action-lock">

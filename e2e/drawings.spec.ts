@@ -302,3 +302,30 @@ test('brush stays armed for several strokes; a stroke is edited by its two ends'
   expect(moved.points.length).toBe(d0.points.length);
   expect(moved.points[moved.points.length - 1]!.price).not.toBe(d0.points[d0.points.length - 1]!.price);
 });
+
+test('tools deselect after one drawing; Stay in drawing mode and brushes keep going until Esc', async ({ page }) => {
+  const b = await open(page);
+  const state = (): Promise<{ tool: string | null; n: number }> =>
+    page.evaluate(() => {
+      const s = window.__nova!.api.getState();
+      return { tool: s.activeTool, n: (s.layout.drawings?.[s.layout.charts[s.layout.active]!.symbol] ?? []).length };
+    });
+  const arm = (t: string): Promise<void> => page.evaluate((x) => window.__nova!.api.getState().setActiveTool(x), t);
+  // One drawing from several categories, then the tool is released.
+  for (const [tool, pts] of [['rectangle', [[0.3, 0.4], [0.5, 0.6]]], ['long-position', [[0.3, 0.5]]], ['date-range', [[0.3, 0.4], [0.5, 0.6]]], ['fib-retracement', [[0.3, 0.4], [0.5, 0.6]]]] as const) {
+    await page.evaluate(() => window.__nova!.api.getState().setDrawings(window.__nova!.api.getState().layout.charts[0]!.symbol, []));
+    await arm(tool);
+    await clicks(page, b, pts.map((p) => [...p] as [number, number]));
+    const s = await state();
+    expect(s.n, tool).toBeGreaterThan(0);
+    expect(s.tool, `${tool} should deselect`).toBeNull();
+  }
+  // Stay in drawing mode keeps the tool armed.
+  await page.getByTestId('action-stay').click();
+  await arm('rectangle');
+  await clicks(page, b, [[0.3, 0.4], [0.5, 0.6]]);
+  expect((await state()).tool).toBe('rectangle');
+  await page.keyboard.press('Escape');
+  expect((await state()).tool).toBeNull();
+  await page.getByTestId('action-stay').click();
+});
