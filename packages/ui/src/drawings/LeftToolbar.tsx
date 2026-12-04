@@ -33,7 +33,7 @@ export function ToolIcon({ path, size = 24 }: { path: string; size?: number }): 
 
 
 function Divider(): JSX.Element {
-  return <div role="separator" className="my-1 h-px w-7 shrink-0 bg-line" />;
+  return <div role="separator" className="my-0.5 h-px w-7 shrink-0 bg-line" />;
 }
 
 function RailButton({ label, shortcut, active, onClick, children, testId }: { label: string; shortcut?: string; active?: boolean; onClick?: () => void; children: ReactNode; testId?: string }): JSX.Element {
@@ -45,7 +45,7 @@ function RailButton({ label, shortcut, active, onClick, children, testId }: { la
         aria-pressed={active}
         onClick={onClick}
         data-testid={testId}
-        className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg hover:bg-hover', active && 'bg-accent/20 text-accent')}
+        className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg hover:bg-hover', active && 'bg-accent/15 text-accent hover:bg-accent/20')}
       >
         {children}
       </button>
@@ -356,6 +356,7 @@ export function LeftToolbar(): JSX.Element {
   const slot = useTerminal(activeChart);
   const drawings = useTerminal((s) => s.layout.drawings?.[activeChart(s).symbol]) ?? NO_DRAWINGS;
   const nInd = useTerminal((s) => activeChart(s).indicators?.length ?? 0);
+  const armed = useTerminal((s) => s.armedAction);
   const indicatorsHidden = useTerminal((s) => !!s.indicatorsOff[activeChart(s).id]);
   const s = api.getState();
   const mgr = (): ReturnType<typeof drawingRegistry.get> => drawingRegistry.get(activeChart(api.getState()).id);
@@ -378,7 +379,7 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-[56px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 270px) / 20), 42px)' }} data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-[52px] shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 270px) / 20), 42px)' }} data-testid="left-toolbar">
       {CATEGORIES.map((c, i) => (
         <Fragment key={c.id}>
           <CategoryButton cat={c} />
@@ -386,10 +387,10 @@ export function LeftToolbar(): JSX.Element {
         </Fragment>
       ))}
       <Divider />
-      <RailButton label="Measure (or Shift-drag)" onClick={() => mgr()?.startMeasure()} testId="action-measure">
+      <RailButton label="Measure (or Shift-drag)" active={armed === 'measure'} onClick={() => mgr()?.startMeasure()} testId="action-measure">
         <Ruler size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>
-      <RailButton label="Zoom in (drag a box)" onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
+      <RailButton label="Zoom in (drag a box)" active={armed === 'zoom'} onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
         <ZoomIn size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <RailButton label="Zoom out" onClick={() => chartRegistry.get(activeChart(api.getState()).id)?.timeScale().zoomAnchored(0.67, 'center')} testId="action-zoom-out">

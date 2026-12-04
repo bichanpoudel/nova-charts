@@ -10,7 +10,7 @@ export interface DrawingEvents {
   /** A committed change (create, edit, move, delete…). Not fired during drags. */
   change: { drawings: Drawing[]; reason: string };
   selectionChange: { ids: string[] };
-  toolChange: { tool: string | null };
+  toolChange: { tool: string | null; /** A one-shot action from the rail is armed (measure, zoom box). */ oneShot: 'measure' | 'zoom' | null };
   /** The user asked to edit a drawing's text (double-click / just created). */
   editText: { id: string };
   /** The user asked for a drawing's settings (double-click on a non-text drawing). */
@@ -160,7 +160,7 @@ export class DrawingManager {
       this.tool = def ? type : null;
       if (!def) this.cursor = this.cursor === 'eraser' || this.cursor === 'laser' ? 'cross' : this.cursor;
     }
-    this.emitter.emit('toolChange', { tool: this.tool });
+    this.emitter.emit('toolChange', { tool: this.tool, oneShot: this.getOneShot() });
     this.redraw();
   }
 
@@ -174,15 +174,27 @@ export class DrawingManager {
     return this.cursor;
   }
 
-  /** One-shot tools from the action column. */
+  getOneShot(): 'measure' | 'zoom' | null {
+    return this.zoomTool ? 'zoom' : this.measureTool ? 'measure' : null;
+  }
+
+  /** One-shot tools from the action column. Calling again while armed cancels. */
   startZoomBox(): void {
+    const was = this.zoomTool;
     this.setTool(null);
+    if (was) return;
     this.zoomTool = true;
+    this.emitter.emit('toolChange', { tool: null, oneShot: 'zoom' });
+    this.redraw();
   }
 
   startMeasure(): void {
+    const was = this.measureTool;
     this.setTool(null);
+    if (was) return;
     this.measureTool = true;
+    this.emitter.emit('toolChange', { tool: null, oneShot: 'measure' });
+    this.redraw();
   }
 
   setInterval(interval: string): void {
@@ -825,12 +837,16 @@ export class DrawingManager {
         break;
       }
       case 'measure':
-        this.measureTool = false;
+        if (this.measureTool) {
+          this.measureTool = false;
+          this.emitter.emit('toolChange', { tool: this.tool, oneShot: null });
+        }
         this.emitter.emit('measure', { a: dr.a, b: dr.b });
         this.redraw();
         break;
       case 'zoom': {
         this.zoomTool = false;
+        this.emitter.emit('toolChange', { tool: this.tool, oneShot: null });
         const rect = this.paneRect(0);
         if (Math.abs(dr.b.x - dr.a.x) > 8) {
           const ts = this.chart.timeScale();

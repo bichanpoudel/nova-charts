@@ -110,6 +110,8 @@ export interface TerminalState {
   intervalBox: string | null;
   /** Drawing tool armed on the active chart (null = cursor). */
   activeTool: string | null;
+  /** One-shot rail action armed on the active chart (measure, zoom box). */
+  armedAction: 'measure' | 'zoom' | null;
   /** Drawing whose settings dialog is open. */
   drawingSettings: { chartId: string; drawingId: string } | null;
   /** Indicators dialog open. */
@@ -162,6 +164,7 @@ export interface TerminalState {
   /** Replace the drawings of a symbol (undoable). */
   setDrawings(symbol: string, drawings: Drawing[]): void;
   setActiveTool(type: string | null): void;
+  setArmedAction(a: 'measure' | 'zoom' | null): void;
   /** Add an indicator to a chart (default: active). Returns its id. */
   addIndicator(type: string, inputs?: IndicatorInstance['inputs'], index?: number, source?: string): string;
   /** Save (create or update) a Papaya script; charts using it pick up the new source. */
@@ -221,6 +224,7 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       layoutsOpen: false,
       intervalBox: null,
       activeTool: null,
+      armedAction: null,
       drawingSettings: null,
       indicatorsOpen: false,
       editorOpen: false,
@@ -399,6 +403,9 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       },
       setActiveTool(type) {
         set({ activeTool: type });
+      },
+      setArmedAction(a) {
+        if (get().armedAction !== a) set({ armedAction: a });
       },
       addIndicator(type, inputs = {}, index, source) {
         const { layout } = get();

@@ -19,7 +19,6 @@ import {
   IconChevronDown,
   IconTrash,
   IconUndo,
-  IconSidebar,
 } from './icons';
 import { BarButton, Divider, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from './primitives';
 import { activeChart, newId, useTerminal, useTerminalApi } from './state/store';
@@ -263,10 +262,6 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
           </MenuContent>
         </Menu.Root>
       )}
-      <Divider />
-      <BarButton label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar (watchlist, alerts, objects, news)'} active={sidebarOpen} onClick={() => s.setPrefs({ rightSidebar: !sidebarOpen })} data-testid="sidebar-button">
-        <IconSidebar />
-      </BarButton>
     </header>
   );
 }

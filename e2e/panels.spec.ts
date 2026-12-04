@@ -70,12 +70,12 @@ test('right sidebar: top-right button shows the rail, panels switch, events, vol
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?symbol=NYSX:ACME&interval=1D&live=0');
   await page.waitForFunction(() => window.__nova?.ready === true);
-  // Rail shown by default with no panel open; the top-right button hides and shows it.
+  // Rail shown by default with no panel open; the rail's chevron hides it and the edge tab brings it back.
   await expect(page.getByTestId('right-rail')).toBeVisible();
   await expect(page.getByTestId('right-panel')).toHaveCount(0);
-  await page.getByTestId('sidebar-button').click();
+  await page.getByTestId('hide-right-sidebar').click();
   await expect(page.getByTestId('right-rail')).toHaveCount(0);
-  await page.getByTestId('sidebar-button').click();
+  await page.getByTestId('toggle-right-sidebar').click();
   await page.getByTestId('rail-watchlist').click();
   await expect(page.getByTestId('watchlist')).toBeVisible();
   for (const id of ['alerts', 'data', 'objects', 'scripts', 'events'] as const) {
@@ -135,5 +135,21 @@ test('sidebar Papaya Script and Data window panels', async ({ page }) => {
   await expect(panel).toContainText('Under the cursor');
   await expect(panel).toContainText('Close');
   await expect(panel.getByTestId('data-indicator')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('Measure and zoom rail buttons show a pressed state while armed and clear on Escape', async ({ page }) => {
+  const errors = await open(page);
+  const measure = page.getByTestId('action-measure');
+  await expect(measure).toHaveAttribute('aria-pressed', 'false');
+  await measure.click();
+  await expect(measure).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(measure).toHaveAttribute('aria-pressed', 'false');
+  await measure.click();
+  await measure.click(); // clicking again cancels
+  await expect(measure).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('action-zoom').click();
+  await expect(page.getByTestId('action-zoom')).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });

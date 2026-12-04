@@ -137,6 +137,12 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
       const mgr = drawingRegistry.get(chartId);
       if (mgr && !(e.target as HTMLElement)?.closest?.('.nova-chart')) {
         const sel = mgr.getSelection();
+        // Esc cancels an armed tool even when focus is on a rail button.
+        if (e.key === 'Escape' && (s.armedAction || s.activeTool)) {
+          mgr.setTool(null);
+          s.setActiveTool(null);
+          return;
+        }
         if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length) {
           e.preventDefault();
           mgr.remove(sel);

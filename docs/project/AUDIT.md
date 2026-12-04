@@ -163,3 +163,7 @@ The original evidence (screenshots, command logs, click log) was kept out of the
 ## Drawing text invisible on light themes
 
 Default drawing text colour was a fixed `#E6EAF2`, unreadable on a white background. `DEFAULT_STYLE.textColor` is now empty, which the manager resolves to the theme's `textStrong`. Regression test: `drawings.test.ts` "default text colour".
+
+## Rail Measure / Zoom had no selected state; Esc ignored on the rail
+
+Measure and zoom-box were armed inside `DrawingManager` with no signal to the UI, so their rail buttons never looked pressed, and Esc only worked when the chart had focus. `toolChange` now carries `oneShot`, the store has `armedAction`, the buttons use `aria-pressed`, a second click cancels, and Esc cancels from anywhere. Regression test: `e2e/panels.spec.ts` "Measure and zoom rail buttons…". Also removed the duplicate top-bar "Hide sidebar" button (the rail chevron and edge tab remain), tightened the left rail spacing, switched the UI font stack to a Trebuchet-first one, and made the light-theme pixel check in `core.spec.ts` poll instead of racing the render.

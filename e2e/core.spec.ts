@@ -36,12 +36,16 @@ test('renders candles, axes and legend without errors', async ({ page }) => {
   expect(await inkRatio(page, 'main')).toBeGreaterThan(0.02);
   await page.screenshot({ path: 'test-results/demo-dark.png' });
   await page.getByRole('button', { name: /switch to light theme/i }).click();
-  await page.evaluate(() => window.__nova!.chart.forceRender());
-  const bg = await page.evaluate(() => {
-    const c = document.querySelector('canvas[data-layer="main"]') as HTMLCanvasElement;
-    return Array.from((c.getContext('2d') as CanvasRenderingContext2D).getImageData(5, 5, 1, 1).data);
-  });
-  expect(bg.slice(0, 3)).toEqual([255, 255, 255]);
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => window.__nova!.chart.forceRender());
+      const bg = await page.evaluate(() => {
+        const c = document.querySelector('canvas[data-layer="main"]') as HTMLCanvasElement;
+        return Array.from((c.getContext('2d') as CanvasRenderingContext2D).getImageData(5, 5, 1, 1).data);
+      });
+      return bg.slice(0, 3);
+    })
+    .toEqual([255, 255, 255]);
   await page.screenshot({ path: 'test-results/demo-light.png' });
 });
 

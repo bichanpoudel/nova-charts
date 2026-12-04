@@ -109,8 +109,9 @@ export function useChartDrawings(chartRef: MutableRefObject<Chart | null>, slot:
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(refreshSelection);
       }),
-      m.on('toolChange', ({ tool }) => {
+      m.on('toolChange', ({ tool, oneShot }) => {
         const s = api.getState();
+        if (activeChart(s).id === slot.id) s.setArmedAction(oneShot);
         if (tool || !s.activeTool || activeChart(s).id !== slot.id) return;
         // Mode tools (eraser, laser…) leave `tool` null while armed: keep them unless the mode was cancelled.
         const def = getTool(s.activeTool);
