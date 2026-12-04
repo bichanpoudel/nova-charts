@@ -21,6 +21,7 @@ export interface DrawingStyle {
   /** Fill colour (CSS, usually with alpha) or null for none. */
   fill: string | null;
   text: string;
+  /** Text colour; empty string follows the active theme. */
   textColor: string;
   fontSize: number;
   bold: boolean;
@@ -226,7 +227,7 @@ export const DEFAULT_STYLE: DrawingStyle = {
   dash: 'solid',
   fill: null,
   text: '',
-  textColor: '#E6EAF2',
+  textColor: '', // empty = follow the theme (textStrong)
   fontSize: 14,
   bold: false,
   italic: false,

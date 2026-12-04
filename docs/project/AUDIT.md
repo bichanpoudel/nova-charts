@@ -159,3 +159,7 @@ The original evidence (screenshots, command logs, click log) was kept out of the
 | 11 | Backtester, spreads, sandboxed scripts, tick replay, detach windows, alerts, AI hook, IndexedDB cache, workspaces, journal, i18n | missing | P1–P2 |
 | 12 | Essentials list (shortcut editor, templates, copy/paste drawings, …, deep links) | missing | P1 |
 | 13 | Lint, verify script, visual regression, docs | missing | P1 |
+
+## Drawing text invisible on light themes
+
+Default drawing text colour was a fixed `#E6EAF2`, unreadable on a white background. `DEFAULT_STYLE.textColor` is now empty, which the manager resolves to the theme's `textStrong`. Regression test: `drawings.test.ts` "default text colour".

@@ -269,3 +269,10 @@ describe('serialisation', () => {
   });
   void noop;
 });
+
+describe('default text colour', () => {
+  it('follows the theme (empty) so text stays readable on light backgrounds', async () => {
+    const { DEFAULT_STYLE } = await import('./types');
+    expect(DEFAULT_STYLE.textColor).toBe('');
+  });
+});
