@@ -100,7 +100,7 @@ export function DrawingSettingsDialog(): JSX.Element {
                 </Row>
                 <Row label="Background">
                   {st.fill !== null && <ColorField value={rgbaToHex(st.fill)} opacity={alphaOf(st.fill)} onChange={(c, a) => set({ fill: hexToRgba(c, a ?? alphaOf(st.fill)) })} label="Background colour" />}
-                  <input type="checkbox" checked={st.fill !== null} onChange={(e) => set({ fill: e.target.checked ? 'rgba(91,140,255,0.14)' : null })} aria-label="Fill background" />
+                  <input type="checkbox" checked={st.fill !== null} onChange={(e) => set({ fill: e.target.checked ? hexToRgba(rgbaToHex(st.color), 0.14) : null })} aria-label="Fill background" />
                 </Row>
                 {(def?.category === 'lines' || def?.category === 'fib' || def?.category === 'patterns') && (
                   <>

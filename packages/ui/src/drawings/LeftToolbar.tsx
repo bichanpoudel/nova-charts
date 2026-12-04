@@ -1,7 +1,7 @@
 import { toolShortcut } from './tool-shortcut';
-import { Eye, EyeOff, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Eye, EyeOff, Search, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
-import { CATEGORIES, getTool, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
+import { allTools, CATEGORIES, getTool, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { chartRegistry, drawingRegistry } from '../chart/registry';
 import { IconChevronRight, IconSearch, IconStar } from '../icons';
@@ -79,7 +79,16 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
             aria-label={current ? current.label : cat.label}
             aria-pressed={isActive}
             className={cn('inline-flex h-[var(--rb,44px)] w-[calc(var(--rb,44px)+4px)] items-center justify-center rounded-md text-fg transition-colors hover:bg-hover', isActive && 'bg-accent/15 text-accent hover:bg-accent/20', open && 'bg-hover')}
-            onClick={() => (cat.id === 'stickers' || !current ? setOpen(true) : arm(current))}
+            onClick={() => {
+              if (cat.id === 'stickers' || !current) return setOpen(true);
+              // Clicking the armed tool again puts it away.
+              if (isActive) {
+                drawingRegistry.get(activeChart(api.getState()).id)?.setTool(null);
+                api.getState().setActiveTool(null);
+                return;
+              }
+              arm(current);
+            }}
             data-testid={`tool-cat-${cat.id}`}
           >
             <ToolIcon path={current?.icon ?? cat.icon} size={28} fluid />
@@ -112,11 +121,8 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
   const overrides = useTerminal((s) => s.prefs.toolShortcuts);
   const activeTool = useTerminal((s) => s.activeTool);
   const cursorMode = useTerminal((s) => s.prefs.lastTool['cursors']);
-  const [q, setQ] = useState('');
   const all = toolsIn(cat);
-  // Long lists get a search box; short ones (cursors, patterns) stay a plain menu.
-  const searchable = all.length > 14;
-  const tools = all.filter((t) => t.label.toLowerCase().includes(q.toLowerCase()));
+  const tools = all;
   const groups = useMemo(() => {
     const m = new Map<string, ToolDefinition[]>();
     for (const t of tools) m.set(t.group ?? '', [...(m.get(t.group ?? '') ?? []), t]);
@@ -130,12 +136,6 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
   };
   return (
     <div className="flex max-h-[calc(var(--radix-popover-content-available-height,85vh)-4px)] flex-col">
-      {searchable && (
-        <div className="relative border-b border-line p-2">
-          <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          <input autoFocus className="nv-input h-9 pl-7" placeholder="Search tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />
-        </div>
-      )}
       <div className="overflow-y-auto py-1" role="menu">
         {groups.map(([g, list], gi) => (
           <div key={g || 'all'}>
@@ -294,6 +294,69 @@ function FlyItem({ children, onClick, checked, disabled, testId }: { children: R
   );
 }
 
+/** Search every drawing tool from one place; picking a result arms it. */
+function ToolSearch(): JSX.Element {
+  const api = useTerminalApi();
+  const overrides = useTerminal((s) => s.prefs.toolShortcuts);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const results = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const tools = allTools().filter((t) => t.mode !== 'cursor');
+    return (needle ? tools.filter((t) => `${t.label} ${t.group ?? ''}`.toLowerCase().includes(needle)) : tools).slice(0, 60);
+  }, [q]);
+  const pick = (def: ToolDefinition): void => {
+    const s = api.getState();
+    s.setPrefs({ lastTool: { ...s.prefs.lastTool, [def.category]: def.type } });
+    s.setActiveTool(def.type);
+    setOpen(false);
+    setQ('');
+  };
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Tip label="Search tools" side="right">
+        <Popover.Trigger asChild>
+          <button type="button" aria-label="Search tools" className={cn('inline-flex h-[var(--rb,44px)] w-[calc(var(--rb,44px)+4px)] items-center justify-center rounded-md text-fg hover:bg-hover', open && 'bg-hover')} data-testid="tool-search">
+            <Search size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
+          </button>
+        </Popover.Trigger>
+      </Tip>
+      <Popover.Portal>
+        <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={8} className="nv-menu flex max-h-[min(560px,calc(100vh-24px))] w-80 flex-col p-0">
+          <div className="relative border-b border-line p-2">
+            <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              autoFocus
+              className="nv-input h-9 pl-8"
+              placeholder="Search tools"
+              aria-label="Search tools"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && results[0] && pick(results[0])}
+              data-testid="tool-search-input"
+            />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto py-1" role="menu">
+            {results.map((t) => {
+              const sc = toolShortcut(t, overrides);
+              return (
+                <div key={t.type} role="menuitem" tabIndex={0} className="nv-item mx-1 h-9 gap-3 px-3" onClick={() => pick(t)} onKeyDown={(e) => e.key === 'Enter' && pick(t)} data-testid={`search-${t.type}`}>
+                  <span className="inline-flex shrink-0 text-fg">
+                    <ToolIcon path={t.icon} size={22} />
+                  </span>
+                  <span className="flex-1 truncate">{t.label}</span>
+                  {sc && <span className="shrink-0 text-[13px] text-muted">{shortcutLabel(sc)}</span>}
+                </div>
+              );
+            })}
+            {results.length === 0 && <div className="p-4 text-center text-muted">No tools match.</div>}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
 export function LeftToolbar(): JSX.Element {
   const api = useTerminalApi();
   const prefs = useTerminal((s) => s.prefs);
@@ -323,7 +386,9 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(34px, calc((100dvh - 150px) / 19), 40px)', ['--ri' as string]: 'clamp(22px, calc(var(--rb) - 10px), 28px)' }} data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-px overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(32px, calc((100dvh - 190px) / 20), 38px)', ['--ri' as string]: 'clamp(22px, calc(var(--rb) - 8px), 28px)' }} data-testid="left-toolbar">
+      <ToolSearch />
+      <Divider />
       {CATEGORIES.map((c, i) => (
         <Fragment key={c.id}>
           <CategoryButton cat={c} />

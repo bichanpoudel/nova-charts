@@ -187,3 +187,11 @@ Added accent colour themes (Violet default, Black and white, Blue, Teal, Green, 
 ## Tool release after one drawing
 
 Audited all 96 tools in the browser: every regular tool (89, click or drag creation) releases itself after one drawing. Cursor modes, eraser, laser and the two brushes stay armed on purpose. "Stay in drawing mode" now announces itself with a toast when toggled, and brushes say they stay on until Esc. Test: `e2e/drawings.spec.ts` "tools deselect after one drawing…".
+
+## Second release: tool release paths, default drawing colour
+
+Esc after a half-drawn shape now releases the tool (it took two presses); clicking the armed rail button again releases it. New drawings take the chart theme's accent instead of a fixed blue `#5B8CFF` (fallback violet), so colour themes change the default; the Background switch derives its fill from the drawing colour. Tests: `e2e/drawings.spec.ts` (Esc and rail toggle; theme-accent default colour).
+
+## Rail tool search, tighter rail
+
+A search button at the top of the left rail finds any drawing tool and arms it; the per-flyout search boxes are gone. Rail buttons are 32-38px with 1px gaps. Test: `e2e/drawings.spec.ts` "rail search finds any tool…".

@@ -222,7 +222,7 @@ export const CATEGORIES: readonly ToolCategory[] = [
 ];
 
 export const DEFAULT_STYLE: DrawingStyle = {
-  color: '#5B8CFF',
+  color: '#8B7CFF',
   width: 1.5,
   dash: 'solid',
   fill: null,

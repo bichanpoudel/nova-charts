@@ -575,6 +575,8 @@ export class DrawingManager {
       points: Array.from({ length: Math.max(1, n) }, () => ({ ...a })),
       style: {
         ...DEFAULT_STYLE,
+        // New drawings take the theme's accent (so colour themes apply); tool defaults still win.
+        color: this.chart.getTheme().line,
         ...(def.defaults ?? {}),
         ...(this.toolDefaults.get(def.type)?.style ?? {}),
         levels: (this.toolDefaults.get(def.type)?.style?.levels ?? def.defaults?.levels ?? []).map((l) => ({ ...l })),
@@ -896,6 +898,8 @@ export class DrawingManager {
           this.creating.d.points = this.creating.d.points.slice(0, this.creating.placed);
           this.finish();
         } else this.creating = null;
+        // Esc ends the tool too (even in Stay in drawing mode), not just the half-drawn shape.
+        this.setTool(null);
         this.redraw();
         return true;
       }

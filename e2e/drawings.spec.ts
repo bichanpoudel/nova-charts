@@ -329,3 +329,39 @@ test('tools deselect after one drawing; Stay in drawing mode and brushes keep go
   expect((await state()).tool).toBeNull();
   await page.getByTestId('action-stay').click();
 });
+
+test('Esc after a half-drawn shape releases the tool; clicking the armed rail button again releases it', async ({ page }) => {
+  const b = await open(page);
+  const tool = (): Promise<string | null> => page.evaluate(() => window.__nova!.api.getState().activeTool);
+  await page.getByTestId('tool-cat-lines').click();
+  expect(await tool()).toBe('trend-line');
+  await clicks(page, b, [[0.3, 0.4]]);
+  await page.keyboard.press('Escape');
+  await expect.poll(tool).toBeNull();
+  expect(await drawings(page)).toHaveLength(0);
+  await page.getByTestId('tool-cat-forecast').click();
+  expect(await tool()).not.toBeNull();
+  await page.getByTestId('tool-cat-forecast').click();
+  await expect.poll(tool).toBeNull();
+  await expect(page.getByTestId('tool-cat-forecast')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('new drawings take the theme accent, so colour themes change the default colour', async ({ page }) => {
+  const b = await open(page);
+  await page.evaluate(() => window.__nova!.api.getState().setPrefs({ colorTheme: 'teal' }));
+  await page.evaluate(() => window.__nova!.api.getState().setActiveTool('trend-line'));
+  await clicks(page, b, [[0.3, 0.4], [0.5, 0.6]]);
+  const d = (await drawings(page))[0]!;
+  expect(d.style.color.toLowerCase()).toBe('#19c3b1');
+});
+
+test('rail search finds any tool and arms it; flyouts have no search box', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('tool-search').click();
+  await page.getByTestId('tool-search-input').fill('fib ret');
+  await page.getByTestId('search-fib-retracement').click();
+  expect(await page.evaluate(() => window.__nova!.api.getState().activeTool)).toBe('fib-retracement');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('tool-flyout-lines').click();
+  await expect(page.getByRole('textbox', { name: 'Search tools' })).toHaveCount(0);
+});

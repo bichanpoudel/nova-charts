@@ -181,12 +181,12 @@ test('Chart Analyzer panel: smart analysis, indicator toggles and chart style', 
   expect(errors).toEqual([]);
 });
 
-test('object tree is gone; left rail buttons are at least 36px with 22px+ icons', async ({ page }) => {
+test('object tree is gone; left rail buttons are at least 32px with 22px+ icons', async ({ page }) => {
   await page.goto('/?symbol=NOVX:BTCUSD&interval=1h&live=0');
   await page.waitForFunction(() => window.__nova?.ready === true);
   await expect(page.getByTestId('rail-objects')).toHaveCount(0);
   const btn = (await page.getByTestId('action-measure').boundingBox())!;
-  expect(btn.height).toBeGreaterThanOrEqual(36);
+  expect(btn.height).toBeGreaterThanOrEqual(32);
   const icon = (await page.getByTestId('action-measure').locator('svg').boundingBox())!;
   expect(icon.width).toBeGreaterThanOrEqual(22);
 });
