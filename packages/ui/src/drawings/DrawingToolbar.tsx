@@ -30,6 +30,9 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
   const def = getTool(first.type);
   const style = first.style;
   const patchStyle = (p: Partial<Drawing['style']>): void => mgr.update(ids, (d) => ({ ...d, style: { ...d.style, ...p } }));
+  // Plain text has no line: its colour swatch is the text colour.
+  const plainText = drawings.every((d) => d.type === 'text' || d.type === 'anchored-text');
+  const setColor = (c: string): void => patchStyle(plainText ? { color: c, textColor: c } : { color: c });
   const locked = drawings.every((d) => d.locked);
   const tpl = templates[first.type] ?? [];
   const s = api.getState();
@@ -46,7 +49,7 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
         <Tip label="Colour" side="top">
           <Popover.Trigger asChild>
             <button type="button" aria-label="Colour" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" data-testid="dt-color">
-              <span className="h-4 w-4 rounded-sm border border-line" style={{ background: style.color }} />
+              <span className="h-4 w-4 rounded-sm border border-line" style={{ background: plainText ? style.textColor || 'var(--nv-text)' : style.color }} />
             </button>
           </Popover.Trigger>
         </Tip>
@@ -55,13 +58,13 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
             <div className="grid grid-cols-6 gap-1">
               {SWATCHES.map((c) => (
                 <Popover.Close asChild key={c}>
-                  <button type="button" aria-label={`Colour ${c}`} className={cn('h-8 w-8 rounded-sm border', c === style.color ? 'border-accent' : 'border-line')} style={{ background: c }} onClick={() => patchStyle({ color: c })} />
+                  <button type="button" aria-label={`Colour ${c}`} className={cn('h-8 w-8 rounded-sm border', c === style.color ? 'border-accent' : 'border-line')} style={{ background: c }} onClick={() => setColor(c)} />
                 </Popover.Close>
               ))}
             </div>
             <label className="mt-2 flex items-center gap-2 text-[14px] text-muted">
               Custom
-              <input type="color" value={/^#[0-9a-f]{6}$/i.test(style.color) ? style.color : '#5b8cff'} onChange={(e) => patchStyle({ color: e.target.value })} aria-label="Custom colour" />
+              <input type="color" value={/^#[0-9a-f]{6}$/i.test(style.color) ? style.color : '#5b8cff'} onChange={(e) => setColor(e.target.value)} aria-label="Custom colour" />
             </label>
           </Popover.Content>
         </Popover.Portal>

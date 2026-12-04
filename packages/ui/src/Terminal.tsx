@@ -321,7 +321,7 @@ export function Terminal({ adapter, storage, brand, initialSymbol, initialInterv
     <StoreContext.Provider value={store.api}>
       <TooltipProvider delayDuration={350} skipDelayDuration={150}>
         <div className={cn('h-full', className)}>
-          {ready ? <Shell adapter={adapter} storage={store.storage} attribution={attribution} brand={brand === undefined ? <span className="flex items-center gap-2 px-1 text-[16px] font-semibold tracking-tight text-fg"><BrandMark size={26} />{BRAND.name}</span> : brand} {...(commands ? { commands } : {})} /> : null}
+          {ready ? <Shell adapter={adapter} storage={store.storage} attribution={attribution} brand={brand === undefined ? <span className="flex items-center px-1" title={BRAND.name} aria-label={BRAND.name}><BrandMark size={28} /></span> : brand} {...(commands ? { commands } : {})} /> : null}
         </div>
       </TooltipProvider>
     </StoreContext.Provider>

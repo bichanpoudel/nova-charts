@@ -110,7 +110,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Roadmap and decisions: [PROGRESS.md](PRO
 
 - Product name, prefixes and homepage: `packages/core/src/brand.ts`.
 - Logo: replace `BrandMark` in `packages/ui/src/icons.tsx`, or pass your own `brand` node to `<Terminal>`.
-- The small "Nova Charts · open source" link inside the chart is optional: `<Terminal attribution={false} />` removes it (the MIT licence only requires keeping the licence text).
+- The small mark inside the chart (it reads "Nova Charts · open source" on hover) is optional: `<Terminal attribution={false} />` removes it (the MIT licence only requires keeping the licence text).
 - Every colour, font, radius, spacing value and motion setting, for both the canvas and the DOM: `packages/core/src/theme/tokens.json`.
 
 ## Licensing

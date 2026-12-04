@@ -12,7 +12,7 @@ const STATUS_COLOR: Record<MarketStatus, string> = {
   post: 'var(--nv-warning)',
   closed: 'var(--nv-text-muted)',
   holiday: 'var(--nv-text-muted)',
-  '24x7': 'var(--nv-accent)',
+  '24x7': 'var(--nv-success)',
 };
 
 function MarketStatusPill({ info }: { info: SymbolInfo }): JSX.Element {
@@ -27,13 +27,9 @@ function MarketStatusPill({ info }: { info: SymbolInfo }): JSX.Element {
   return (
     <Tooltip.Root delayDuration={200}>
       <Tooltip.Trigger asChild>
-        <span
-          className="pointer-events-auto inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface/80 px-2 text-[13px] text-fg"
-          data-testid="market-status"
-          tabIndex={0}
-        >
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: STATUS_COLOR[st.status] }} aria-hidden="true" />
-          {st.label}
+        {/* Just a status dot; the label, hours and countdown are in the tooltip. */}
+        <span className="pointer-events-auto inline-flex h-6 w-6 cursor-default items-center justify-center rounded-full hover:bg-hover" data-testid="market-status" tabIndex={0} aria-label={`Market status: ${st.label}`}>
+          <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[st.status], boxShadow: `0 0 0 3px color-mix(in srgb, ${STATUS_COLOR[st.status]} 22%, transparent)` }} aria-hidden="true" />
         </span>
       </Tooltip.Trigger>
       <Tooltip.Portal>
@@ -81,27 +77,27 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
   const col = up ? 'text-up' : 'text-down';
   const change = bar && prevClose !== null ? bar.close - prevClose : null;
   return (
-    <div className="pointer-events-none absolute left-2 top-1.5 z-[1] flex max-w-[calc(100%-90px)] flex-col gap-0.5 text-[14px] leading-5" data-testid="chart-header">
+    <div className="pointer-events-none absolute left-2 top-1.5 z-[1] flex max-w-[calc(100%-90px)] flex-col gap-0.5 text-[15px] leading-6" data-testid="chart-header">
       <div className="flex flex-wrap items-center gap-x-1.5">
         <button
           type="button"
           onClick={onSymbolClick}
-          className="pointer-events-auto rounded-sm px-1 text-[16px] font-semibold text-fg hover:bg-hover"
+          className="pointer-events-auto rounded-sm px-1 text-[17px] font-semibold tracking-tight text-fg hover:bg-hover"
           aria-label={`Change symbol (currently ${info.ticker})`}
         >
           {info.ticker}
         </button>
-        <span className="truncate text-muted">{info.description}</span>
+        <span className="truncate text-fg/80">{info.description}</span>
         <span className="text-muted">·</span>
-        <span className="text-fg">{interval}</span>
+        <span className="text-fg/80">{interval}</span>
         <span className="text-muted">·</span>
-        <span className="text-muted">{info.exchange}</span>
+        <span className="text-fg/80">{info.exchange}</span>
         <MarketStatusPill info={info} />
       </div>
       {bar && (
         <button
           type="button"
-          className="pointer-events-auto flex flex-wrap items-center gap-x-2 self-start rounded-sm px-1 text-left font-mono text-[11.5px] hover:bg-hover/60"
+          className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 self-start rounded-sm px-1 text-left text-[14px] tabular-nums hover:bg-hover/60"
           onClick={() => setCompact((c) => !c)}
           aria-label={compact ? 'Show full price line' : 'Show compact price line'}
           data-testid="ohlc-line"

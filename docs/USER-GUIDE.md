@@ -89,7 +89,9 @@ Click **Papaya Script** in the bottom bar. Write an indicator in a language comp
 
 ## About the link in the corner
 
-The small "Nova Charts · open source" link at the bottom left of the chart opens the project's code on GitHub. Site owners can remove it.
+The small candle mark at the bottom left of the chart is the project's link: hover it to see "Nova Charts · open source", click it to open the code on GitHub. Site owners can remove it.
+
+Indicator settings (gear in the legend, or double-click the legend): **Inputs** for lengths and sources, **Style** to switch single lines off and pick each line's colour and thickness. A hidden indicator keeps its name, greyed, with a crossed-out eye; click the eye to show it again. The green dot next to the symbol is the market status; hover it for hours and the time to the next open or close.
 
 ## Chart settings
 

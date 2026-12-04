@@ -74,6 +74,16 @@ function sanitizeIndicator(v: unknown): IndicatorInstance | null {
     }
     out.colors = colors;
   }
+  if (isObj(v.widths)) {
+    const widths: Record<string, number> = {};
+    for (const [k, w] of Object.entries(v.widths).slice(0, 40)) if (typeof w === 'number' && w >= 0.5 && w <= 8) widths[k.slice(0, 40)] = w;
+    out.widths = widths;
+  }
+  if (isObj(v.plotHidden)) {
+    const ph: Record<string, boolean> = {};
+    for (const [k, h] of Object.entries(v.plotHidden).slice(0, 40)) if (h === true) ph[k.slice(0, 40)] = true;
+    out.plotHidden = ph;
+  }
   if (typeof v.source === 'string' && v.source.length <= LIMITS.scriptBytes) out.source = v.source;
   return out;
 }

@@ -127,3 +127,7 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-U8. Measurers live in the forecasting fly-out.** Price, date and date-and-price ranges sit under a "Measurers" heading next to positions, the grouping traders already know, which frees a toolbar slot. The ruler action (and Shift-drag) still measures without picking a tool.
 
 **D-U9. Symbol stickers are text glyphs.** Monochrome symbols use Unicode with the text-presentation selector (U+FE0E), so they take the drawing colour and need no bundled art (D38 still holds).
+
+**D-U10. Quiet chrome.** Status, attribution and "hidden" states use the least ink that still carries the meaning: a coloured dot with a tooltip for market status, a single-colour mark that reveals its name on hover, and a dimmed name with a crossed eye for hidden indicators. Text that people read for prices (symbol line, OHLCV) got larger instead.
+
+**D-U11. Indicator style lives on the instance.** `widths` and `plotHidden` sit next to `colors` on `IndicatorInstance`, so they are saved in layouts, sanitized on import and undoable like inputs. A width change rebuilds the series; visibility only toggles it.

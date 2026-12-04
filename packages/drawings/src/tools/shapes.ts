@@ -240,6 +240,9 @@ function pinGlyph(p: P, color: string): Shape {
   return { k: 'poly', pts, closed: true, fill: color };
 }
 
+/** Gap between a text drawing's anchor (its handle) and the first letter. */
+const TEXT_GAP = 9;
+
 export const ANNOTATION_TOOLS: ToolDefinition[] = [
   {
     type: 'text',
@@ -250,8 +253,8 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     icon: 'M5 7V4.5h14V7M12 4.5v15M9 19.5h6',
     points: 1,
     textEditable: true,
-    defaults: { text: 'Text', textColor: '' },
-    shapes: (c) => [{ k: 'text', x: c.pts[0]!.x, y: c.pts[0]!.y, text: c.d.style.text || 'Text', color: c.d.style.textColor || c.d.style.color, size: c.d.style.fontSize, bold: c.d.style.bold, italic: c.d.style.italic, baseline: 'middle', ...(c.d.style.fill ? { bg: c.d.style.fill, pad: 5 } : {}) }],
+    defaults: { text: 'Text', textColor: '', fontSize: 16 },
+    shapes: (c) => [{ k: 'text', x: c.pts[0]!.x + TEXT_GAP, y: c.pts[0]!.y, text: c.d.style.text || 'Text', color: c.d.style.textColor || c.theme.textStrong, size: c.d.style.fontSize, bold: c.d.style.bold, italic: c.d.style.italic, baseline: 'middle', ...(c.d.style.fill ? { bg: c.d.style.fill, pad: 5 } : {}) }],
   },
   {
     type: 'anchored-text',
@@ -262,7 +265,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     icon: 'M4 4h4M4 4v4M7 9h10M12 9v10M10 19h4',
     points: 1,
     textEditable: true,
-    defaults: { text: 'Text', textColor: '' },
+    defaults: { text: 'Text', textColor: '', fontSize: 16 },
     // Pinned to the screen (fraction of the pane), not to time/price: survives scrolling.
     init: (d, c) => {
       const p = c.toScreen(d.points[0]!);
@@ -273,7 +276,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
       const fx = c.d.params['fx'];
       const fy = c.d.params['fy'];
       const p = typeof fx === 'number' && typeof fy === 'number' && !c.creating ? { x: c.pane.x + fx * c.pane.w, y: c.pane.y + fy * c.pane.h } : c.pts[0]!;
-      return [{ k: 'text', x: p.x, y: p.y, text: c.d.style.text || 'Text', color: c.d.style.textColor || c.d.style.color, size: c.d.style.fontSize, bold: c.d.style.bold, italic: c.d.style.italic, baseline: 'middle' }];
+      return [{ k: 'text', x: p.x + TEXT_GAP, y: p.y, text: c.d.style.text || 'Text', color: c.d.style.textColor || c.theme.textStrong, size: c.d.style.fontSize, bold: c.d.style.bold, italic: c.d.style.italic, baseline: 'middle' }];
     },
   },
   {

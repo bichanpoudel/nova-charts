@@ -26,7 +26,7 @@ export interface IndicatorLegendRow {
   hidden: boolean;
   overlay: boolean;
   paneIndex: number;
-  values: Array<{ title: string; color: string; text: string }>;
+  values: Array<{ title: string; color: string; text: string; hidden?: boolean }>;
 }
 
 export interface IndicatorManagerOptions {
@@ -101,7 +101,7 @@ export class IndicatorManager {
     for (const inst of list) {
       const def = getIndicator(inst.type);
       if (!def) continue;
-      const key = JSON.stringify([inst.type, resolveInputs(def, inst.inputs), inst.colors ?? {}]);
+      const key = JSON.stringify([inst.type, resolveInputs(def, inst.inputs), inst.colors ?? {}, inst.widths ?? {}]);
       const cur = this.entries.get(inst.id);
       if (cur && cur.key === key && cur.def === def) {
         cur.inst = inst;
@@ -172,7 +172,7 @@ export class IndicatorManager {
         paneIndex: this.paneIndexOf(e.inst.id),
         values: e.def.plots.map((p, i) => {
           const v = e.values[i]?.[at];
-          return { title: p.title, color: e.inst.colors?.[p.key] ?? p.color, text: v !== undefined && Number.isFinite(v) ? v.toFixed(prec) : '—' };
+          return { title: p.title, color: e.inst.colors?.[p.key] ?? p.color, text: v !== undefined && Number.isFinite(v) ? v.toFixed(prec) : '—', ...(e.inst.plotHidden?.[p.key] ? { hidden: true } : {}) };
         }),
       });
     }
@@ -207,7 +207,7 @@ export class IndicatorManager {
           {
             title: p.title,
             lineColor: color,
-            lineWidth: p.width ?? 1.5,
+            lineWidth: inst.widths?.[p.key] ?? p.width ?? 1.5,
             upColor: color,
             downColor: inst.colors?.[`${p.key}:2`] ?? p.color2 ?? color,
             areaTopColor: color.startsWith('#') ? `${color}55` : color,
@@ -244,7 +244,11 @@ export class IndicatorManager {
 
   private applyVisibility(e: Entry): void {
     const vis = !e.inst.hidden;
-    for (const s of [...e.plots, ...e.levels]) if (s.options.visible !== vis) s.applyOptions({ visible: vis });
+    e.plots.forEach((s, i) => {
+      const v = vis && !e.inst.plotHidden?.[e.def.plots[i]!.key];
+      if (s.options.visible !== v) s.applyOptions({ visible: v });
+    });
+    for (const s of e.levels) if (s.options.visible !== vis) s.applyOptions({ visible: vis });
   }
 
   private computeEntry(e: Entry): void {
@@ -277,7 +281,7 @@ export class IndicatorManager {
       const spec = e.def.plots[i]!;
       const perBar = !!res.colors?.[i];
       const base = e.inst.colors?.[spec.key] ?? spec.color;
-      const width = perBar && (spec.kind === 'line' || spec.kind === 'step') ? 0 : (spec.width ?? 1.5);
+      const width = perBar && (spec.kind === 'line' || spec.kind === 'step') ? 0 : (e.inst.widths?.[spec.key] ?? spec.width ?? 1.5);
       const hide = perBar && spec.kind !== 'line' && spec.kind !== 'step' ? 'rgba(0,0,0,0)' : null;
       if (s.options.lineColor !== base || s.options.lineWidth !== width || hide) s.applyOptions({ lineColor: base, lineWidth: width, upColor: hide ?? base, downColor: hide ?? spec.color2 ?? base });
       s.setData(cols(e.values[i]!));
@@ -323,7 +327,7 @@ export class IndicatorManager {
       ex.colors?.forEach((cols, k) => {
         const v = e.values[k];
         const spec = e.def.plots[k];
-        if (!cols || !v || !spec) return;
+        if (!cols || !v || !spec || e.inst.plotHidden?.[spec.key]) return;
         if (spec.kind === 'histogram' || spec.kind === 'columns') {
           const base = spec.kind === 'histogram' ? yOf(0) : pane.top + pane.height;
           const bw = Math.max(1, sp * 0.7);
@@ -334,7 +338,7 @@ export class IndicatorManager {
           }
           return;
         }
-        const w = spec.width ?? 1.5;
+        const w = e.inst.widths?.[spec.key] ?? spec.width ?? 1.5;
         for (let i = Math.max(1, from); i <= to; i++) {
           const a = v[i - 1]!;
           const b = v[i]!;

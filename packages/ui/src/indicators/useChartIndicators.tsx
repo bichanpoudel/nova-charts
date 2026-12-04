@@ -2,7 +2,7 @@ import type { Chart } from '@nova-charts/core';
 import { IndicatorManager, onIndicatorsChange, registerBuiltInIndicators, type IndicatorInstance, type IndicatorLegendRow } from '@nova-charts/indicators';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { getIndicator } from '@nova-charts/indicators';
-import { IconChevronDown, IconChevronRight, IconClose, IconExitFullscreen, IconEye, IconFullscreen, IconSettings } from '../icons';
+import { IconChevronDown, IconChevronRight, IconClose, IconExitFullscreen, IconEye, IconEyeOff, IconFullscreen, IconSettings } from '../icons';
 import { cn, Tip } from '../primitives';
 import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
@@ -33,14 +33,24 @@ function LegendRow({ row, chartId, index, pane }: { row: IndicatorLegendRow; cha
   const s = api.getState();
   const btn = 'inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg';
   return (
-    <div className="nv-ind-row group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-sm px-1 text-[14px] leading-5 hover:bg-surface/80" data-testid="indicator-legend" data-indicator={row.id}>
-      <span className={cn('whitespace-nowrap', row.hidden ? 'text-muted line-through' : 'text-fg')}>{row.title}</span>
+    <div className="nv-ind-row group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-sm px-1 text-[14px] leading-6 hover:bg-surface/80" data-testid="indicator-legend" data-indicator={row.id} data-hidden={row.hidden || undefined}>
+      <span className={cn('whitespace-nowrap', row.hidden ? 'text-muted/70' : 'text-fg')}>{row.title}</span>
       {!row.hidden &&
-        row.values.map((v, i) => (
-          <span key={i} className="whitespace-nowrap tabular-nums" style={{ color: v.color }} title={v.title}>
-            {v.text}
-          </span>
-        ))}
+        row.values.map((v, i) =>
+          v.hidden ? null : (
+            <span key={i} className="whitespace-nowrap tabular-nums" style={{ color: v.color }} title={v.title}>
+              {v.text}
+            </span>
+          ),
+        )}
+      {/* A hidden indicator keeps its crossed-out eye in view so it is one click to show again. */}
+      {row.hidden && (
+        <Tip label="Show">
+          <button type="button" className={btn} aria-label={`Show ${row.title}`} onClick={() => s.updateIndicator(row.id, { hidden: false }, index)} data-testid="indicator-show">
+            <IconEyeOff size={18} />
+          </button>
+        </Tip>
+      )}
       <span className="hidden items-center group-focus-within:flex group-hover:flex">
         {pane && (
           <>
@@ -61,11 +71,13 @@ function LegendRow({ row, chartId, index, pane }: { row: IndicatorLegendRow; cha
             </Tip>
           </>
         )}
-        <Tip label={row.hidden ? 'Show' : 'Hide'}>
-          <button type="button" className={btn} aria-label={`${row.hidden ? 'Show' : 'Hide'} ${row.title}`} onClick={() => s.updateIndicator(row.id, { hidden: !row.hidden }, index)}>
-            <IconEye size={18} />
-          </button>
-        </Tip>
+        {!row.hidden && (
+          <Tip label="Hide">
+            <button type="button" className={btn} aria-label={`Hide ${row.title}`} onClick={() => s.updateIndicator(row.id, { hidden: true }, index)}>
+              <IconEye size={18} />
+            </button>
+          </Tip>
+        )}
         <Tip label="Settings">
           <button type="button" className={btn} aria-label={`Settings for ${row.title}`} onClick={() => s.setUi({ indicatorSettings: { chartId, indicatorId: row.id } })} data-testid="indicator-settings-button">
             <IconSettings size={18} />
@@ -182,11 +194,13 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       overlayLegend: (
         <button
           type="button"
-          className="pointer-events-auto mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-2.5 py-0.5 text-[13px] text-muted hover:text-fg"
+          className="pointer-events-auto mt-0.5 inline-flex h-6 items-center gap-1 rounded-sm px-1 text-[13px] text-muted/70 hover:bg-hover hover:text-fg"
           onClick={() => api.getState().toggleIndicatorsOff(slot.id)}
+          title="Indicators are hidden (double-click the chart). Click to show them."
+          aria-label={`Show ${total} hidden indicator${total > 1 ? 's' : ''}`}
           data-testid="indicators-off-pill"
         >
-          <IconEye size={16} /> {total} indicator{total > 1 ? 's' : ''} hidden · show
+          <IconEyeOff size={15} /> {total}
         </button>
       ),
       paneLegends: null,

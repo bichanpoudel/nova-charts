@@ -12,6 +12,9 @@ interface Editing {
   y: number;
   /** 'point': the text sits at the anchor, vertically centred (text tools); 'box': top-left of the drawing (bubbles). */
   at: 'point' | 'box';
+  /** Size of the drawn text box, so the editor covers it. */
+  minW: number;
+  minH: number;
   text: string;
   font: string;
   size: number;
@@ -68,9 +71,9 @@ export function useChartDrawings(chartRef: MutableRefObject<Chart | null>, slot:
     const p = m.toScreen(d.points[0]!, d.paneIndex);
     const size = Math.max(12, d.style.fontSize);
     const font = `${d.style.italic ? 'italic ' : ''}${d.style.bold ? '600 ' : ''}${size}px ${m.chart.getTheme().fontFamily}`;
-    const plain = d.type === 'text' || d.type === 'anchored-text';
-    const b = plain || m.getSelection().length !== 1 || m.getSelection()[0] !== id ? null : m.selectionBounds();
-    setEditing({ id, x: b ? b.x : p.x, y: b ? b.y : p.y, at: b ? 'box' : 'point', text: d.style.text, font, size });
+    // Sit exactly over the drawn text, whichever side of the anchor the tool draws it on.
+    const b = m.textBounds(id);
+    setEditing({ id, x: b ? b.x : p.x, y: b ? b.y : p.y, at: b ? 'box' : 'point', minW: b ? b.w : 0, minH: b ? b.h : 0, text: d.style.text, font, size });
   }, []);
 
   // Focus once the click that opened the editor is over: two-click tools finish on pointer
@@ -184,8 +187,8 @@ export function useChartDrawings(chartRef: MutableRefObject<Chart | null>, slot:
       {editing && (() => {
         const lines = editing.text.split('\n').length;
         const lineH = editing.size * 1.3;
-        const w = Math.ceil(Math.max(60, textWidth(editing.text || ' ', editing.font)) + 22);
-        const h = Math.ceil(lines * lineH + 14);
+        const w = Math.ceil(Math.max(60, editing.minW, textWidth(editing.text || ' ', editing.font) + 22));
+        const h = Math.ceil(Math.max(editing.minH, lines * lineH + 14));
         const left = editing.at === 'point' ? editing.x - 8 : editing.x;
         const top = editing.at === 'point' ? editing.y - h / 2 : editing.y;
         return (

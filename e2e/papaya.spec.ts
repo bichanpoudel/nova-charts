@@ -78,8 +78,15 @@ test('every built-in example compiles in the editor', async ({ page }) => {
   const items = page.getByRole('menuitem');
   const n = await items.count();
   await page.keyboard.press('Escape');
+  // The menu animates closed after each pick; retry the click until it is open again.
+  const openMenu = async (): Promise<void> => {
+    await expect(async () => {
+      if (!(await page.getByRole('menu').isVisible())) await page.getByTestId('papaya-open').click();
+      await expect(page.getByRole('menuitem').first()).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
+  };
   for (let i = 0; i < n; i++) {
-    await page.getByTestId('papaya-open').click();
+    await openMenu();
     const item = page.getByRole('menuitem').nth(i);
     if (await item.isDisabled()) {
       await page.keyboard.press('Escape');

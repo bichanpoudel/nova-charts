@@ -498,6 +498,19 @@ export class DrawingManager {
     return null;
   }
 
+  /**
+   * Screen box of a drawing's main text (the text shape showing `style.text`), so an
+   * in-place editor can sit exactly over it. Null when the drawing shows no text.
+   */
+  textBounds(id: string): { x: number; y: number; w: number; h: number } | null {
+    const ctx = this.lastCtx;
+    const d = this.drawings.find((x) => x.id === id);
+    if (!ctx || !d || !this.visible(d)) return null;
+    const texts = (this.shapeCache.get(id) ?? this.shapesFor(d)).filter((s): s is Extract<Shape, { k: 'text' }> => s.k === 'text');
+    const main = texts.find((s) => s.text === d.style.text) ?? texts.find((s) => d.style.text !== '' && s.text.includes(d.style.text)) ?? texts[0];
+    return main ? shapesBounds(ctx, [main], this.defaults(this.paneRect(d.paneIndex), d, false)) : null;
+  }
+
   /** Bounding box of the selection on screen (for floating toolbars). */
   selectionBounds(): { x: number; y: number; w: number; h: number } | null {
     const ctx = this.lastCtx;

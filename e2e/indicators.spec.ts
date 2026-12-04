@@ -92,7 +92,7 @@ test('double-click the chart hides and shows indicators; chart settings apply li
   // cleared off the canvas: RSI pane removed, no legends, a pill to bring them back; instances untouched
   await expect.poll(() => paneCount(page)).toBe(1);
   await expect(page.getByTestId('indicator-legend')).toHaveCount(0);
-  await expect(page.getByTestId('indicators-off-pill')).toContainText('2 indicators hidden');
+  await expect(page.getByTestId('indicators-off-pill')).toHaveAttribute('aria-label', 'Show 2 hidden indicators');
   expect((await slotIndicators(page)).every((i) => !i.hidden)).toBe(true);
   await page.screenshot({ path: 'audit/visual-clean-canvas.png' });
   await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.3);
@@ -135,4 +135,31 @@ test('star an indicator: it appears under Favourites', async ({ page }) => {
   await page.getByRole('button', { name: /Favourites \(1\)/ }).click();
   await expect(page.getByTestId('indicator-item')).toHaveCount(1);
   await expect(page.getByTestId('indicator-item')).toContainText('SuperTrend');
+});
+
+test('indicator style: hide a plot and change its thickness; a hidden indicator keeps a crossed eye', async ({ page }) => {
+  const errors = await open(page);
+  const id = await page.evaluate(() => window.__nova!.api.getState().addIndicator('macd'));
+  const row = page.locator(`[data-indicator="${id}"]`);
+  await expect(row.locator('.tabular-nums')).toHaveCount(3);
+  await row.hover();
+  await row.getByTestId('indicator-settings-button').click();
+  await page.getByTestId('indicator-tab-style').click();
+  await page.getByTestId('plot-visible-signal').uncheck();
+  await page.getByTestId('plot-style').first().click();
+  await page.getByRole('radio', { name: '3px' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('indicator-settings-ok').click();
+  const [inst] = await slotIndicators(page);
+  expect(inst!.plotHidden).toEqual({ signal: true });
+  expect(Object.values(inst!.widths ?? {})).toEqual([3]);
+  await expect(row.locator('.tabular-nums')).toHaveCount(2);
+  // Hide the whole indicator: name dims, the crossed eye stays visible and shows it again.
+  await page.evaluate((i) => window.__nova!.api.getState().updateIndicator(i, { hidden: true }), id);
+  await expect(row).toHaveAttribute('data-hidden', 'true');
+  await page.mouse.move(5, 5);
+  await expect(row.getByTestId('indicator-show')).toBeVisible();
+  await row.getByTestId('indicator-show').click();
+  await expect(row).not.toHaveAttribute('data-hidden', 'true');
+  expect(errors).toEqual([]);
 });

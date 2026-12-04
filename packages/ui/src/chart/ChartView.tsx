@@ -476,12 +476,16 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
           href={BRAND.homepage}
           target="_blank"
           rel="noopener noreferrer"
-          className="absolute bottom-9 left-3 z-[1] inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-surface/70 px-2.5 py-1 text-[12px] text-muted opacity-70 backdrop-blur transition-opacity hover:text-fg hover:opacity-100"
+          className="group/attr absolute bottom-9 left-3 z-[1] inline-flex h-8 items-center gap-1.5 rounded-md px-1.5 text-[13px] text-muted/60 transition-colors hover:bg-surface/90 hover:text-fg focus-visible:bg-surface/90 focus-visible:text-fg"
           title={`${BRAND.name} is open source (${BRAND.license}). View the code on GitHub.`}
+          aria-label={`${BRAND.name}, open source`}
           data-testid="attribution"
         >
-          <BrandMark size={14} />
-          {BRAND.name} · open source
+          <BrandMark size={22} mono />
+          {/* The name only appears on hover or keyboard focus; otherwise just the mark. */}
+          <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover/attr:max-w-[220px] group-hover/attr:opacity-100 group-focus-visible/attr:max-w-[220px] group-focus-visible/attr:opacity-100">
+            {BRAND.name} · open source
+          </span>
         </a>
       )}
       {!indicatorsUi.maximized && <ChartHeader

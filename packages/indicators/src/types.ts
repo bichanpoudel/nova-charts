@@ -114,6 +114,10 @@ export interface IndicatorInstance {
   hidden?: boolean;
   /** Per-plot colour overrides by plot key. */
   colors?: Record<string, string>;
+  /** Per-plot line width overrides by plot key. */
+  widths?: Record<string, number>;
+  /** Plots switched off in settings, by plot key (the indicator stays on). */
+  plotHidden?: Record<string, boolean>;
   /** Script source for script-backed types (`papaya:*`), so layouts stay self-contained. */
   source?: string;
 }

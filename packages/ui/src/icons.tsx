@@ -82,6 +82,7 @@ export const IconKeyboard = lucide(L.Keyboard, 'IconKeyboard');
 export const IconCommand = lucide(L.Command, 'IconCommand');
 export const IconHistory = lucide(L.History, 'IconHistory');
 export const IconEye = lucide(L.Eye, 'IconEye');
+export const IconEyeOff = lucide(L.EyeOff, 'IconEyeOff');
 export const IconWatchlist = lucide(L.List, 'IconWatchlist');
 
 // ---- chart type icons -----------------------------------------------------------
@@ -119,7 +120,22 @@ export function ChartTypeIcon({ type, ...p }: Omit<IconProps, "type"> & { type: 
  * Product mark: three rising candles and a spark on an accent tile. Colours come from the
  * theme tokens, so a rebrand recolours it; replace this component to use your own logo.
  */
-export function BrandMark({ size = 26, ...rest }: SVGProps<SVGSVGElement> & { size?: number }): JSX.Element {
+export function BrandMark({ size = 26, mono = false, ...rest }: SVGProps<SVGSVGElement> & { size?: number; mono?: boolean }): JSX.Element {
+  if (mono) {
+    // Single-colour mark (currentColor): candles only, for watermarks and quiet places.
+    return (
+      <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" {...rest}>
+        <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M8 12v16M16 8v16M24 4v16" />
+        </g>
+        <g fill="currentColor">
+          <rect x="5" y="15" width="6" height="9" rx="1.2" />
+          <rect x="13" y="11" width="6" height="10" rx="1.2" />
+          <rect x="21" y="7" width="6" height="9" rx="1.2" />
+        </g>
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" {...rest}>
       <defs>

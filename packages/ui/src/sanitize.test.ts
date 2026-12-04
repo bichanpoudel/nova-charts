@@ -18,6 +18,11 @@ describe('sanitizeLayout', () => {
     expect(d.charts[0]).toMatchObject({ symbol: 'NOVX:BTCUSD', scaleMode: 'log', indicators: [{ type: 'rsi', inputs: { length: 14 } }] });
     expect(d.grid).toBe('2h');
   });
+  it('keeps valid per-plot widths and visibility, drops bad ones', () => {
+    const ind = { id: 'i1', type: 'macd', inputs: {}, widths: { macd: 2, signal: 99, hist: 'x' }, plotHidden: { signal: true, hist: 'yes' } };
+    const d = sanitizeLayout({ ...good, charts: [{ ...good.charts[0], indicators: [ind] }] });
+    expect(d.charts[0]!.indicators![0]).toMatchObject({ widths: { macd: 2 }, plotHidden: { signal: true } });
+  });
   it('rejects non-layouts and drops invalid charts and fields', () => {
     expect(() => sanitizeLayout({})).toThrow(/not a layout/);
     expect(() => sanitizeLayout({ ...good, charts: [{ symbol: '<script>', interval: '1h' }] })).toThrow(/no valid charts/);

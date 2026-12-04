@@ -175,7 +175,7 @@ test('range buttons pick interval and span; ETH shading for equities', async ({ 
   await page.evaluate(() => window.__nova!.api.getState().updateChart({ symbol: 'NOVX:BTCUSD', extendedHours: false }));
   await waitReady(page);
   await expect(page.getByTestId('session-extended')).toBeDisabled();
-  await expect(page.getByTestId('market-status')).toHaveText(/24\/7/);
+  await expect(page.getByTestId('market-status')).toHaveAttribute('aria-label', /24\/7/);
 });
 
 test('compare adds an overlay in percent mode; context menu on the price axis', async ({ page }) => {
