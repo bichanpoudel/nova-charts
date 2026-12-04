@@ -84,6 +84,7 @@ function loadPrefs(): Prefs {
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return DEFAULT_PREFS;
     // The old default starred six intervals; treat an untouched list as the new empty default.
     if (Array.isArray(saved.favIntervals) && saved.favIntervals.join() === OLD_FAV_INTERVALS) delete saved.favIntervals;
+    if ((saved.rightPanel as string | null) === 'objects') saved.rightPanel = null;
     return { ...DEFAULT_PREFS, ...saved, chart: { ...DEFAULT_PREFS.chart, ...(saved.chart ?? {}) }, scripts: Array.isArray(saved.scripts) ? saved.scripts : [], alerts: Array.isArray(saved.alerts) ? saved.alerts : [] };
   } catch {
     return DEFAULT_PREFS;

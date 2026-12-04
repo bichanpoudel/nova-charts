@@ -136,16 +136,12 @@ test('handle drag, strong magnet snaps to OHLC, shift constrains angle', async (
   expect(moved.points[1]!.price).toBeGreaterThan(flat.points[1]!.price);
 });
 
-test('object tree, hide all, remove all with undo', async ({ page }) => {
+test('remove all drawings with undo', async ({ page }) => {
   const b = await open(page);
   await page.keyboard.press('Alt+h');
   await clicks(page, b, [[0.5, 0.3]]);
   await page.keyboard.press('Alt+v');
   await clicks(page, b, [[0.4, 0.5]]);
-  await page.getByTestId('rail-objects').click();
-  await expect(page.getByTestId('tree-row')).toHaveCount(2);
-  await page.getByRole('button', { name: /^Hide Horizontal line/ }).click();
-  expect((await drawings(page)).find((d) => d.type === 'horizontal-line')!.hidden).toBe(true);
   await page.getByTestId('action-remove').click();
   await page.getByTestId('remove-drawings').click();
   // in-app confirmation (no browser dialog)

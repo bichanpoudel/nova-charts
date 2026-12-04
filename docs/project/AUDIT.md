@@ -171,3 +171,7 @@ Measure and zoom-box were armed inside `DrawingManager` with no signal to the UI
 ## Sidebar redesign: Papaya Script panel and Chart Analyzer
 
 The Papaya Script panel is now a script card (line count, compile status as you type, clear/reset), an indicator-name card with an Apply button, and a "My indicators" list with on-chart toggle, editor and delete. The smart analyses moved out of the calculators fly-out into a new Chart Analyzer right-rail panel, together with switches for overlays, panes and chart styles the engine already supports. The drawing category is now "Risk and reward calculators". Tests: `e2e/panels.spec.ts` (Papaya panel, Chart Analyzer), `e2e/drawings.spec.ts` (smart tools via the analyzer).
+
+## Object tree removed; larger left rail; settings dialog and form controls restyled
+
+Removed the right-sidebar Object tree (panel, rail icon, palette command; saved prefs that pointed at it reset to no panel). Left rail icons are larger (up to 28px, 1.35 stroke, buttons 36-46px, rail 56px wide) and size to the window height. Native checkboxes, sliders, selects and colour wells are styled globally; the drawing Style tab now has width presets, line-style buttons, round swatches and a background colour with opacity. Floating drawing toolbar icons are 20px. Test: `e2e/panels.spec.ts` "object tree is gone…".

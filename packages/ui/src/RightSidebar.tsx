@@ -1,10 +1,9 @@
 import type { DataAdapter, SymbolInfo, TimeEventKind } from '@nova-charts/data';
-import { AlarmClock, CalendarDays, ScanSearch, ChevronsRight, HelpCircle, Layers, ListOrdered, SquareCode, Table2 } from 'lucide-react';
+import { AlarmClock, CalendarDays, ScanSearch, ChevronsRight, HelpCircle, ListOrdered, SquareCode, Table2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CONDITION_LABEL } from './alerts-logic';
 import { chartRegistry } from './chart/registry';
 import { EVENT_STYLE, formatEventDate, safeEventUrl, useSymbolEvents } from './chart/events-data';
-import { ObjectTree } from './drawings/ObjectTree';
 import { IconPlus, IconTrash } from './icons';
 import { Tip } from './primitives';
 import { cn } from './utils';
@@ -19,7 +18,6 @@ const PANELS: ReadonlyArray<{ id: RightPanelId; label: string; shortcut?: string
   { id: 'watchlist', label: 'Watchlist', shortcut: 'Alt+W', icon: <ListOrdered size={22} strokeWidth={1.5} aria-hidden /> },
   { id: 'alerts', label: 'Alerts', icon: <AlarmClock size={22} strokeWidth={1.5} aria-hidden /> },
   { id: 'data', label: 'Data window', icon: <Table2 size={22} strokeWidth={1.5} aria-hidden /> },
-  { id: 'objects', label: 'Object tree', icon: <Layers size={22} strokeWidth={1.5} aria-hidden /> },
   { id: 'events', label: 'News and events', icon: <CalendarDays size={22} strokeWidth={1.5} aria-hidden /> },
   { id: 'analyzer', label: 'Chart Analyzer', icon: <ScanSearch size={22} strokeWidth={1.5} aria-hidden /> },
   { id: 'scripts', label: 'Papaya Script', icon: <SquareCode size={22} strokeWidth={1.5} aria-hidden /> },
@@ -166,7 +164,6 @@ export function RightSidebar({ adapter }: { adapter: DataAdapter }): JSX.Element
         <aside className="flex w-[320px] shrink-0 flex-col border-l border-line bg-surface" aria-label="Sidebar panel" data-testid="right-panel" data-panel={panel}>
           {panel === 'watchlist' && <Watchlist adapter={adapter} />}
           {panel === 'alerts' && <AlertsPanel />}
-          {panel === 'objects' && <ObjectTree />}
           {panel === 'events' && <EventsPanel adapter={adapter} />}
           {panel === 'data' && <DataWindowPanel />}
           {panel === 'scripts' && <ScriptsPanel />}

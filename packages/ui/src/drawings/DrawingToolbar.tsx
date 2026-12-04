@@ -107,19 +107,19 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
       </Menu.Root>
       {def?.textEditable && drawings.length === 1 && (
         <Btn label="Edit text" onClick={() => onEditText(first.id)} testId="dt-text">
-          <IconEdit size={17} />
+          <IconEdit size={20} />
         </Btn>
       )}
       {drawings.every((d) => d.type === 'long-position' || d.type === 'short-position') && (
         <Btn label={first.type === 'long-position' ? 'Reverse to short' : 'Reverse to long'} onClick={() => mgr.update(ids, reversePosition, 'reverse')} testId="dt-reverse">
-          <ArrowDownUp size={17} strokeWidth={1.6} aria-hidden />
+          <ArrowDownUp size={20} strokeWidth={1.6} aria-hidden />
         </Btn>
       )}
       <Menu.Root>
         <Tip label="Templates" side="top">
           <Menu.Trigger asChild>
             <button type="button" aria-label="Drawing templates" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover">
-              <IconTemplates size={17} />
+              <IconTemplates size={20} />
             </button>
           </Menu.Trigger>
         </Tip>
@@ -153,21 +153,21 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
         </MenuContent>
       </Menu.Root>
       <Btn label={locked ? 'Unlock' : 'Lock'} active={locked} onClick={() => mgr.setLocked(ids, !locked)} testId="dt-lock">
-        <IconLock size={17} />
+        <IconLock size={20} />
       </Btn>
       {drawings.length === 1 && (
         <Btn label="Settings" onClick={() => s.setUi({ drawingSettings: { chartId, drawingId: first.id } })} testId="dt-settings">
-          <IconSettings size={17} />
+          <IconSettings size={20} />
         </Btn>
       )}
       <Btn label="Delete" onClick={() => mgr.remove(ids)} testId="dt-delete">
-        <IconTrash size={17} />
+        <IconTrash size={20} />
       </Btn>
       <Menu.Root>
         <Tip label="More" side="top">
           <Menu.Trigger asChild>
             <button type="button" aria-label="More drawing actions" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" data-testid="dt-more">
-              <IconMore size={17} />
+              <IconMore size={20} />
             </button>
           </Menu.Trigger>
         </Tip>

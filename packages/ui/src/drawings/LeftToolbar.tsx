@@ -19,10 +19,10 @@ const NO_DRAWINGS: readonly never[] = [];
  * A tool icon: `outline|fill|tint` path data on a 24px grid. The tint (zones) is drawn faint
  * underneath, then the outline, then solid fills (anchor dots, candle bodies) on top.
  */
-export function ToolIcon({ path, size = 24 }: { path: string; size?: number }): JSX.Element {
+export function ToolIcon({ path, size = 24, fluid }: { path: string; size?: number; fluid?: boolean }): JSX.Element {
   const [outline, fill, tint] = path.split('|');
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} className={fluid ? 'h-[var(--ri)] w-[var(--ri)]' : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.35} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {tint && <path d={tint} fill="currentColor" stroke="none" opacity={0.22} />}
       {outline && <path d={outline} />}
       {fill && <path d={fill} fill="currentColor" stroke="none" />}
@@ -45,7 +45,7 @@ function RailButton({ label, shortcut, active, onClick, children, testId }: { la
         aria-pressed={active}
         onClick={onClick}
         data-testid={testId}
-        className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg hover:bg-hover', active && 'bg-accent/15 text-accent hover:bg-accent/20')}
+        className={cn('inline-flex h-[var(--rb,44px)] w-[calc(var(--rb,44px)+4px)] items-center justify-center rounded-md text-fg hover:bg-hover', active && 'bg-accent/15 text-accent hover:bg-accent/20')}
       >
         {children}
       </button>
@@ -77,11 +77,11 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
             type="button"
             aria-label={current ? current.label : cat.label}
             aria-pressed={isActive}
-            className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg transition-colors hover:bg-hover', isActive && 'bg-accent/15 text-accent hover:bg-accent/20', open && 'bg-hover')}
+            className={cn('inline-flex h-[var(--rb,44px)] w-[calc(var(--rb,44px)+4px)] items-center justify-center rounded-md text-fg transition-colors hover:bg-hover', isActive && 'bg-accent/15 text-accent hover:bg-accent/20', open && 'bg-hover')}
             onClick={() => (cat.id === 'stickers' || !current ? setOpen(true) : arm(current))}
             data-testid={`tool-cat-${cat.id}`}
           >
-            <ToolIcon path={current?.icon ?? cat.icon} />
+            <ToolIcon path={current?.icon ?? cat.icon} size={28} fluid />
           </button>
         </Tip>
         <Popover.Trigger asChild>
@@ -268,7 +268,7 @@ function ActionFlyout({ label, icon, children, active, testId }: { label: string
     <Popover.Root>
       <Tip label={label} side="right">
         <Popover.Trigger asChild>
-          <button type="button" aria-label={label} className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md hover:bg-hover', active ? 'text-accent' : 'text-fg')} data-testid={testId}>
+          <button type="button" aria-label={label} className={cn('inline-flex h-[var(--rb,44px)] w-[calc(var(--rb,44px)+4px)] items-center justify-center rounded-md hover:bg-hover', active ? 'text-accent' : 'text-fg')} data-testid={testId}>
             {icon}
           </button>
         </Popover.Trigger>
@@ -322,7 +322,7 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-[52px] shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 270px) / 20), 42px)' }} data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(36px, calc((100dvh - 150px) / 19), 46px)', ['--ri' as string]: 'clamp(22px, calc(var(--rb) - 14px), 28px)' }} data-testid="left-toolbar">
       {CATEGORIES.map((c, i) => (
         <Fragment key={c.id}>
           <CategoryButton cat={c} />
@@ -331,16 +331,16 @@ export function LeftToolbar(): JSX.Element {
       ))}
       <Divider />
       <RailButton label="Measure (or Shift-drag)" active={armed === 'measure'} onClick={() => mgr()?.startMeasure()} testId="action-measure">
-        <Ruler size={22} strokeWidth={1.5} aria-hidden />
+        <Ruler size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
       <RailButton label="Zoom in (drag a box)" active={armed === 'zoom'} onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
-        <ZoomIn size={22} strokeWidth={1.5} aria-hidden />
+        <ZoomIn size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
       <RailButton label="Zoom out" onClick={() => chartRegistry.get(activeChart(api.getState()).id)?.timeScale().zoomAnchored(0.67, 'center')} testId="action-zoom-out">
-        <ZoomOut size={22} strokeWidth={1.5} aria-hidden />
+        <ZoomOut size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
       <Divider />
-      <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={22} strokeWidth={1.5} aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
+      <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
         <div className="nv-label">Magnet</div>
         {(['off', 'weak', 'strong'] as const).map((m) => (
           <FlyItem key={m} checked={prefs.magnet === m} onClick={() => s.setPrefs({ magnet: m })} testId={`magnet-${m}`}>
@@ -350,16 +350,16 @@ export function LeftToolbar(): JSX.Element {
         <div className="px-3 pb-2 text-[13px] text-muted">Hold Alt to bypass the magnet while drawing.</div>
       </ActionFlyout>
       <RailButton label="Stay in drawing mode" active={prefs.stayInDrawingMode} onClick={() => s.setPrefs({ stayInDrawingMode: !prefs.stayInDrawingMode })} testId="action-stay">
-        <PencilLine size={22} strokeWidth={1.5} aria-hidden />
+        <PencilLine size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
-      <ActionFlyout label="Lock" icon={prefs.lockDrawings ? <Lock size={22} strokeWidth={1.5} aria-hidden /> : <LockOpen size={22} strokeWidth={1.5} aria-hidden />} active={prefs.lockDrawings} testId="action-lock">
+      <ActionFlyout label="Lock" icon={prefs.lockDrawings ? <Lock size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden /> : <LockOpen size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.lockDrawings} testId="action-lock">
         <div className="nv-label">Lock</div>
         <FlyItem checked={prefs.lockDrawings} onClick={() => s.setPrefs({ lockDrawings: !prefs.lockDrawings })}>
           Lock all drawings
         </FlyItem>
         <div className="px-3 pb-2 text-[13px] text-muted">Locked drawings cannot be moved or edited; they can still be selected.</div>
       </ActionFlyout>
-      <ActionFlyout label="Hide" icon={prefs.hideDrawings ? <EyeOff size={22} strokeWidth={1.5} aria-hidden /> : <Eye size={22} strokeWidth={1.5} aria-hidden />} active={prefs.hideDrawings} testId="action-hide">
+      <ActionFlyout label="Hide" icon={prefs.hideDrawings ? <EyeOff size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden /> : <Eye size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.hideDrawings} testId="action-hide">
         <div className="nv-label">Hide</div>
         <FlyItem checked={prefs.hideDrawings} onClick={() => s.setPrefs({ hideDrawings: !prefs.hideDrawings })} testId="hide-drawings">
           Hide drawings
@@ -380,7 +380,7 @@ export function LeftToolbar(): JSX.Element {
         </FlyItem>
       </ActionFlyout>
       <Divider />
-      <ActionFlyout label="Remove" icon={<Trash2 size={22} strokeWidth={1.5} aria-hidden />} testId="action-remove">
+      <ActionFlyout label="Remove" icon={<Trash2 size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} testId="action-remove">
         <div className="nv-label">Remove</div>
         <FlyItem onClick={remove} testId="remove-drawings">
           Remove {drawings.length} drawing{drawings.length === 1 ? '' : 's'}
@@ -398,7 +398,7 @@ export function LeftToolbar(): JSX.Element {
       </ActionFlyout>
       <Divider />
       <RailButton label="Favourites toolbar" active={prefs.favoritesBarVisible} onClick={() => s.setPrefs({ favoritesBarVisible: !prefs.favoritesBarVisible })} testId="action-favorites">
-        <Star size={22} strokeWidth={1.5} aria-hidden />
+        <Star size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
     </nav>
   );

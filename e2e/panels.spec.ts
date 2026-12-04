@@ -78,7 +78,7 @@ test('right sidebar: top-right button shows the rail, panels switch, events, vol
   await page.getByTestId('toggle-right-sidebar').click();
   await page.getByTestId('rail-watchlist').click();
   await expect(page.getByTestId('watchlist')).toBeVisible();
-  for (const id of ['alerts', 'data', 'objects', 'scripts', 'events'] as const) {
+  for (const id of ['alerts', 'data', 'analyzer', 'scripts', 'events'] as const) {
     await page.getByTestId(`rail-${id}`).click();
     await expect(page.getByTestId('right-panel')).toHaveAttribute('data-panel', id);
   }
@@ -179,4 +179,14 @@ test('Chart Analyzer panel: smart analysis, indicator toggles and chart style', 
   await page.getByTestId('analyzer-renko').click();
   expect(await page.evaluate(() => window.__nova!.api.getState().layout.charts[0]!.style)).toBe('candles');
   expect(errors).toEqual([]);
+});
+
+test('object tree is gone; left rail buttons are at least 36px with 22px+ icons', async ({ page }) => {
+  await page.goto('/?symbol=NOVX:BTCUSD&interval=1h&live=0');
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  await expect(page.getByTestId('rail-objects')).toHaveCount(0);
+  const btn = (await page.getByTestId('action-measure').boundingBox())!;
+  expect(btn.height).toBeGreaterThanOrEqual(36);
+  const icon = (await page.getByTestId('action-measure').locator('svg').boundingBox())!;
+  expect(icon.width).toBeGreaterThanOrEqual(22);
 });
