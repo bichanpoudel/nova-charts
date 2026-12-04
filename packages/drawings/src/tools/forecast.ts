@@ -1,6 +1,6 @@
 import type { BarStore } from '@nova-charts/core';
 import { dist, lerp } from '../geometry';
-import type { Anchor, P, Shape, ToolContext, ToolDefinition } from '../types';
+import type { Anchor, Drawing, P, Shape, ToolContext, ToolDefinition } from '../types';
 import { alpha, label, measure, pill, priceText, seg } from './common';
 
 // ---- volume profile ----------------------------------------------------------------
@@ -130,6 +130,62 @@ function avgRange(c: ToolContext, at: number): number {
   return n ? s / n : Math.abs(at) * 0.01;
 }
 
+/** Result of replaying the bars inside a long/short position. */
+export interface TradeOutcome {
+  /** waiting: entry not reached yet; open: filled, neither level hit; target / stop: closed there. */
+  status: 'waiting' | 'open' | 'target' | 'stop';
+  /** Bar index where the entry filled (-1 while waiting). */
+  entryIndex: number;
+  /** Bar index of the exit (closed) or the last bar inside the position (open); -1 while waiting. */
+  exitIndex: number;
+  /** Exit price (target / stop) or the last close inside the position (open). */
+  exitPrice: number;
+}
+
+/**
+ * Replays bars [i0, i1] for a position: the entry fills on the first bar whose range
+ * touches it, then the first bar to reach the target or the stop closes the trade.
+ * A bar that reaches both counts as a stop (the conservative reading).
+ */
+export function simulatePosition(st: Pick<BarStore, 'high' | 'low' | 'close'>, i0: number, i1: number, side: 'long' | 'short', entry: number, target: number, stop: number): TradeOutcome {
+  const waiting: TradeOutcome = { status: 'waiting', entryIndex: -1, exitIndex: -1, exitPrice: entry };
+  let fill = -1;
+  for (let i = Math.max(0, i0); i <= i1; i++) {
+    if (st.low[i]! <= entry && st.high[i]! >= entry) {
+      fill = i;
+      break;
+    }
+  }
+  if (fill < 0) return waiting;
+  for (let i = fill; i <= i1; i++) {
+    const hi = st.high[i]!;
+    const lo = st.low[i]!;
+    const hitStop = side === 'long' ? lo <= stop : hi >= stop;
+    const hitTarget = side === 'long' ? hi >= target : lo <= target;
+    if (hitStop) return { status: 'stop', entryIndex: fill, exitIndex: i, exitPrice: stop };
+    if (hitTarget) return { status: 'target', entryIndex: fill, exitIndex: i, exitPrice: target };
+  }
+  return { status: 'open', entryIndex: fill, exitIndex: i1, exitPrice: st.close[i1]! };
+}
+
+/** Quantity from the inputs: explicit quantity, or account × risk % ÷ distance to the stop. */
+export function positionQuantity(params: Drawing['params'], entry: number, stop: number): number {
+  const risk = Math.abs(entry - stop);
+  const acct = Number(params['account'] ?? 0);
+  const riskPct = Number(params['riskPercent'] ?? 1);
+  return Number(params['quantity']) || (risk > 0 ? Math.floor(((acct * riskPct) / 100 / risk) * 1000) / 1000 : 0);
+}
+
+/** Long <-> short: mirror the target and the stop around the entry. */
+export function reversePosition(d: Drawing): Drawing {
+  if (d.type !== 'long-position' && d.type !== 'short-position') return d;
+  const [e, t, s] = d.points;
+  const points = e && t && s ? [e, { ...t, price: 2 * e.price - t.price }, { ...s, price: 2 * e.price - s.price }] : d.points;
+  return { ...d, type: d.type === 'long-position' ? 'short-position' : 'long-position', points };
+}
+
+const fmtMoney = (v: number): string => `${v >= 0 ? '' : '\u2212'}${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 function position(side: 'long' | 'short'): ToolDefinition {
   const sign = side === 'long' ? 1 : -1;
   return {
@@ -139,6 +195,7 @@ function position(side: 'long' | 'short'): ToolDefinition {
     group: 'Forecasting',
     icon: side === 'long' ? 'M4 4h16v7H4zM4 11h16v9H4zM8 8l4-3 4 3' : 'M4 4h16v9H4zM4 13h16v7H4zM8 16l4 3 4-3',
     points: 1,
+    pointLabels: ['Entry', 'Target', 'Stop'],
     params: { account: 10000, riskPercent: 1, quantity: 0, fees: 0 },
     paramSpecs: [
       { key: 'account', label: 'Account size', kind: 'number', min: 0 },
@@ -158,19 +215,23 @@ function position(side: 'long' | 'short'): ToolDefinition {
       if (i === 1) pts[2] = { ...pts[2]!, time: pts[1]!.time };
       if (i === 2) pts[1] = { ...pts[1]!, time: pts[2]!.time };
     },
-    // Target and stop on the left edge, width on the right edge, entry at the left middle.
+    // Target and stop on the left edge (drag up/down), width on the right edge (drag left/right), entry at the left middle.
     handles: (d, toScreen) => {
-      if (d.points.length < 3) return [{ p: toScreen(d.points[0]!), drag: (o, to) => [to, ...o.slice(1)] }];
+      if (d.points.length < 3) return [{ p: toScreen(d.points[0]!), shape: 'square', cursor: 'move', drag: (o, to) => [to, ...o.slice(1)] }];
       const [e, t, s] = d.points as [Anchor, Anchor, Anchor];
       const pe = toScreen(e);
       const pt = toScreen(t);
       const ps = toScreen(s);
+      // Keep the target on its side of the entry and the stop on the other.
+      const clampT = (price: number, o: Anchor[]): number => (sign > 0 ? Math.max(price, o[0]!.price) : Math.min(price, o[0]!.price));
+      const clampS = (price: number, o: Anchor[]): number => (sign > 0 ? Math.min(price, o[0]!.price) : Math.max(price, o[0]!.price));
       return [
-        { p: { x: pe.x, y: pt.y }, drag: (o, to) => [o[0]!, { ...o[1]!, price: to.price }, o[2]!] },
-        { p: { x: pe.x, y: ps.y }, drag: (o, to) => [o[0]!, o[1]!, { ...o[2]!, price: to.price }] },
+        { p: { x: pe.x, y: pt.y }, shape: 'square', cursor: 'ns-resize', drag: (o, to) => [o[0]!, { ...o[1]!, price: clampT(to.price, o) }, o[2]!] },
+        { p: { x: pe.x, y: ps.y }, shape: 'square', cursor: 'ns-resize', drag: (o, to) => [o[0]!, o[1]!, { ...o[2]!, price: clampS(to.price, o) }] },
         {
           p: { x: pt.x, y: pe.y },
           shape: 'square',
+          cursor: 'ew-resize',
           drag: (o, to) => {
             const time = Math.max(to.time, o[0]!.time + 1);
             return [o[0]!, { ...o[1]!, time }, { ...o[2]!, time }];
@@ -178,13 +239,15 @@ function position(side: 'long' | 'short'): ToolDefinition {
         },
         {
           p: pe,
+          shape: 'square',
+          cursor: 'move',
           // Entry price and start time; target and stop stay where they are (drag the body to move everything).
           drag: (o, to) => [{ time: Math.min(to.time, o[1]!.time - 1), price: to.price }, o[1]!, o[2]!],
         },
       ];
     },
     shapes: (c) => {
-      if (c.d.points.length < 3) return [{ k: 'circle', c: c.pts[0]!, r: 4, fill: c.d.style.color }];
+      if (c.d.points.length < 3) return [{ k: 'rect', x: c.pts[0]!.x - 4, y: c.pts[0]!.y - 4, w: 8, h: 8, fill: c.d.style.color, stroke: false }];
       const [e, t, s] = c.d.points as [Anchor, Anchor, Anchor];
       const pe = c.pts[0]!;
       const x1 = c.pts[1]!.x;
@@ -193,40 +256,49 @@ function position(side: 'long' | 'short'): ToolDefinition {
       const th = c.theme;
       const risk = Math.abs(e.price - s.price);
       const reward = Math.abs(t.price - e.price);
-      const acct = Number(c.d.params['account'] ?? 0);
-      const riskPct = Number(c.d.params['riskPercent'] ?? 1);
       const fees = Number(c.d.params['fees'] ?? 0);
-      const qty = Number(c.d.params['quantity']) || (risk > 0 ? Math.floor(((acct * riskPct) / 100 / risk) * 1000) / 1000 : 0);
+      const qty = positionQuantity(c.d.params, e.price, s.price);
       const pct = (p: number): string => `${(((p - e.price) / e.price) * 100 * sign).toFixed(2)}%`;
+      const left = Math.min(pe.x, x1);
+      const w = Math.abs(x1 - pe.x);
       const out: Shape[] = [
-        { k: 'rect', x: pe.x, y: Math.min(pe.y, yt), w: x1 - pe.x, h: Math.abs(yt - pe.y), fill: alpha(th.up, 0.18), stroke: false },
-        { k: 'rect', x: pe.x, y: Math.min(pe.y, ys), w: x1 - pe.x, h: Math.abs(ys - pe.y), fill: alpha(th.down, 0.18), stroke: false },
-        seg(pe, { x: x1, y: pe.y }, { color: c.theme.textStrong, width: 1 }),
+        { k: 'rect', x: left, y: Math.min(pe.y, yt), w, h: Math.abs(yt - pe.y), fill: alpha(th.up, 0.16), stroke: false },
+        { k: 'rect', x: left, y: Math.min(pe.y, ys), w, h: Math.abs(ys - pe.y), fill: alpha(th.down, 0.16), stroke: false },
       ];
-      // Live P&L from the last close after entry.
+      // Replay the bars inside the position: where it filled, and where target or stop closed it.
       const st = c.data.store;
-      let pnl = '';
-      if (st && st.length > 0 && st.time[st.length - 1]! >= e.time) {
-        const last = st.close[st.length - 1]!;
-        const v = (last - e.price) * sign * qty - fees;
-        pnl = `\nOpen P&L ${v >= 0 ? '+' : ''}${v.toFixed(2)} (${pct(last)})`;
-        const yl = c.toScreen({ time: e.time, price: last }).y;
-        out.push(seg({ x: pe.x, y: yl }, { x: x1, y: yl }, { dash: 'dotted', width: 1, color: v >= 0 ? th.up : th.down, noHit: true }));
+      let outcome: TradeOutcome = { status: 'waiting', entryIndex: -1, exitIndex: -1, exitPrice: e.price };
+      if (st && st.length > 0) {
+        const i0 = c.data.indexAtOrAfter(e.time);
+        const i1 = c.data.indexAtOrBefore(t.time);
+        if (i0 >= 0 && st.time[i0]! >= e.time && i1 >= i0) outcome = simulatePosition(st, i0, i1, side, e.price, t.price, s.price);
       }
+      if (st && outcome.status !== 'waiting') {
+        const xa = c.toScreen({ time: st.time[outcome.entryIndex]!, price: e.price }).x;
+        const pb = c.toScreen({ time: st.time[outcome.exitIndex]!, price: outcome.exitPrice });
+        const win = (outcome.exitPrice - e.price) * sign >= 0;
+        // The trade's path: darker shade between entry and exit price, from fill to exit.
+        out.push({ k: 'rect', x: Math.min(xa, pb.x), y: Math.min(pe.y, pb.y), w: Math.max(1, Math.abs(pb.x - xa)), h: Math.abs(pb.y - pe.y), fill: alpha(win ? th.up : th.down, 0.36), stroke: false, noHit: true });
+        out.push(seg({ x: xa, y: pe.y }, pb, { color: th.text, width: 1, dash: 'dashed', noHit: true }));
+      }
+      out.push(seg({ x: left, y: pe.y }, { x: left + w, y: pe.y }, { color: th.text, width: 1 }));
       if (c.d.style.showLabels) {
-        const cx = (pe.x + x1) / 2;
-        out.push(pill(cx, yt + (sign > 0 ? -10 : 10), `Target ${priceText(c, t.price)} (${pct(t.price)}) · ${(reward * qty).toFixed(2)}`, th.up));
-        out.push(pill(cx, ys + (sign > 0 ? 10 : -10), `Stop ${priceText(c, s.price)} (${pct(s.price)}) · ${(-risk * qty).toFixed(2)}`, th.down));
-        out.push(
-          label(cx, pe.y, `Entry ${priceText(c, e.price)} · Qty ${qty}\nR:R ${(risk > 0 ? reward / risk : 0).toFixed(2)}${pnl}`, {
-            align: 'center',
-            size: 12,
-            bg: alpha('#10151D', 0.85),
-            color: '#E6EAF2',
-            pad: 4,
-            noHit: true,
-          }),
-        );
+        const cx = left + w / 2;
+        const amount = (p: number): string => fmtMoney((p - e.price) * sign * qty);
+        out.push(pill(cx, yt + (sign > 0 ? -12 : 12), `Target: ${priceText(c, t.price)} (${pct(t.price)}) ${priceText(c, reward)}, Amount: ${amount(t.price)}`, th.up));
+        out.push(pill(cx, ys + (sign > 0 ? 12 : -12), `Stop: ${priceText(c, s.price)} (${pct(s.price)}) ${priceText(c, risk)}, Amount: ${amount(s.price)}`, th.down));
+        const rr = `Risk/Reward Ratio: ${(risk > 0 ? reward / risk : 0).toFixed(2)}`;
+        let head: string;
+        let bg: string;
+        if (outcome.status === 'waiting') {
+          head = `Waiting for entry ${priceText(c, e.price)}, Qty: ${qty}`;
+          bg = th.neutral;
+        } else {
+          const pnl = (outcome.exitPrice - e.price) * sign * qty - fees;
+          head = `${outcome.status === 'open' ? 'Open' : 'Closed'} P&L: ${fmtMoney(pnl)} (${pct(outcome.exitPrice)}), Qty: ${qty}`;
+          bg = pnl >= 0 ? th.up : th.down;
+        }
+        out.push(pill(cx, pe.y, `${head}\n${rr}`, bg));
       }
       return out;
     },

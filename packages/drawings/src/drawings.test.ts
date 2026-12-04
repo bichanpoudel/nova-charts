@@ -5,7 +5,7 @@ import { BUILT_IN_TOOLS, registerBuiltInTools } from './index';
 import { DrawingManager } from './manager';
 import { allTools, getTool } from './registry';
 import { classifyHarmonic, fairValueGaps, marketStructure, pivots, sessionBoxes } from './smart';
-import { anchoredVwap, volumeProfile } from './tools/forecast';
+import { anchoredVwap, positionQuantity, reversePosition, simulatePosition, volumeProfile } from './tools/forecast';
 import { CATEGORIES, DEFAULT_STYLE, type Anchor, type BarData, type Drawing, type P, type ToolContext } from './types';
 
 registerBuiltInTools();
@@ -177,6 +177,56 @@ describe('smart tools', () => {
   it('session boxes only on intraday data', () => {
     const s = bars(Array.from({ length: 50 }, () => [1, 2, 0, 1]));
     expect(sessionBoxes({ bars: s, from: 0, to: 49, intervalMs: 86_400_000 })).toEqual([]);
+  });
+});
+
+describe('long / short position', () => {
+  // Bars: 0 below entry, 1 touches 100 (fill), 2 drifts, 3 reaches the target (106) for a long.
+  const rows: Array<[number, number, number, number]> = [
+    [95, 97, 94, 96],
+    [96, 101, 98, 100],
+    [100, 103, 99, 102],
+    [102, 107, 101, 106],
+    [106, 108, 90, 92],
+  ];
+  it('fills on the first bar that touches the entry and closes at the target', () => {
+    const st = bars(rows);
+    expect(simulatePosition(st, 0, 4, 'long', 100, 106, 97)).toEqual({ status: 'target', entryIndex: 1, exitIndex: 3, exitPrice: 106 });
+  });
+  it('closes at the stop, and a bar that reaches both counts as the stop', () => {
+    const st = bars(rows);
+    expect(simulatePosition(st, 0, 4, 'short', 100, 94, 103).status).toBe('stop');
+    expect(simulatePosition(st, 0, 4, 'short', 100, 94, 103).exitIndex).toBe(2);
+    // Bar 4 spans 90..108: target 91 and stop 107.5 both inside, opened at bar 4.
+    expect(simulatePosition(st, 4, 4, 'short', 100, 91, 107.5)).toMatchObject({ status: 'stop', exitPrice: 107.5 });
+  });
+  it('stays open (last close) or waiting (entry never touched)', () => {
+    const st = bars(rows);
+    expect(simulatePosition(st, 0, 2, 'long', 100, 120, 80)).toEqual({ status: 'open', entryIndex: 1, exitIndex: 2, exitPrice: 102 });
+    expect(simulatePosition(st, 0, 4, 'long', 150, 160, 140).status).toBe('waiting');
+  });
+  it('sizes from account risk unless a quantity is given', () => {
+    expect(positionQuantity({ account: 10000, riskPercent: 1, quantity: 0 }, 100, 95)).toBe(20);
+    expect(positionQuantity({ account: 10000, riskPercent: 1, quantity: 3 }, 100, 95)).toBe(3);
+  });
+  it('reverses long <-> short by mirroring target and stop around the entry', () => {
+    const d = { ...drawingFor('long-position'), points: [{ time: 0, price: 100 }, { time: 60_000, price: 110 }, { time: 60_000, price: 95 }] };
+    const r = reversePosition(d);
+    expect(r.type).toBe('short-position');
+    expect(r.points.map((p) => p.price)).toEqual([100, 90, 105]);
+    expect(reversePosition(r).points.map((p) => p.price)).toEqual([100, 110, 95]);
+  });
+  it('labels the trade result and gives handles resize cursors', () => {
+    const st = bars(rows);
+    const def = getTool('long-position')!;
+    const d = { ...drawingFor('long-position'), points: [{ time: 0, price: 100 }, { time: 4 * 60_000, price: 106 }, { time: 4 * 60_000, price: 97 }] };
+    const texts = def.shapes(context(d, st)).flatMap((x) => (x.k === 'text' ? [x.text] : []));
+    expect(texts.some((t) => t.startsWith('Closed P&L: '))).toBe(true);
+    expect(texts.some((t) => t.startsWith('Target: 106.00'))).toBe(true);
+    const hs = def.handles!(d, context(d).toScreen);
+    expect(hs.map((h) => h.cursor)).toEqual(['ns-resize', 'ns-resize', 'ew-resize', 'move']);
+    // The target handle cannot cross the entry.
+    expect(hs[0]!.drag(d.points, { time: 0, price: 90 })[1]!.price).toBe(100);
   });
 });
 

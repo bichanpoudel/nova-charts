@@ -40,7 +40,7 @@ const WEAK_MAGNET_PX = 14;
 
 type DragState =
   | { kind: 'move'; start: P; orig: Map<string, Anchor[]>; moved: boolean }
-  | { kind: 'handle'; id: string; index: number; orig: Anchor[]; moved: boolean }
+  | { kind: 'handle'; id: string; index: number; orig: Anchor[]; moved: boolean; cursor?: string }
   | { kind: 'box'; start: P; cur: P }
   | { kind: 'measure'; a: Anchor; b: Anchor }
   | { kind: 'zoom'; a: P; b: P }
@@ -81,6 +81,7 @@ export class DrawingManager {
   private laser: Array<{ p: P; t: number }> = [];
   private laserRaf = 0;
   private shapeCache = new Map<string, Shape[]>();
+  private readonly cursorCache = new Map<string, string>();
   private lastCtx: DrawContext | null = null;
   private past: Drawing[][] = [];
   private future: Drawing[][] = [];
@@ -607,7 +608,8 @@ export class DrawingManager {
       if (h) {
         const d = this.drawings.find((x) => x.id === h.id)!;
         if (!d.locked) {
-          this.drag = { kind: 'handle', id: h.id, index: h.index, orig: d.points.map((q) => ({ ...q })), moved: false };
+          const cursor = this.handlesOf(d)[h.index]?.custom?.cursor;
+          this.drag = { kind: 'handle', id: h.id, index: h.index, orig: d.points.map((q) => ({ ...q })), moved: false, ...(cursor ? { cursor } : {}) };
           return true;
         }
       }
@@ -672,7 +674,7 @@ export class DrawingManager {
         case 'move': {
           const dx = p.x - dr.start.x;
           const dy = p.y - dr.start.y;
-          if (!dr.moved && Math.hypot(dx, dy) < 2) return 'move';
+          if (!dr.moved && Math.hypot(dx, dy) < 2) return 'grabbing';
           if (!dr.moved) this.snapshot();
           dr.moved = true;
           this.drawings = this.drawings.map((d) => {
@@ -687,7 +689,7 @@ export class DrawingManager {
             };
           });
           this.redraw();
-          return 'move';
+          return 'grabbing';
         }
         case 'handle': {
           if (!dr.moved) this.snapshot();
@@ -705,7 +707,7 @@ export class DrawingManager {
             return { ...d, points: pts };
           });
           this.redraw();
-          return 'grabbing';
+          return dr.cursor ?? 'grabbing';
         }
         case 'box':
           dr.cur = p;
@@ -727,7 +729,14 @@ export class DrawingManager {
     }
     // Hover feedback.
     if (this.tool || this.zoomTool || this.measureTool) return this.zoomTool ? 'zoom-in' : 'crosshair';
-    if (this.cursor === 'eraser') return this.hitTest(e.x, e.y) ? 'pointer' : 'not-allowed';
+    if (this.cursor === 'eraser') {
+      const over = this.hitTest(e.x, e.y);
+      if (over !== (this.hover?.id ?? null)) {
+        this.hover = over ? { id: over, handle: -1 } : null;
+        this.redraw();
+      }
+      return this.modeCursor('eraser');
+    }
     if (this.cursor === 'laser') return 'none';
     const h = this.lockAll ? null : this.hitHandle(p);
     const id = h ? h.id : this.hitTest(e.x, e.y);
@@ -736,9 +745,10 @@ export class DrawingManager {
       this.hover = next;
       this.redraw();
     }
-    if (h) return 'grab';
-    if (id) return this.drawings.find((d) => d.id === id)?.locked ? 'default' : 'move';
-    return this.cursor === 'dot' ? 'cell' : this.cursor === 'arrow' ? 'default' : undefined;
+    // Handles say how they move (resize arrows); bodies show a hand like links do.
+    if (h) return this.handlesOf(this.drawings.find((d) => d.id === h.id)!)[h.index]?.custom?.cursor ?? 'pointer';
+    if (id) return this.drawings.find((d) => d.id === id)?.locked ? 'default' : 'pointer';
+    return this.cursor === 'dot' ? this.modeCursor('dot') : this.cursor === 'arrow' ? 'default' : undefined;
   }
 
   private onUp(e: ChartPointer): void {
@@ -912,6 +922,23 @@ export class DrawingManager {
     this.add([d]);
     if (!this.stayInDrawingMode) this.setTool(null);
     if (c.tool.editOnCreate) this.emitter.emit('editText', { id: d.id });
+  }
+
+  /** SVG cursors for the dot and eraser modes, coloured from the chart theme. */
+  private modeCursor(kind: 'dot' | 'eraser'): string {
+    const th = this.chart.getTheme();
+    const key = `${kind}|${th.textStrong}|${th.background}`;
+    let c = this.cursorCache.get(key);
+    if (!c) {
+      const svg =
+        kind === 'dot'
+          ? `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="3" fill="${th.textStrong}" stroke="${th.background}" stroke-width="1.5"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" stroke-linejoin="round"><path d="M8.5 19.5h11M3.6 13.4l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8l-8.9 8.9H6.3l-2.7-2.7a2 2 0 0 1 0-2.8zM8 9l6 6" stroke="${th.background}" stroke-width="3.2"/><path d="M8.5 19.5h11M3.6 13.4l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8l-8.9 8.9H6.3l-2.7-2.7a2 2 0 0 1 0-2.8zM8 9l6 6" stroke="${th.textStrong}" stroke-width="1.5"/></svg>`;
+      const hot = kind === 'dot' ? '8 8' : '5 18';
+      c = `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${hot}, ${kind === 'dot' ? 'crosshair' : 'default'}`;
+      this.cursorCache.set(key, c);
+    }
+    return c;
   }
 
   // ==================================================================

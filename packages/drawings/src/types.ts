@@ -162,6 +162,8 @@ export interface ToolDefinition {
   /** SVG path data on a 24px grid (1.5px stroke). */
   icon: string;
   shortcut?: string;
+  /** Names of the anchors in the settings dialog (default "Point 1", "Point 2"…). */
+  pointLabels?: string[];
   /** Anchors to place: a count, 'free' (freehand stroke) or 'multi' (until double-click / Enter). */
   points: number | 'free' | 'multi';
   /** Default style and params. */
@@ -191,6 +193,8 @@ export interface ToolHandle {
   p: P;
   drag(orig: Anchor[], to: Anchor): Anchor[];
   shape?: 'circle' | 'square';
+  /** CSS cursor on hover and while dragging (e.g. 'ns-resize' for a handle that only moves a price). */
+  cursor?: string;
 }
 
 export interface ToolCategory {

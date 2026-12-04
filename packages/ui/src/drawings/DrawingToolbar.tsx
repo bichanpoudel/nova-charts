@@ -1,6 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
-import { getTool, type Drawing, type DrawingManager, type LineDash } from '@nova-charts/drawings';
+import { ArrowDownUp } from 'lucide-react';
+import { getTool, reversePosition, type Drawing, type DrawingManager, type LineDash } from '@nova-charts/drawings';
 import { drawingRegistry } from '../chart/registry';
 import { IconCopy, IconEdit, IconLock, IconMore, IconSettings, IconTemplates, IconTrash } from '../icons';
 import { cn, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from '../primitives';
@@ -103,6 +104,11 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
       {def?.textEditable && drawings.length === 1 && (
         <Btn label="Edit text" onClick={() => onEditText(first.id)} testId="dt-text">
           <IconEdit size={17} />
+        </Btn>
+      )}
+      {drawings.every((d) => d.type === 'long-position' || d.type === 'short-position') && (
+        <Btn label={first.type === 'long-position' ? 'Reverse to short' : 'Reverse to long'} onClick={() => mgr.update(ids, reversePosition, 'reverse')} testId="dt-reverse">
+          <ArrowDownUp size={17} strokeWidth={1.6} aria-hidden />
         </Btn>
       )}
       <Menu.Root>

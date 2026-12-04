@@ -119,3 +119,7 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-U4. Alerts are client-side and adapter-driven.** The engine subscribes per symbol through the same `DataAdapter`, so alerts fire even for symbols not on screen. Server-side evaluation is the integrator's job for 24/7 guarantees (see SECURITY.md).
 
 **D-U5. Everything crossing a trust boundary is rebuilt.** Layout files, stored layouts and URL parameters pass `sanitizeLayout()`/validators that allow-list and size-cap every field. Images must be inline data, so shared layouts can't make network requests.
+
+**D-U6. Position tools replay the bars.** A long/short position fills on the first bar after its start whose range touches the entry, then closes on the first bar that reaches the target or the stop. When one bar reaches both, it counts as the stop: bar data cannot tell which came first, and the cautious reading avoids flattering a strategy. The loop covers only the bars inside the position, so its cost does not grow with the chart's history.
+
+**D-U7. Handles declare their cursor.** A `ToolHandle` may name a CSS cursor (`ns-resize` for a handle that only changes a price, `ew-resize` for one that only changes time). Drawing bodies show a pointer, as links do, and the four-way arrow is not used, since bodies move freely in both axes anyway.

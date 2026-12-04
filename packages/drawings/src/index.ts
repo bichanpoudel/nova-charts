@@ -41,6 +41,6 @@ export * from './registry';
 export * from './geometry';
 export { DrawingManager, measureText, newDrawingId, type DrawingEvents, type DrawingManagerOptions, type MagnetMode, type CursorMode } from './manager';
 export * from './smart';
-export { volumeProfile, anchoredVwap, type VolumeProfile } from './tools/forecast';
+export { volumeProfile, anchoredVwap, simulatePosition, positionQuantity, reversePosition, type VolumeProfile, type TradeOutcome } from './tools/forecast';
 export { regression } from './tools/lines';
 export { FIB_RETRACEMENT, FIB_EXTENSION, alpha } from './tools/common';

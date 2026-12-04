@@ -186,13 +186,13 @@ export function DrawingSettingsDialog(): JSX.Element {
               <Tabs.Content value="coordinates">
                 {draft.points.map((p, i) => (
                   <div key={i} className="flex items-center gap-2 py-1.5">
-                    <span className="w-14 text-muted">Point {i + 1}</span>
+                    <span className="w-14 text-muted">{def?.pointLabels?.[i] ?? `Point ${i + 1}`}</span>
                     <input
                       type="datetime-local"
                       className="nv-input h-9"
                       value={toLocalInput(p.time)}
                       onChange={(e) => setDraft((d) => (d ? { ...d, points: d.points.map((q, k) => (k === i ? { ...q, time: Date.parse(`${e.target.value}:00Z`) || q.time } : q)) } : d))}
-                      aria-label={`Point ${i + 1} time (UTC)`}
+                      aria-label={`${def?.pointLabels?.[i] ?? `Point ${i + 1}`} time (UTC)`}
                     />
                     <input
                       type="number"
@@ -200,7 +200,7 @@ export function DrawingSettingsDialog(): JSX.Element {
                       className="nv-input h-9 w-32"
                       value={p.price}
                       onChange={(e) => setDraft((d) => (d ? { ...d, points: d.points.map((q, k) => (k === i ? { ...q, price: +e.target.value } : q)) } : d))}
-                      aria-label={`Point ${i + 1} price`}
+                      aria-label={`${def?.pointLabels?.[i] ?? `Point ${i + 1}`} price`}
                     />
                   </div>
                 ))}

@@ -1,7 +1,7 @@
 import { Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { CATEGORIES, getTool, SMART_TOOLS, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { chartRegistry, drawingRegistry } from '../chart/registry';
 import { IconChevronRight, IconSearch, IconStar } from '../icons';
 import { cn, Kbd, shortcutLabel, Tip } from '../primitives';
@@ -21,6 +21,10 @@ export function ToolIcon({ path, size = 22 }: { path: string; size?: number }): 
 }
 
 
+
+function Divider(): JSX.Element {
+  return <div role="separator" className="my-1 h-px w-7 shrink-0 bg-line" />;
+}
 
 /** Effective shortcut for a tool (user override wins; '' disables). */
 export function toolShortcut(def: ToolDefinition, overrides: Record<string, string>): string | undefined {
@@ -64,13 +68,13 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
   };
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <div className="relative">
+      <div className="group relative">
         <Tip label={current ? `${current.label}` : cat.label} shortcut={current ? toolShortcut(current, overrides) : undefined} side="right">
           <button
             type="button"
             aria-label={current ? current.label : cat.label}
             aria-pressed={isActive}
-            className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg hover:bg-hover', isActive && 'bg-accent/20 text-accent')}
+            className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg transition-colors hover:bg-hover', isActive && 'bg-accent/15 text-accent hover:bg-accent/20', open && 'bg-hover')}
             onClick={() => (cat.id === 'smart' || cat.id === 'stickers' || !current ? setOpen(true) : arm(current))}
             data-testid={`tool-cat-${cat.id}`}
           >
@@ -78,8 +82,14 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
           </button>
         </Tip>
         <Popover.Trigger asChild>
-          <button type="button" aria-label={`${cat.label} tools`} className="absolute -right-0.5 bottom-0 inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm text-muted hover:text-fg" data-testid={`tool-flyout-${cat.id}`}>
-            <IconChevronRight size={10} />
+          {/* The fly-out arrow shows on hover, as its own target on the right edge. */}
+          <button
+            type="button"
+            aria-label={`${cat.label} tools`}
+            className="absolute -right-1.5 top-1/2 inline-flex h-7 w-3.5 -translate-y-1/2 items-center justify-center rounded-sm text-muted opacity-0 transition-opacity hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:text-accent data-[state=open]:opacity-100"
+            data-testid={`tool-flyout-${cat.id}`}
+          >
+            <IconChevronRight size={11} />
           </button>
         </Popover.Trigger>
       </div>
@@ -314,17 +324,21 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-[60px] shrink-0 flex-col items-center gap-0.5 overflow-hidden border-r border-line bg-surface py-1.5 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 160px) / 21), 44px)' }} data-testid="left-toolbar">
-      {CATEGORIES.map((c) => (
-        <CategoryButton key={c.id} cat={c} />
+    <nav aria-label="Drawing tools" className="flex w-[60px] shrink-0 flex-col items-center gap-0.5 overflow-hidden border-r border-line bg-surface py-1.5 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 190px) / 21), 44px)' }} data-testid="left-toolbar">
+      {CATEGORIES.map((c, i) => (
+        <Fragment key={c.id}>
+          <CategoryButton cat={c} />
+          {i === 0 && <Divider />}
+        </Fragment>
       ))}
-      <div className="my-0.5 h-px w-8 shrink-0 bg-line" />
+      <Divider />
       <RailButton label="Measure (or Shift-drag)" onClick={() => mgr()?.startMeasure()} testId="action-measure">
         <Ruler size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <RailButton label="Zoom in (drag a box)" onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
         <ZoomIn size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
+      <Divider />
       <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={21} strokeWidth={1.5} aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
         <div className="nv-label">Magnet</div>
         {(['off', 'weak', 'strong'] as const).map((m) => (
@@ -359,6 +373,7 @@ export function LeftToolbar(): JSX.Element {
           Hide all
         </FlyItem>
       </ActionFlyout>
+      <Divider />
       <ActionFlyout label="Remove" icon={<Trash2 size={21} strokeWidth={1.5} aria-hidden />} testId="action-remove">
         <div className="nv-label">Remove</div>
         <FlyItem onClick={remove} testId="remove-drawings">
@@ -367,7 +382,7 @@ export function LeftToolbar(): JSX.Element {
         <FlyItem disabled>Remove indicators (with indicators)</FlyItem>
         <FlyItem onClick={() => void removeAll()} testId="remove-all">Remove drawings and indicators</FlyItem>
       </ActionFlyout>
-      <div className="my-0.5 h-px w-8 shrink-0 bg-line" />
+      <Divider />
       <RailButton label="Object tree" active={prefs.objectTreeOpen} onClick={() => s.setPrefs({ objectTreeOpen: !prefs.objectTreeOpen })} testId="action-tree">
         <ListTree size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>

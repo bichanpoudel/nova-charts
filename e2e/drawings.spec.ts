@@ -211,3 +211,32 @@ test('drawings sync across charts with the same symbol and paste between charts'
   expect(await drawings(page, 'NOVX:ETHUSD')).toHaveLength(1);
   void b;
 });
+
+test('position tool: resize cursors on its handles, pointer on the body, reverse long to short', async ({ page }) => {
+  const b = await open(page);
+  await pickTool(page, 'forecast', 'long-position');
+  await page.mouse.click(...at(b, 0.5, 0.5));
+  const [d] = await drawings(page);
+  expect(d!.type).toBe('long-position');
+  const cursor = (): Promise<string> => page.evaluate(() => window.__nova!.chart.root.style.cursor);
+  // Screen positions of the anchors from the chart's own scales.
+  const pts = await page.evaluate((anchors) => {
+    const c = window.__nova!.chart;
+    const r = c.root.getBoundingClientRect();
+    return anchors.map((a) => ({ x: r.left + c.timeToX(a.time), y: r.top + c.priceToY(a.price, 0) }));
+  }, d!.points);
+  const [e, t, s] = pts as [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }];
+  await page.mouse.move(e.x, t.y);
+  expect(await cursor()).toBe('ns-resize');
+  await page.mouse.move(e.x, s.y);
+  expect(await cursor()).toBe('ns-resize');
+  await page.mouse.move(t.x, e.y);
+  expect(await cursor()).toBe('ew-resize');
+  await page.mouse.move((e.x + t.x) / 2, (e.y + t.y) / 2 + 3);
+  expect(await cursor()).toBe('pointer');
+  await page.getByTestId('dt-reverse').click();
+  const [r] = await drawings(page);
+  expect(r!.type).toBe('short-position');
+  expect(r!.points[1]!.price).toBeLessThan(r!.points[0]!.price);
+  expect(r!.points[2]!.price).toBeGreaterThan(r!.points[0]!.price);
+});

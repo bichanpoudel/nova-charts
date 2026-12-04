@@ -35,6 +35,8 @@ Evidence lives in `audit/` (screenshots, command logs, click log). Re-run with `
 | A15 | Text-capable tools opened the text editor on creation, stealing focus from shortcuts | P1 | `drawings/src/tools/*` | **fixed** (`editOnCreate` only for textual tools) |
 | A16 | `?symbol=` deep link skipped restoring the last layout, so reload lost drawings | P1 | `ui/src/Terminal.tsx` | **fixed** (restore, then apply deep link) |
 | A17 | Delete/copy/paste ignored after clicking the floating toolbar (focus left the chart) | P1 | `ui/src/Terminal.tsx` | **fixed** (terminal-wide drawing keys) |
+| A18 | Long/short position kept showing "Open P&L" from the latest close after price had already hit its target or stop, and ignored whether the entry ever filled | P1 | `drawings/src/tools/forecast.ts` | **fixed**: `simulatePosition` replays the bars inside the position (fill, then first of target/stop; both in one bar = stop); tests `drawings.test.ts` "long / short position" (6), e2e "position tool…" |
+| A19 | Every drawing handle showed the same `grab` cursor and bodies the four-way `move` arrow, so it was unclear which way a handle moves | P2 | `drawings/src/manager.ts` | **fixed**: `ToolHandle.cursor` (position target/stop ↕, width ↔); bodies show a pointer; dot and eraser modes have SVG cursors; e2e "position tool…" |
 | A13 | Tailwind v4 pulled in `lightningcss` (MPL-2.0), violating the licence rule | P1 | demo build | **fixed**: Tailwind v3.4 (MIT tree); `pnpm licenses` passes |
 
 ## Feature inventory
