@@ -118,7 +118,7 @@ export const PATTERN_TOOLS: ToolDefinition[] = [
     label: 'Cyclic lines',
     category: 'patterns',
     group: 'Cycles',
-    icon: 'M4 4v16M9 4v16M14 4v16M19 4v16',
+    icon: 'M4 5v14M10 5v14M16 5v14M4 19h16|M2.5 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M8.5 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0',
     points: 2,
     shapes: (c) => {
       const [a, b] = [c.pts[0]!, c.pts[1]!];
@@ -134,7 +134,7 @@ export const PATTERN_TOOLS: ToolDefinition[] = [
     label: 'Time cycles',
     category: 'patterns',
     group: 'Cycles',
-    icon: 'M2 18a5 5 0 0 1 10 0M12 18a5 5 0 0 1 10 0M2 18h20',
+    icon: 'M3 18a4.5 4.5 0 0 1 9 0a4.5 4.5 0 0 1 9 0M3 18h18|M1.5 18a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M10.5 18a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0',
     points: 2,
     shapes: (c) => {
       const [a, b] = [c.pts[0]!, c.pts[1]!];
@@ -153,7 +153,7 @@ export const PATTERN_TOOLS: ToolDefinition[] = [
     label: 'Sine line',
     category: 'patterns',
     group: 'Cycles',
-    icon: 'M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 3-3 5-2',
+    icon: 'M3 12c2.5-7 5-7 7.5 0s5 7 7.5 0 2.5-3 3-3|M1.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0',
     points: 2,
     shapes: (c) => {
       const [a, b] = [c.pts[0]!, c.pts[1]!];

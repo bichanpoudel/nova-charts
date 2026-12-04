@@ -15,12 +15,12 @@ import { DataWindowPanel, ScriptsPanel } from './sidebar/panels';
 import { PanelHeader } from './sidebar/PanelHeader';
 
 const PANELS: ReadonlyArray<{ id: RightPanelId; label: string; shortcut?: string; icon: ReactNode }> = [
-  { id: 'watchlist', label: 'Watchlist', shortcut: 'Alt+W', icon: <ListOrdered size={22} strokeWidth={1.6} aria-hidden /> },
-  { id: 'alerts', label: 'Alerts', icon: <AlarmClock size={22} strokeWidth={1.6} aria-hidden /> },
-  { id: 'data', label: 'Data window', icon: <Table2 size={22} strokeWidth={1.6} aria-hidden /> },
-  { id: 'objects', label: 'Object tree', icon: <Layers size={22} strokeWidth={1.6} aria-hidden /> },
-  { id: 'events', label: 'News and events', icon: <CalendarDays size={22} strokeWidth={1.6} aria-hidden /> },
-  { id: 'scripts', label: 'Papaya Script', icon: <SquareCode size={22} strokeWidth={1.6} aria-hidden /> },
+  { id: 'watchlist', label: 'Watchlist', shortcut: 'Alt+W', icon: <ListOrdered size={22} strokeWidth={1.5} aria-hidden /> },
+  { id: 'alerts', label: 'Alerts', icon: <AlarmClock size={22} strokeWidth={1.5} aria-hidden /> },
+  { id: 'data', label: 'Data window', icon: <Table2 size={22} strokeWidth={1.5} aria-hidden /> },
+  { id: 'objects', label: 'Object tree', icon: <Layers size={22} strokeWidth={1.5} aria-hidden /> },
+  { id: 'events', label: 'News and events', icon: <CalendarDays size={22} strokeWidth={1.5} aria-hidden /> },
+  { id: 'scripts', label: 'Papaya Script', icon: <SquareCode size={22} strokeWidth={1.5} aria-hidden /> },
 ];
 
 function AlertsPanel(): JSX.Element {
@@ -189,7 +189,7 @@ export function RightSidebar({ adapter }: { adapter: DataAdapter }): JSX.Element
         <div className="flex-1" />
         <Tip label="Keyboard shortcuts and help" shortcut="?" side="left">
           <button type="button" aria-label="Keyboard shortcuts and help" className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => s.setUi({ shortcutsOpen: true })}>
-            <HelpCircle size={22} strokeWidth={1.6} aria-hidden />
+            <HelpCircle size={22} strokeWidth={1.5} aria-hidden />
           </button>
         </Tip>
       </nav>

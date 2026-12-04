@@ -193,7 +193,7 @@ function position(side: 'long' | 'short'): ToolDefinition {
     label: side === 'long' ? 'Long position' : 'Short position',
     category: 'forecast',
     group: 'Forecasting',
-    icon: side === 'long' ? 'M4 4h16v7H4zM4 11h16v9H4zM8 8l4-3 4 3' : 'M4 4h16v9H4zM4 13h16v7H4zM8 16l4 3 4-3',
+    icon: side === 'long' ? 'M4 5h16v14H4zM4 12.5h16M12 10.2V6.8M10 8.6 12 6.8l2 1.8||M4 5h16v7.5H4z' : 'M4 5h16v14H4zM4 11.5h16M12 13.8v3.4M10 15.4l2 1.8 2-1.8||M4 11.5h16V19H4z',
     points: 1,
     pointLabels: ['Entry', 'Target', 'Stop'],
     params: { account: 10000, riskPercent: 1, quantity: 0, fees: 0 },
@@ -343,7 +343,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Position forecast',
     category: 'forecast',
     group: 'Forecasting',
-    icon: 'M4 17l7-7 3 3 6-6M17 4h3v3M4 20h16',
+    icon: 'M5 17.5 10.5 12l3 3L19 9.5M15 9.5h4v4|M3.3 17.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0',
     points: 2,
     shapes: (c) => {
       const [a, b] = [c.pts[0]!, c.pts[1]!];
@@ -360,7 +360,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Bar pattern',
     category: 'forecast',
     group: 'Forecasting',
-    icon: 'M4 6v8M7 9v9M10 5v7M15 10v8M18 13v7M21 9v7',
+    icon: 'M6 4v16M12 6v12M18 5v14M10.8 9h2.4v6h-2.4z|M4.8 7.5h2.4v8H4.8zM16.8 8h2.4v7h-2.4z',
     points: 3,
     shapes: (c) => {
       const st = c.data.store;
@@ -392,7 +392,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Ghost feed',
     category: 'forecast',
     group: 'Forecasting',
-    icon: 'M4 16l5-6 4 4 7-8M4 20h16',
+    icon: 'M5 4v16M11 6v12M17 5v13M15.8 8h2.4v7h-2.4zM9.8 9h2.4v5H9.8z|M3.8 7h2.4v9H3.8z|M9.8 9h2.4v5H9.8zM15.8 8h2.4v7h-2.4z',
     points: 'multi',
     shapes: (c) => {
       const ts = c.chart.timeScale();
@@ -405,7 +405,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Projection',
     category: 'forecast',
     group: 'Forecasting',
-    icon: 'M5.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M11.9 6a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M15.9 12a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M4.85 16.3L9.15 7.7M11.05 7.58L12.95 10.42M14 12l7-2',
+    icon: 'M5 18 11 7l8 6M11 7a7 7 0 0 1 6.6 8.8|M3.3 18a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M9.3 7a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M17.3 13a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0',
     points: 3,
     shapes: (c) => {
       const [a, b, p] = c.d.points as [Anchor, Anchor, Anchor];
@@ -420,7 +420,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Sector',
     category: 'forecast',
     group: 'Forecasting',
-    icon: 'M12 12L20 6M12 12l8 6M18 7a8 8 0 0 1 0 10',
+    icon: 'M5 18 19 7M5 18h14M15 8.5a12 12 0 0 1 1.6 9.5|M3.3 18a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0|M5 18 19 7a14 14 0 0 1 0 11z',
     points: 3,
     defaults: { fill: 'rgba(91,140,255,0.12)' },
     shapes: (c) => {
@@ -441,7 +441,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Anchored VWAP',
     category: 'forecast',
     group: 'Volume-based',
-    icon: 'M7.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M7.6 17c2.4-1 3.4-7 6.4-7s3.5 3 6.5 2',
+    icon: 'M5 18c3-1 4.5-7 8-8s4.5-1 6-4|M3.3 18a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0',
     points: 1,
     params: { bands: 1 },
     paramSpecs: [{ key: 'bands', label: 'Standard deviation bands', kind: 'number', min: 0, max: 3, step: 0.5 }],
@@ -471,7 +471,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Fixed range volume profile',
     category: 'forecast',
     group: 'Volume-based',
-    icon: 'M4 3v18M20 3v18M4 6h9M4 10h14M4 14h10M4 18h6',
+    icon: 'M4 3.5v17M20 3.5v17||M4 5h10v2.6H4zM4 9.2h14v2.6H4zM4 13.4h8v2.6H4zM4 17.6h11v2.2H4z',
     points: 2,
     params: { rows: 24 },
     paramSpecs: [{ key: 'rows', label: 'Rows', kind: 'number', min: 4, max: 200 }],
@@ -493,7 +493,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     label: 'Anchored volume profile',
     category: 'forecast',
     group: 'Volume-based',
-    icon: 'M6 4v16M6 6h8M6 10h12M6 14h9M6 18h5',
+    icon: 'M6 3.5v17|M4.4 20.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0|M6 5h10v2.6H6zM6 9.2h13v2.6H6zM6 13.4h7v2.6H6zM6 17.6h9v1.6H6z',
     points: 1,
     params: { rows: 24 },
     paramSpecs: [{ key: 'rows', label: 'Rows', kind: 'number', min: 4, max: 200 }],

@@ -483,6 +483,13 @@ export class DrawingManager {
   private handlesOf(d: Drawing): Array<{ p: P; shape: 'circle' | 'square'; custom: ToolHandle | null }> {
     const def = getTool(d.type);
     if (def?.handles && d.points.length) return def.handles(d, (a) => this.toScreen(a, d.paneIndex)).map((h) => ({ p: h.p, shape: h.shape ?? 'circle', custom: h }));
+    // Freehand strokes have hundreds of points: edit them by their two ends, which stretch the stroke.
+    if (def?.points === 'free' && d.points.length >= 2) {
+      return [0, d.points.length - 1].map((end) => {
+        const p = this.toScreen(d.points[end]!, d.paneIndex);
+        return { p, shape: 'circle' as const, custom: { p, drag: (orig: Anchor[], to: Anchor) => stretchStroke(orig, end, to) } };
+      });
+    }
     return d.points.map((a) => ({ p: this.toScreen(a, d.paneIndex), shape: 'circle' as const, custom: null }));
   }
 
@@ -709,7 +716,7 @@ export class DrawingManager {
           dr.moved = true;
           this.drawings = this.drawings.map((d) => {
             if (d.id !== dr.id) return d;
-            const custom = getTool(d.type)?.handles ? this.handlesOf({ ...d, points: dr.orig })[dr.index]?.custom : null;
+            const custom = this.handlesOf({ ...d, points: dr.orig })[dr.index]?.custom ?? null;
             if (custom) return { ...d, points: custom.drag(dr.orig.map((q) => ({ ...q })), this.snapped(p, e, d.paneIndex)) };
             const pts = d.points.map((q) => ({ ...q }));
             let q = p;
@@ -932,8 +939,9 @@ export class DrawingManager {
     }
     if (typeof c.tool.points === 'number') d.points = d.points.slice(0, c.tool.points);
     c.tool.init?.(d, this.context(d, false));
-    this.add([d]);
-    if (!this.stayInDrawingMode) this.setTool(null);
+    // Brushes stay armed for the next stroke (Esc or another tool ends them) and leave nothing selected.
+    this.add([d], !c.tool.sticky);
+    if (!this.stayInDrawingMode && !c.tool.sticky) this.setTool(null);
     if (c.tool.editOnCreate) this.emitter.emit('editText', { id: d.id });
   }
 
@@ -1055,6 +1063,27 @@ export class DrawingManager {
     ctx.roundRect(x, y, w, h, 4, col);
     lines.forEach((l, i) => ctx.text(l, x + w / 2, y + 4 + 17 * (i + 0.5), { color: '#fff', font, align: 'center', baseline: 'middle' }));
   }
+}
+
+/**
+ * Move one end of a freehand stroke to `to` while the other end stays put: every point is
+ * scaled along time and price relative to the fixed end; along an axis where both ends coincide,
+ * points shift in proportion to their distance from the fixed end.
+ */
+export function stretchStroke(orig: Anchor[], end: number, to: Anchor): Anchor[] {
+  const a = orig[end]!;
+  const o = orig[end === 0 ? orig.length - 1 : 0]!;
+  const dt = a.time - o.time;
+  const dp = a.price - o.price;
+  const n = orig.length;
+  return orig.map((q, i) => {
+    // How far this point is from the fixed end toward the dragged one (0..1), for axes that cannot scale.
+    const w = dt !== 0 ? (q.time - o.time) / dt : dp !== 0 ? (q.price - o.price) / dp : n > 1 ? (end === 0 ? n - 1 - i : i) / (n - 1) : 1;
+    return {
+      time: dt !== 0 ? o.time + ((q.time - o.time) * (to.time - o.time)) / dt : q.time + (to.time - a.time) * w,
+      price: dp !== 0 ? o.price + ((q.price - o.price) * (to.price - o.price)) / dp : q.price + (to.price - a.price) * w,
+    };
+  });
 }
 
 /** Price change, percent, bars and time span between two anchors. */

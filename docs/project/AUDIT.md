@@ -50,6 +50,8 @@ The original evidence (screenshots, command logs, click log) was kept out of the
 | A30 | The README's first Papaya sample used the variable name as the input key; keys come from input titles | P2 | `README.md` | **fixed** before release, found by the new README test in `docs-examples.test.ts` |
 | A31 | Vite printed "Could not Fast Refresh" for 15 modules that exported components and plain values together, so every edit reloaded the page | P2 | `packages/ui/src` | **fixed**: plain values moved to `.ts` modules (`utils`, `topbar/intervals`, `alerts-logic`, `app-dialog-api`…); all 66 `.tsx` modules hot-update cleanly; guard test `scripts/checks/fast-refresh.test.ts` |
 | A32 | New Papaya sidebar panel crashed with React error #185 (endless re-render) on charts without indicators: its store selector returned a fresh `[]` | P0 | `ui/src/sidebar/panels.tsx` | **fixed** before release (found by the e2e run against the production build); guard test for `?? []` / `?? {}` in selectors; e2e "sidebar Papaya Script and Data window panels" |
+| A33 | A selected brush stroke drew a handle on every one of its points, and the brush switched off after each stroke | P1 | `drawings/src/manager.ts`, `tools/shapes.ts` | **fixed**: freehand drawings have two end handles that stretch the stroke (`stretchStroke`); `sticky` tools stay armed; tests `drawings.test.ts` "freehand strokes", e2e "brush stays armed…" |
+| A34 | First version of `stretchStroke` moved the fixed end of a flat stroke | P2 | `drawings/src/manager.ts` | **fixed** before release (found by its unit test) |
 | A13 | Tailwind v4 pulled in `lightningcss` (MPL-2.0), violating the licence rule | P1 | demo build | **fixed**: Tailwind v3.4 (MIT tree); `pnpm licenses` passes |
 
 ## Feature inventory

@@ -2,7 +2,7 @@ import { BarStore, darkTheme, type DrawContext } from '@nova-charts/core';
 import { describe, expect, it } from 'vitest';
 import { distToSegment, extendSegment, hitShapes, pointInPolygon, type RenderDefaults } from './geometry';
 import { BUILT_IN_TOOLS, registerBuiltInTools } from './index';
-import { DrawingManager } from './manager';
+import { DrawingManager, stretchStroke } from './manager';
 import { allTools, getTool } from './registry';
 import { classifyHarmonic, fairValueGaps, marketStructure, pivots, sessionBoxes } from './smart';
 import { anchoredVwap, positionQuantity, reversePosition, simulatePosition, volumeProfile } from './tools/forecast';
@@ -227,6 +227,36 @@ describe('long / short position', () => {
     expect(hs.map((h) => h.cursor)).toEqual(['ns-resize', 'ns-resize', 'ew-resize', 'move']);
     // The target handle cannot cross the entry.
     expect(hs[0]!.drag(d.points, { time: 0, price: 90 })[1]!.price).toBe(100);
+  });
+});
+
+describe('freehand strokes', () => {
+  const stroke = [
+    { time: 0, price: 100 },
+    { time: 50, price: 110 },
+    { time: 100, price: 90 },
+  ];
+  it('moving one end stretches the stroke and keeps the other end fixed', () => {
+    const out = stretchStroke(stroke, 2, { time: 200, price: 80 });
+    expect(out[0]).toEqual({ time: 0, price: 100 });
+    expect(out[2]).toEqual({ time: 200, price: 80 });
+    expect(out[1]).toEqual({ time: 100, price: 120 });   // halfway in time, price scaled by -20/-10
+  });
+  it('translates when both ends share a time or price', () => {
+    const flat = [{ time: 0, price: 5 }, { time: 10, price: 5 }];
+    expect(stretchStroke(flat, 1, { time: 20, price: 7 })).toEqual([{ time: 0, price: 5 }, { time: 20, price: 7 }]);
+  });
+  it('brushes stay armed between strokes', () => {
+    expect(getTool('brush')!.sticky).toBe(true);
+    expect(getTool('highlighter')!.sticky).toBe(true);
+    expect(getTool('trend-line')!.sticky).toBeUndefined();
+  });
+  it('every icon has at most three layers and some outline or fill', () => {
+    for (const t of allTools()) {
+      const parts = t.icon.split('|');
+      expect(parts.length, t.type).toBeLessThanOrEqual(3);
+      expect(!!(parts[0] || parts[1]), t.type).toBe(true);
+    }
   });
 });
 

@@ -25,10 +25,11 @@
 | Right sidebar, events, final polish | done: right sidebar (rail + watchlist / alerts / object tree / news and events), news and events markers with cards, volume legend row, drawing-toolbar hide tab, zoom out, slower wheel zoom, market status card with session bar, bottom bar regrouped, fly-outs without scrollbars, production build checked | `data.test.ts`, `e2e/panels.spec.ts`, `e2e/zoom.spec.ts` |
 | Library-first release prep | done: README and docs index lead with the engine; per-package READMEs and npm metadata; llms.txt rewritten; terminal styling documented; internal notes in docs/project/, audit/ removed; top bar (interval button, Indicators ⌄ templates, layout name menu, rename dialog) and symbol search redesigned | `docs-examples.test.ts` (README), `e2e/terminal.spec.ts`, `e2e/indicators.spec.ts` |
 | Sidebar panels, clean dev logs | done: rail visible by default; Data window and Papaya Script panels; no Fast Refresh warnings (component-only `.tsx` modules) and no browser console errors or warnings across a scripted tour of the UI | `scripts/checks/fast-refresh.test.ts`, `e2e/panels.spec.ts` |
+| Brushes and icons | done: sticky brushes, two-handle stroke editing, layered tool icons (outline / fill / tint) with redrawn position, forecasting, volume, arc and curve icons; consistent 1.5 px icon weight across both rails | `drawings.test.ts`, `e2e/drawings.spec.ts` |
 | Next | indicator-based alerts, server-side alerts, order entry hooks, mobile layout pass, indicator-on-indicator | |
 | 5, 8–13 | pending | |
 
-Test counts: 142 unit, 50 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 146 unit, 51 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

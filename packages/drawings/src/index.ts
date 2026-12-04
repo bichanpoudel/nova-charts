@@ -39,7 +39,7 @@ export function registerBuiltInTools(): void {
 export * from './types';
 export * from './registry';
 export * from './geometry';
-export { DrawingManager, measureText, newDrawingId, type DrawingEvents, type DrawingManagerOptions, type MagnetMode, type CursorMode } from './manager';
+export { DrawingManager, measureText, newDrawingId, stretchStroke, type DrawingEvents, type DrawingManagerOptions, type MagnetMode, type CursorMode } from './manager';
 export * from './smart';
 export { volumeProfile, anchoredVwap, simulatePosition, positionQuantity, reversePosition, type VolumeProfile, type TradeOutcome } from './tools/forecast';
 export { regression } from './tools/lines';

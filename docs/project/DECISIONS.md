@@ -145,3 +145,5 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-U15. Neutral emphasis for selection.** The selected interval, category chip and primary dialog button use the text colour inverted (`bg-fg text-bg`) rather than the accent, which stays for focus and active toggles. It reads calmer and works the same in both themes.
 
 **D-U16. Component modules export only components.** React Fast Refresh hot-swaps a module only when all its exports are components, so constants, helpers and hooks shared with other files live in `.ts` modules next to the component. A test fails the build when a `.tsx` file mixes the two, and another when a store selector returns a fresh `[]` or `{}` fallback.
+
+**D-U17. Layered tool icons in one string.** A tool's `icon` stays a plain string so tool definitions remain serialisable and renderer-agnostic, but `outline|fill|tint` adds solid details and a faint zone. That is enough to make boxes like the position tools and histograms like the volume profiles readable at 24 px without bundling image assets.

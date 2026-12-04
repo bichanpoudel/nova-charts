@@ -269,3 +269,37 @@ test('tool fly-outs: grouped lists, measurers under forecasting, emoji and symbo
   await page.getByRole('button', { name: 'star filled' }).click();
   expect(await page.evaluate(() => window.__nova!.api.getState().activeTool)).toBe('emoji');
 });
+
+test('brush stays armed for several strokes; a stroke is edited by its two ends', async ({ page }) => {
+  const b = await open(page);
+  await pickTool(page, 'shapes', 'brush');
+  for (const y of [0.3, 0.5]) {
+    await page.mouse.move(...at(b, 0.3, y));
+    await page.mouse.down();
+    await page.mouse.move(...at(b, 0.5, y - 0.1), { steps: 12 });
+    await page.mouse.up();
+  }
+  let list = await drawings(page);
+  expect(list.filter((d) => d.type === 'brush')).toHaveLength(2);
+  expect(list[0]!.points.length).toBeGreaterThan(5);
+  expect(await page.evaluate(() => window.__nova!.api.getState().activeTool)).toBe('brush');
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.__nova!.api.getState().activeTool)).toBeNull();
+  // Select the first stroke and drag its end: the start stays, the end moves.
+  const d0 = list[0]!;
+  const pts = await page.evaluate((a) => {
+    const c = window.__nova!.chart;
+    const r = c.root.getBoundingClientRect();
+    return a.map((p) => ({ x: r.left + c.timeToX(p.time), y: r.top + c.priceToY(p.price, 0) }));
+  }, [d0.points[0]!, d0.points[Math.floor(d0.points.length / 2)]!, d0.points[d0.points.length - 1]!]);
+  await page.mouse.click(pts[1]!.x, pts[1]!.y);
+  await page.mouse.move(pts[2]!.x, pts[2]!.y);
+  await page.mouse.down();
+  await page.mouse.move(pts[2]!.x + 60, pts[2]!.y + 40, { steps: 6 });
+  await page.mouse.up();
+  list = await drawings(page);
+  const moved = list.find((d) => d.id === d0.id)!;
+  expect(moved.points[0]).toEqual(d0.points[0]);
+  expect(moved.points.length).toBe(d0.points.length);
+  expect(moved.points[moved.points.length - 1]!.price).not.toBe(d0.points[d0.points.length - 1]!.price);
+});

@@ -20,6 +20,8 @@
 - No visible scrollbars inside the terminal, its menus and dialogs.
 - Top bar: the interval button shows the current interval; its menu has foldable unit groups and favourites. Indicators has a ⌄ menu with indicator templates (save a set, apply it anywhere) and chart templates. The layout name opens its menu; renaming uses a dialog.
 - Symbol search: larger field with clear button, neutral category chips, symbol badges, keyboard hints.
+- Brush and highlighter stay armed for several strokes (Esc ends them); a selected stroke shows two end handles that stretch it, instead of a handle on every point.
+- Redrawn icons for long/short position, the forecasting and volume tools, arcs and curves, and the dot cursor. Icons may now have a solid layer (anchor dots, candle bodies) and a soft tint (zones): `outline|fill|tint`.
 - Right rail shown by default, with two new panels: Data window (values under the cursor) and Papaya Script (your scripts and examples).
 - Development: every `.tsx` module exports only components, so edits hot-reload in place (no more "Could not Fast Refresh" warnings); a test keeps it that way.
 

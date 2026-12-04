@@ -159,7 +159,10 @@ export interface ToolDefinition {
   category: ToolCategoryId;
   /** Sub-heading inside the category fly-out. */
   group?: string;
-  /** SVG path data on a 24px grid (1.5px stroke). */
+  /**
+   * Icon on a 24px grid: SVG path data for the outline, optionally followed by `|` and path data
+   * drawn filled (anchor dots, candle bodies), and `|` and path data drawn as a soft tint (zones).
+   */
   icon: string;
   shortcut?: string;
   /** Names of the anchors in the settings dialog (default "Point 1", "Point 2"…). */
@@ -170,6 +173,8 @@ export interface ToolDefinition {
   defaults?: Partial<DrawingStyle>;
   params?: Record<string, ParamValue>;
   paramSpecs?: ParamSpec[];
+  /** Stays armed after each drawing and leaves it unselected (brushes: draw several strokes in a row). */
+  sticky?: boolean;
   /** Double-click edits `style.text`. */
   textEditable?: boolean;
   /** Open the text editor right after creation (text, notes, callouts…). */
@@ -208,7 +213,7 @@ export const CATEGORIES: readonly ToolCategory[] = [
   { id: 'lines', label: 'Trend line tools', icon: 'M7 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0M21 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0M6.6 16.8L17.4 7.2' },
   { id: 'fib', label: 'Fibonacci and Gann', icon: 'M4 5h16M4 9.5h16M4 14h16M4 19h16M6 19L18 5' },
   { id: 'patterns', label: 'Patterns', icon: 'M3 17l4-9 4 6 4-9 6 11' },
-  { id: 'forecast', label: 'Forecasting and measurement', icon: 'M4 4v16h16M7.5 15l3.5-4 3 2.5 5-6.5M15.5 7H19v3.5' },
+  { id: 'forecast', label: 'Forecasting and measurement', icon: 'M4 5h16v14H4zM4 12.5h16M12 10.2V6.8M10 8.6 12 6.8l2 1.8||M4 5h16v7.5H4z' },
   { id: 'shapes', label: 'Brushes, arrows and shapes', icon: 'M18.5 3.5l2 2-9 9-2-2zM9 13.5c-2.2 0-3.5 1.6-3.5 3.5 0 1.6-1.5 3-1.5 3s3.8.4 5.4-1.2c1-1 1.6-2.3 1.6-3.3' },
   { id: 'annotation', label: 'Text and notes', icon: 'M5 7V4.5h14V7M12 4.5v15M9 19.5h6' },
   { id: 'stickers', label: 'Icons and stickers', icon: 'M12 20.5a8.5 8.5 0 1 1 0-17 8.5 8.5 0 0 1 0 17zM9 10h.01M15 10h.01M8.5 14a4 4 0 0 0 7 0' },

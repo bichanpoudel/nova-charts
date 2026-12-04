@@ -7,6 +7,7 @@ const box = (a: P, b: P) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: 
 export const SHAPE_TOOLS: ToolDefinition[] = [
   {
     type: 'brush',
+    sticky: true,
     label: 'Brush',
     category: 'shapes',
     group: 'Brushes',
@@ -17,6 +18,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
   },
   {
     type: 'highlighter',
+    sticky: true,
     label: 'Highlighter',
     category: 'shapes',
     group: 'Brushes',
@@ -172,7 +174,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
     label: 'Arc',
     category: 'shapes',
     group: 'Shapes',
-    icon: 'M4 18a8 8 0 0 1 16 0',
+    icon: 'M5 18a7.5 7.5 0 0 1 14 0|M3.3 18a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M17.3 18a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M10.6 10.5a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0',
     points: 3,
     shapes: (c) => {
       // Arc from p0 to p1 bulging through p2 (circle through three points).
@@ -196,7 +198,7 @@ export const SHAPE_TOOLS: ToolDefinition[] = [
     label: 'Curve',
     category: 'shapes',
     group: 'Shapes',
-    icon: 'M4 18Q12 0 20 18',
+    icon: 'M5 18Q12 2 19 18|M3.3 18a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M17.3 18a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0',
     points: 3,
     shapes: (c) => {
       const [a, b, k] = [c.pts[0]!, c.pts[1]!, c.pts[2]!];
@@ -505,7 +507,7 @@ const mode = (type: string, label: string, icon: string, m: NonNullable<ToolDefi
 
 export const CURSOR_TOOLS: ToolDefinition[] = [
   mode('cursor-cross', 'Cross', 'M12 3v6M12 15v6M3 12h6M15 12h6', 'cursor'),
-  mode('cursor-dot', 'Dot', 'M12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', 'dot'),
+  mode('cursor-dot', 'Dot', '|M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', 'dot'),
   mode('cursor-arrow', 'Arrow', 'M6 3l12 9-6 1 3 7-2 1-3-7-4 4z', 'arrow'),
   mode('cursor-laser', 'Demonstration', 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM10 8.5l6 3.5-6 3.5z', 'laser'),
   mode('eraser', 'Eraser', 'M4 16l9-9 6 6-6 6H8zM13 19h7', 'eraser', 'Eraser'),

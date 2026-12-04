@@ -15,10 +15,17 @@ import { askConfirm } from '../app-dialog-api';
 /** Stable empty list: selectors must not return a fresh [] (that loops re-renders). */
 const NO_DRAWINGS: readonly never[] = [];
 
+/**
+ * A tool icon: `outline|fill|tint` path data on a 24px grid. The tint (zones) is drawn faint
+ * underneath, then the outline, then solid fills (anchor dots, candle bodies) on top.
+ */
 export function ToolIcon({ path, size = 24 }: { path: string; size?: number }): JSX.Element {
+  const [outline, fill, tint] = path.split('|');
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={path} />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {tint && <path d={tint} fill="currentColor" stroke="none" opacity={0.22} />}
+      {outline && <path d={outline} />}
+      {fill && <path d={fill} fill="currentColor" stroke="none" />}
     </svg>
   );
 }
@@ -383,16 +390,16 @@ export function LeftToolbar(): JSX.Element {
       ))}
       <Divider />
       <RailButton label="Measure (or Shift-drag)" onClick={() => mgr()?.startMeasure()} testId="action-measure">
-        <Ruler size={21} strokeWidth={1.5} aria-hidden />
+        <Ruler size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <RailButton label="Zoom in (drag a box)" onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
-        <ZoomIn size={21} strokeWidth={1.5} aria-hidden />
+        <ZoomIn size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <RailButton label="Zoom out" onClick={() => chartRegistry.get(activeChart(api.getState()).id)?.timeScale().zoomAnchored(0.67, 'center')} testId="action-zoom-out">
-        <ZoomOut size={21} strokeWidth={1.5} aria-hidden />
+        <ZoomOut size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <Divider />
-      <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={21} strokeWidth={1.5} aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
+      <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={22} strokeWidth={1.5} aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
         <div className="nv-label">Magnet</div>
         {(['off', 'weak', 'strong'] as const).map((m) => (
           <FlyItem key={m} checked={prefs.magnet === m} onClick={() => s.setPrefs({ magnet: m })} testId={`magnet-${m}`}>
@@ -403,9 +410,9 @@ export function LeftToolbar(): JSX.Element {
         <div className="px-3 pb-2 text-[13px] text-muted">Hold Alt to bypass the magnet while drawing.</div>
       </ActionFlyout>
       <RailButton label="Stay in drawing mode" active={prefs.stayInDrawingMode} onClick={() => s.setPrefs({ stayInDrawingMode: !prefs.stayInDrawingMode })} testId="action-stay">
-        <PencilLine size={21} strokeWidth={1.5} aria-hidden />
+        <PencilLine size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>
-      <ActionFlyout label="Lock" icon={prefs.lockDrawings ? <Lock size={21} strokeWidth={1.5} aria-hidden /> : <LockOpen size={21} strokeWidth={1.5} aria-hidden />} active={prefs.lockDrawings} testId="action-lock">
+      <ActionFlyout label="Lock" icon={prefs.lockDrawings ? <Lock size={22} strokeWidth={1.5} aria-hidden /> : <LockOpen size={22} strokeWidth={1.5} aria-hidden />} active={prefs.lockDrawings} testId="action-lock">
         <div className="nv-label">Lock</div>
         <FlyItem checked={prefs.lockDrawings} onClick={() => s.setPrefs({ lockDrawings: !prefs.lockDrawings })}>
           Lock all drawings
@@ -415,7 +422,7 @@ export function LeftToolbar(): JSX.Element {
           Lock all
         </FlyItem>
       </ActionFlyout>
-      <ActionFlyout label="Hide" icon={prefs.hideDrawings ? <EyeOff size={21} strokeWidth={1.5} aria-hidden /> : <Eye size={21} strokeWidth={1.5} aria-hidden />} active={prefs.hideDrawings} testId="action-hide">
+      <ActionFlyout label="Hide" icon={prefs.hideDrawings ? <EyeOff size={22} strokeWidth={1.5} aria-hidden /> : <Eye size={22} strokeWidth={1.5} aria-hidden />} active={prefs.hideDrawings} testId="action-hide">
         <div className="nv-label">Hide</div>
         <FlyItem checked={prefs.hideDrawings} onClick={() => s.setPrefs({ hideDrawings: !prefs.hideDrawings })} testId="hide-drawings">
           Hide drawings
@@ -427,7 +434,7 @@ export function LeftToolbar(): JSX.Element {
         </FlyItem>
       </ActionFlyout>
       <Divider />
-      <ActionFlyout label="Remove" icon={<Trash2 size={21} strokeWidth={1.5} aria-hidden />} testId="action-remove">
+      <ActionFlyout label="Remove" icon={<Trash2 size={22} strokeWidth={1.5} aria-hidden />} testId="action-remove">
         <div className="nv-label">Remove</div>
         <FlyItem onClick={remove} testId="remove-drawings">
           Remove {drawings.length} drawing{drawings.length === 1 ? '' : 's'}
@@ -437,10 +444,10 @@ export function LeftToolbar(): JSX.Element {
       </ActionFlyout>
       <Divider />
       <RailButton label="Object tree" active={prefs.rightSidebar && prefs.rightPanel === 'objects'} onClick={() => s.togglePanel('objects')} testId="action-tree">
-        <ListTree size={21} strokeWidth={1.5} aria-hidden />
+        <ListTree size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <RailButton label="Favourites toolbar" active={prefs.favoritesBarVisible} onClick={() => s.setPrefs({ favoritesBarVisible: !prefs.favoritesBarVisible })} testId="action-favorites">
-        <Star size={21} strokeWidth={1.5} aria-hidden />
+        <Star size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>
     </nav>
   );
