@@ -64,3 +64,47 @@ test('watchlist: open, seeded with live quotes, switch symbol, add and remove', 
   await page.screenshot({ path: 'audit/visual-watchlist.png' });
   expect(errors).toEqual([]);
 });
+
+test('right sidebar: top-right button shows the rail, panels switch, events, volume and toolbar toggles', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?symbol=NYSX:ACME&interval=1D&live=0');
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  // Sidebar: hidden until the top-right button; opens on the watchlist.
+  await expect(page.getByTestId('right-rail')).toHaveCount(0);
+  await page.getByTestId('sidebar-button').click();
+  await expect(page.getByTestId('right-rail')).toBeVisible();
+  await expect(page.getByTestId('watchlist')).toBeVisible();
+  for (const id of ['alerts', 'objects', 'events'] as const) {
+    await page.getByTestId(`rail-${id}`).click();
+    await expect(page.getByTestId('right-panel')).toHaveAttribute('data-panel', id);
+  }
+  // Clicking the open panel's icon collapses to the rail.
+  await page.getByTestId('rail-events').click();
+  await expect(page.getByTestId('right-panel')).toHaveCount(0);
+  await expect(page.getByTestId('right-rail')).toBeVisible();
+  // News and events: markers along the chart bottom with a hover card, and the panel list.
+  const marker = page.getByTestId('event-marker').first();
+  await expect(marker).toBeVisible();
+  await marker.hover();
+  await expect(page.getByTestId('event-card')).toBeVisible();
+  await page.getByTestId('rail-events').click();
+  expect(await page.getByTestId('events-panel-row').count()).toBeGreaterThan(3);
+  // Volume legend row hides and shows volume.
+  const vol = page.getByTestId('volume-legend');
+  await vol.hover();
+  await page.getByTestId('volume-toggle').click();
+  await expect(vol).toHaveAttribute('data-hidden', 'true');
+  expect(await page.evaluate(() => window.__nova!.api.getState().prefs.chart.showVolume)).toBe(false);
+  await page.getByTestId('volume-toggle').click();
+  await expect(vol).not.toHaveAttribute('data-hidden', 'true');
+  // Drawing toolbar hides and comes back.
+  await page.getByTestId('toggle-left-toolbar').click();
+  await expect(page.getByTestId('left-toolbar')).toHaveCount(0);
+  await page.getByTestId('toggle-left-toolbar').click();
+  await expect(page.getByTestId('left-toolbar')).toBeVisible();
+  // Market status card.
+  await page.getByTestId('market-status').hover();
+  await expect(page.getByTestId('market-status-card')).toContainText(/Market|market/);
+  expect(errors).toEqual([]);
+});

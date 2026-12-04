@@ -19,7 +19,7 @@ import {
   IconTemplates,
   IconTrash,
   IconUndo,
-  IconWatchlist,
+  IconSidebar,
 } from './icons';
 import { BarButton, Divider, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from './primitives';
 import { activeChart, useTerminal, useTerminalApi } from './state/store';
@@ -101,7 +101,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
   const api = useTerminalApi();
   const chart = useTerminal(activeChart);
   const replayOn = useTerminal((st) => st.replay);
-  const watchOpen = useTerminal((st) => st.prefs.watchlistOpen);
+  const sidebarOpen = useTerminal((st) => st.prefs.rightSidebar);
   const theme = useTerminal((s) => s.prefs.theme);
   const canUndo = useTerminal((s) => s.past.length > 0);
   const canRedo = useTerminal((s) => s.future.length > 0);
@@ -181,9 +181,6 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
           <IconCommand />
         </BarButton>
       )}
-      <BarButton label="Watchlist" shortcut="Alt+W" active={watchOpen} onClick={() => s.setPrefs({ watchlistOpen: !watchOpen })} data-testid="watchlist-button">
-        <IconWatchlist />
-      </BarButton>
       {show('mid') && (
         <BarButton label="Chart settings" onClick={() => s.setUi({ settingsOpen: true })} data-testid="settings-button">
           <IconSettings />
@@ -201,7 +198,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
           {theme === 'dark' ? <IconSun /> : <IconMoon />}
         </BarButton>
       )}
-      {show('mid') && (
+      {show('mid') && !sidebarOpen && (
         <BarButton label="Keyboard shortcuts and help" shortcut="?" onClick={() => s.setUi({ shortcutsOpen: true })}>
           <IconHelp />
         </BarButton>
@@ -233,13 +230,17 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
                 <MenuSep />
               </>
             )}
-            <MenuItem icon={<IconIndicators size={20} />} disabled>Indicators (coming soon)</MenuItem>
+            <MenuItem icon={<IconIndicators size={20} />} shortcut="Ctrl+I" onSelect={() => s.setUi({ indicatorsOpen: true })}>Indicators</MenuItem>
             <MenuItem icon={<IconAlert size={20} />} onSelect={() => s.setUi({ alertDialog: {} })}>Alerts</MenuItem>
             <MenuItem icon={<IconReplay size={20} />} onSelect={() => s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false })}>Bar replay</MenuItem>
             <MenuItem icon={<IconHelp size={20} />} shortcut="?" onSelect={() => s.setUi({ shortcutsOpen: true })}>Keyboard shortcuts</MenuItem>
           </MenuContent>
         </Menu.Root>
       )}
+      <Divider />
+      <BarButton label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar (watchlist, alerts, objects, news)'} active={sidebarOpen} onClick={() => s.setPrefs({ rightSidebar: !sidebarOpen })} data-testid="sidebar-button">
+        <IconSidebar />
+      </BarButton>
     </header>
   );
 }

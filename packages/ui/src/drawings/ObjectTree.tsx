@@ -9,7 +9,6 @@ import { ToolIcon } from './LeftToolbar';
 /** Searchable list of every drawing on the active chart's symbol. */
 export function ObjectTree(): JSX.Element | null {
   const api = useTerminalApi();
-  const open = useTerminal((s) => s.prefs.objectTreeOpen);
   const slot = useTerminal(activeChart);
   const drawings = useTerminal((s) => s.layout.drawings?.[activeChart(s).symbol]);
   const [q, setQ] = useState('');
@@ -37,7 +36,6 @@ export function ObjectTree(): JSX.Element | null {
     }
     return out;
   }, [shown]);
-  if (!open) return null;
 
   const row = (d: Drawing, indent: boolean): JSX.Element => {
     const def = getTool(d.type);
@@ -96,11 +94,11 @@ export function ObjectTree(): JSX.Element | null {
   };
 
   return (
-    <aside aria-label="Object tree" className="flex w-64 shrink-0 flex-col border-l border-line bg-surface" data-testid="object-tree">
-      <div className="flex h-10 items-center justify-between border-b border-line px-3">
-        <span className="font-semibold">Object tree</span>
-        <button type="button" aria-label="Close object tree" className="p-1 text-muted hover:text-fg" onClick={() => api.getState().setPrefs({ objectTreeOpen: false })}>
-          <IconClose size={18} />
+    <section aria-label="Object tree" className="flex h-full min-h-0 flex-col" data-testid="object-tree">
+      <div className="flex h-12 items-center justify-between border-b border-line px-3">
+        <span className="text-[15px] font-semibold">Object tree</span>
+        <button type="button" aria-label="Close object tree" className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => api.getState().setPrefs({ rightPanel: null })}>
+          <IconClose size={20} />
         </button>
       </div>
       <div className="relative p-2">
@@ -134,6 +132,6 @@ export function ObjectTree(): JSX.Element | null {
           ),
         )}
       </div>
-    </aside>
+    </section>
   );
 }

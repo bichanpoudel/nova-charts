@@ -58,7 +58,7 @@ export function buildCommands(api: StoreApi<TerminalState>, extra: Command[] = [
     if (t.mode) continue;
     cmds.push({ id: `draw-${t.type}`, label: `Draw: ${t.label}`, group: 'Drawing', keywords: t.type, ...(t.shortcut ? { shortcut: t.shortcut } : {}), run: () => s().setActiveTool(t.type) });
   }
-  cmds.push({ id: 'tree', label: 'Toggle object tree', group: 'Drawing', run: () => s().setPrefs({ objectTreeOpen: !s().prefs.objectTreeOpen }) });
+  cmds.push({ id: 'tree', label: 'Toggle object tree', group: 'Drawing', run: () => s().togglePanel('objects') });
   cmds.push({ id: 'magnet', label: 'Cycle magnet (off / weak / strong)', group: 'Drawing', run: () => s().setPrefs({ magnet: s().prefs.magnet === 'off' ? 'weak' : s().prefs.magnet === 'weak' ? 'strong' : 'off' }) });
   for (const g of GRID_PRESETS) cmds.push({ id: `grid-${g.id}`, label: `Layout grid: ${g.label}`, group: 'Layout', run: () => s().setGrid(g.id) });
   return [...cmds, ...extra];

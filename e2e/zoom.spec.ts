@@ -98,3 +98,19 @@ test('mouse fling has no inertia by default', async ({ page }) => {
   const o2 = await page.evaluate(() => window.__nova!.chart.timeScale().rightOffset);
   expect(o2).toBe(o1);
 });
+
+test('one wheel notch zooms about 10%, and a huge delta is capped', async ({ page }) => {
+  const b = await open(page);
+  const spacing = (): Promise<number> => page.evaluate(() => window.__nova!.chart.timeScale().barSpacing);
+  await page.mouse.move(b.x + b.w / 2, b.y + b.h / 2);
+  const s0 = await spacing();
+  await page.mouse.wheel(0, -100);
+  await page.evaluate(() => window.__nova!.chart.forceRender());
+  const r1 = (await spacing()) / s0;
+  expect(r1).toBeGreaterThan(1.08);
+  expect(r1).toBeLessThan(1.12);
+  const s1 = await spacing();
+  await page.mouse.wheel(0, -3000);
+  await page.evaluate(() => window.__nova!.chart.forceRender());
+  expect((await spacing()) / s1).toBeLessThan(1.14);
+});

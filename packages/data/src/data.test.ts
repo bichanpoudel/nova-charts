@@ -114,3 +114,21 @@ describe('mock adapter consistency', () => {
     expect(last('1D')).toBeCloseTo(p, 6);
   });
 });
+
+describe('simulated events', () => {
+  it('are deterministic, sorted by week, labelled simulated, and corporate kinds only for stocks', async () => {
+    const { mockEvents, MockAdapter } = await import('./mock-adapter');
+    const m = new MockAdapter();
+    const stock = await m.resolveSymbol('NYSX:ACME');
+    const coin = await m.resolveSymbol('NOVX:BTCUSD');
+    const from = Date.UTC(2024, 0, 1);
+    const to = Date.UTC(2025, 0, 1);
+    const a = mockEvents(stock, from, to);
+    expect(mockEvents(stock, from, to)).toEqual(a);
+    expect(a.some((e) => e.kind === 'earnings')).toBe(true);
+    expect(a.some((e) => e.kind === 'dividend')).toBe(true);
+    expect(a.every((e) => e.time >= from && e.time <= to)).toBe(true);
+    expect(a.filter((e) => e.kind !== 'news').every((e) => e.description?.includes('simulated'))).toBe(true);
+    expect(mockEvents(coin, from, to).every((e) => e.kind === 'news')).toBe(true);
+  });
+});

@@ -41,6 +41,10 @@ Evidence lives in `audit/` (screenshots, command logs, click log). Re-run with `
 | A21 | The text editor was a fixed 224 px box that wrapped a few words onto two lines and covered the drawing | P2 | `ui/src/drawings/useChartDrawings.tsx` | **fixed**: in-place editor in the drawing's font that grows with the text, with a key hint; same e2e |
 | A22 | Text drawings started exactly at their anchor, so the selection handle covered the first letter, and default text was small accent-blue, hard to read on a dark chart | P2 | `drawings/src/tools/shapes.ts` | **fixed**: text sits 9 px right of the anchor, theme text colour by default (colour swatch sets it), 16 px; in-place editor positioned from `textBounds()`; e2e text test |
 | A23 | e2e "every built-in example compiles" clicked the Open menu while it was still closing and waited forever (flaky in full runs) | P2 | `e2e/papaya.spec.ts` | **fixed**: retries until the menu is open; two consecutive clean full runs |
+| A24 | Fly-outs were capped at 70% of the window by the shared menu style (popovers have no dropdown height variable), so long tool groups were cut and scrolled | P2 | `ui/src/theme.css` | **fixed**: menus use the popover's available height; tool rows 36 px; e2e fly-out test |
+| A25 | `getEvents` was in the adapter contract but nothing called it; the demo adapter did not forward it | P2 | `ui/src/chart/events.tsx`, `apps/demo` | **fixed**: markers + panel; e2e "right sidebar…" |
+| A26 | Narrow-screen "More" menu listed Indicators as "coming soon" (disabled) | P2 | `ui/src/TopBar.tsx` | **fixed**: opens the indicators dialog |
+| A27 | `pnpm -s typecheck` / `pnpm -s lint` print nothing even on failure (silent mode hides child output), so a quiet run is not proof of a pass | P2 | process | **noted**: checks are run without `-s` and judged by exit code |
 | A13 | Tailwind v4 pulled in `lightningcss` (MPL-2.0), violating the licence rule | P1 | demo build | **fixed**: Tailwind v3.4 (MIT tree); `pnpm licenses` passes |
 
 ## Feature inventory

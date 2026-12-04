@@ -84,6 +84,7 @@ export const IconHistory = lucide(L.History, 'IconHistory');
 export const IconEye = lucide(L.Eye, 'IconEye');
 export const IconEyeOff = lucide(L.EyeOff, 'IconEyeOff');
 export const IconWatchlist = lucide(L.List, 'IconWatchlist');
+export const IconSidebar = lucide(L.PanelRight, 'IconSidebar');
 
 // ---- chart type icons -----------------------------------------------------------
 

@@ -13,6 +13,7 @@ import type {
   SymbolSearchResult,
   SymbolType,
   SubscribeOptions,
+  TimeEvent,
 } from './types';
 
 export const ALL_INTERVALS: readonly string[] = [
@@ -265,6 +266,16 @@ export class MockAdapter implements DataAdapter {
     return this.find(symbol).info;
   }
 
+  /**
+   * Simulated corporate events and headlines, deterministic per symbol and week:
+   * quarterly earnings and half-yearly dividends for stocks and funds, an occasional
+   * rights issue or general meeting, and market headlines for everything. Clearly
+   * labelled as simulated; real adapters return their provider's calendar and news.
+   */
+  async getEvents(symbol: SymbolInfo, from: number, to: number): Promise<TimeEvent[]> {
+    return mockEvents(symbol, from, Math.min(to, this.now() + 120 * 86_400_000));
+  }
+
   private find(symbol: string): MockSymbolDef {
     const up = symbol.toUpperCase();
     const d = MOCK_SYMBOLS.find((s) => s.info.symbol === up || s.info.ticker === up);
@@ -398,4 +409,44 @@ export function sliceColumns(c: BarColumns, from: number, to: number): BarColumn
     volume: c.volume.slice(from, to),
     length: Math.max(0, to - from),
   };
+}
+
+const WEEK = 7 * 86_400_000;
+const HEADLINES = [
+  'Volume spikes as traders reposition ahead of the close',
+  'Analysts revise targets after sector update',
+  'Price tests a key support level',
+  'Breakout above resistance draws momentum buyers',
+  'Funding rates turn neutral after rally',
+  'Large block trade reported',
+  'Session ends near day high',
+  'Volatility cools after central bank remarks',
+];
+
+/** Deterministic simulated events between `from` and `to` (UTC ms). Exported for tests. */
+export function mockEvents(symbol: SymbolInfo, from: number, to: number): TimeEvent[] {
+  const out: TimeEvent[] = [];
+  const corporate = symbol.type === 'stock' || symbol.type === 'fund';
+  const tag = ' (simulated)';
+  // Week-aligned so the same week always produces the same events.
+  for (let w = Math.floor(from / WEEK); w * WEEK <= to; w++) {
+    const h = hashString(`${symbol.symbol}|ev|${w}`);
+    const t = w * WEEK + ((h % 5) + 1) * 86_400_000 + 14 * 3_600_000;
+    if (t < from || t > to) continue;
+    if (corporate && w % 13 === 0) {
+      const q = Math.floor(((w * WEEK) / (91 * 86_400_000)) % 4) + 1;
+      const eps = ((h % 900) / 100 + 0.4).toFixed(2);
+      out.push({ time: t, kind: 'earnings', title: `Q${q} earnings: EPS ${eps}`, description: `Reported EPS ${eps}${tag}.`, source: 'Company filing' });
+    } else if (corporate && w % 26 === 7) {
+      const pct = (h % 25) + 5;
+      out.push({ time: t, kind: 'dividend', title: `Dividend ${pct}% · cash ${(pct / 2).toFixed(1)}%, bonus ${(pct / 2).toFixed(1)}%`, description: `Book closure in 2 weeks${tag}.`, source: 'Exchange notice' });
+    } else if (corporate && w % 52 === 33) {
+      out.push({ time: t, kind: 'rights', title: 'Rights issue 1:5', description: `Rights share announced${tag}.`, source: 'Exchange notice' });
+    } else if (corporate && w % 52 === 40) {
+      out.push({ time: t, kind: 'meeting', title: 'Annual general meeting', description: `AGM scheduled${tag}.`, source: 'Company filing' });
+    } else if (h % 4 === 0) {
+      out.push({ time: t, kind: 'news', title: HEADLINES[h % HEADLINES.length]!, description: `Simulated headline for ${symbol.ticker}.`, source: 'Simulated wire' });
+    }
+  }
+  return out;
 }

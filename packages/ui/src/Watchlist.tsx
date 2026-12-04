@@ -78,10 +78,10 @@ const Row = memo(function Row({ adapter, symbol, active, onPick, onRemove }: { a
   );
 });
 
-/** Right-hand watchlist panel. */
+/** Watchlist panel (hosted by the right sidebar). */
 export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | null {
   const api = useTerminalApi();
-  const open = useTerminal((s) => s.prefs.watchlistOpen);
+  const open = true;
   const list = useTerminal((s) => s.prefs.watchlist);
   const current = useTerminal((s) => activeChart(s).symbol);
   const [adding, setAdding] = useState(false);
@@ -104,7 +104,6 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
     return () => clearTimeout(t);
   }, [q, adding, adapter]);
 
-  if (!open) return null;
   const s = api.getState();
   const add = (sym: string): void => {
     if (!list.includes(sym)) s.setPrefs({ watchlist: [...list, sym].slice(0, 200) });
@@ -112,7 +111,7 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
     setQ('');
   };
   return (
-    <aside className="flex w-[300px] shrink-0 flex-col border-l border-line bg-surface" aria-label="Watchlist" data-testid="watchlist">
+    <section className="flex h-full min-h-0 flex-col" aria-label="Watchlist" data-testid="watchlist">
       <header className="flex h-12 items-center gap-1 border-b border-line px-3">
         <span className="flex-1 text-[15px] font-semibold">Watchlist</span>
         <Tip label="Add symbol">
@@ -120,8 +119,8 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
             <IconPlus size={20} />
           </button>
         </Tip>
-        <Tip label="Close watchlist" shortcut="Alt+W">
-          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover" onClick={() => s.setPrefs({ watchlistOpen: false })} aria-label="Close watchlist">
+        <Tip label="Close panel" shortcut="Alt+W">
+          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover" onClick={() => s.setPrefs({ rightPanel: null })} aria-label="Close watchlist">
             <IconClose size={20} />
           </button>
         </Tip>
@@ -167,6 +166,6 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
         ))}
         {list.length === 0 && <li className="px-3 py-8 text-center text-muted">Add symbols with +</li>}
       </ul>
-    </aside>
+    </section>
   );
 }

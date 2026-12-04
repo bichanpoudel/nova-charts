@@ -1,4 +1,4 @@
-import { Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn } from 'lucide-react';
+import { Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { CATEGORIES, getTool, SMART_TOOLS, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -94,7 +94,7 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
         </Popover.Trigger>
       </div>
       <Popover.Portal>
-        <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={8} className={cn('nv-menu p-0', cat.id === 'stickers' ? 'w-[360px]' : 'w-80')}>
+        <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={8} avoidCollisions className={cn('nv-menu max-h-none p-0', cat.id === 'stickers' ? 'w-[360px]' : 'w-80')}>
           {cat.id === 'stickers' ? <EmojiPicker onPick={() => setOpen(false)} /> : cat.id === 'smart' ? <SmartList onDone={() => setOpen(false)} /> : <ToolList cat={cat.id} onPick={arm} />}
         </Popover.Content>
       </Popover.Portal>
@@ -125,7 +125,7 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
     s.setPrefs({ favoriteTools: favs.includes(type) ? favs.filter((x) => x !== type) : [...favs, type] });
   };
   return (
-    <div className="flex max-h-[min(82vh,780px)] flex-col">
+    <div className="flex max-h-[calc(var(--radix-popover-content-available-height,85vh)-4px)] flex-col">
       {searchable && (
         <div className="relative border-b border-line p-2">
           <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
@@ -146,7 +146,7 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
                   role="menuitem"
                   tabIndex={0}
                   aria-current={current || undefined}
-                  className={cn('nv-item group mx-1 h-10 gap-3 px-3', current && 'bg-accent/15 hover:bg-accent/20')}
+                  className={cn('nv-item group mx-1 h-9 gap-3 px-3', current && 'bg-accent/15 hover:bg-accent/20')}
                   onClick={() => onPick(t)}
                   onKeyDown={(e) => e.key === 'Enter' && onPick(t)}
                   data-testid={`tool-${t.type}`}
@@ -378,7 +378,7 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-[60px] shrink-0 flex-col items-center gap-0.5 overflow-hidden border-r border-line bg-surface py-1.5 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 190px) / 21), 44px)' }} data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-[56px] shrink-0 flex-col items-center gap-1 overflow-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 240px) / 22), 42px)' }} data-testid="left-toolbar">
       {CATEGORIES.map((c, i) => (
         <Fragment key={c.id}>
           <CategoryButton cat={c} />
@@ -391,6 +391,9 @@ export function LeftToolbar(): JSX.Element {
       </RailButton>
       <RailButton label="Zoom in (drag a box)" onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
         <ZoomIn size={21} strokeWidth={1.5} aria-hidden />
+      </RailButton>
+      <RailButton label="Zoom out" onClick={() => chartRegistry.get(activeChart(api.getState()).id)?.timeScale().zoomAnchored(0.67, 'center')} testId="action-zoom-out">
+        <ZoomOut size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <Divider />
       <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={21} strokeWidth={1.5} aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
@@ -437,7 +440,7 @@ export function LeftToolbar(): JSX.Element {
         <FlyItem onClick={() => void removeAll()} testId="remove-all">Remove drawings and indicators</FlyItem>
       </ActionFlyout>
       <Divider />
-      <RailButton label="Object tree" active={prefs.objectTreeOpen} onClick={() => s.setPrefs({ objectTreeOpen: !prefs.objectTreeOpen })} testId="action-tree">
+      <RailButton label="Object tree" active={prefs.rightSidebar && prefs.rightPanel === 'objects'} onClick={() => s.togglePanel('objects')} testId="action-tree">
         <ListTree size={21} strokeWidth={1.5} aria-hidden />
       </RailButton>
       <RailButton label="Favourites toolbar" active={prefs.favoritesBarVisible} onClick={() => s.setPrefs({ favoritesBarVisible: !prefs.favoritesBarVisible })} testId="action-favorites">

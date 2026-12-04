@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0: trading-terminal polish
+
+### Terminal (`@nova-charts/ui`)
+- Right sidebar with an icon rail (watchlist, alerts, object tree, news and events), opened from the far right of the top bar.
+- News and events: lettered markers along the bottom of the chart with hover cards, and a filterable panel. New `TimeEvent` kinds (`rights`, `bonus`, `meeting`) with `source` and `url`.
+- Volume legend row with hide/show; hidden indicators keep a dimmed name and a crossed eye.
+- Indicator settings with Inputs and Style tabs: per-plot visibility, colour palette and thickness (`widths`, `plotHidden`).
+- Long/short position replays the bars: waiting, open, or closed at target or stop, with the trade path shaded; Reverse button.
+- Drawing toolbar: grouped fly-outs that fit without scrolling, hover-only fly-out arrows, zoom out, hide/show tab; emoji and symbol stickers.
+- Handles show resize cursors; drawings show a pointer; text tools edit in place for one- and two-click tools.
+- Market status as a dot with a card (status, countdown, today's session bar); quieter logo and watermark; larger OHLC text.
+- No visible scrollbars inside the terminal, its menus and dialogs.
+
+### Engine (`@nova-charts/core`)
+- Mouse-wheel zoom is about 10% per notch (was about 16%) and one event never jumps more than about 12%.
+
+### Data (`@nova-charts/data`)
+- `MockAdapter.getEvents()` returns deterministic, clearly labelled simulated events.
+
 ## 1.0.0: first public release
 
 ### Charting engine (`@nova-charts/core`)

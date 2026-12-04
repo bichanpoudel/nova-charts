@@ -94,11 +94,19 @@ export interface Mark {
   color?: string;
 }
 
+/** Kinds of corporate and market events shown along the bottom of a chart. */
+export type TimeEventKind = 'earnings' | 'dividend' | 'split' | 'rights' | 'bonus' | 'meeting' | 'news' | 'custom';
+
+/** A dated event for a symbol (earnings, dividend, news headline…), from `DataAdapter.getEvents`. */
 export interface TimeEvent {
   time: number;
-  kind: 'earnings' | 'dividend' | 'split' | 'news' | 'custom';
+  kind: TimeEventKind;
   title: string;
   description?: string;
+  /** Where it came from (shown small, e.g. "Reuters", "Exchange filing"). */
+  source?: string;
+  /** Optional link for "Read more" (https only; others are ignored). */
+  url?: string;
 }
 
 /**

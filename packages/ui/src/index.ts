@@ -18,7 +18,7 @@ export {
   type RangeId,
   type SearchMode,
 } from './state/store';
-export type { ChartSlot, LayoutDoc, GridId, Prefs, Notice, SaveStatus } from './state/types';
+export type { ChartSlot, LayoutDoc, GridId, Prefs, Notice, SaveStatus, RightPanelId } from './state/types';
 export { parseTypedInterval, intervalLongName, INTERVAL_GROUPS } from './topbar/IntervalMenu';
 export * from './icons';
 export { indicatorRegistry } from './indicators/useChartIndicators';

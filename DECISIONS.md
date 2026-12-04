@@ -131,3 +131,9 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-U10. Quiet chrome.** Status, attribution and "hidden" states use the least ink that still carries the meaning: a coloured dot with a tooltip for market status, a single-colour mark that reveals its name on hover, and a dimmed name with a crossed eye for hidden indicators. Text that people read for prices (symbol line, OHLCV) got larger instead.
 
 **D-U11. Indicator style lives on the instance.** `widths` and `plotHidden` sit next to `colors` on `IndicatorInstance`, so they are saved in layouts, sanitized on import and undoable like inputs. A width change rebuilds the series; visibility only toggles it.
+
+**D-U12. One right sidebar, many panels.** Watchlist, alerts, object tree and news share one rail and one panel slot (`prefs.rightSidebar`, `prefs.rightPanel`), so the chart never loses width to two panels at once and new panels need only a rail entry.
+
+**D-U13. Events come from the adapter, are cached per symbol and rendered as text.** `getEvents` is called once per symbol for a wide window; markers are DOM over the canvas (few, interactive, accessible) and group when closer than a marker's width. Titles are never parsed as HTML and only https links are shown, since event feeds are third-party text.
+
+**D-U14. Wheel zoom is capped per event.** A fixed log-factor per pixel (0.001, about 10% per notch) with a cap of 0.12 per event keeps fast wheels and high-resolution mice from jumping several zoom levels at once.

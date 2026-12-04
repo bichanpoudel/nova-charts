@@ -68,7 +68,7 @@ function Toggle({ label, pressed, onClick, tip, disabled }: { label: string; pre
         aria-pressed={pressed}
         disabled={disabled}
         onClick={onClick}
-        className={cn('h-9 rounded-sm px-2 text-[14px] hover:bg-hover disabled:opacity-40', pressed ? 'text-accent' : 'text-muted')}
+        className={cn('h-8 min-w-8 rounded-sm px-2 text-[14px] transition-colors disabled:opacity-40', pressed ? 'bg-accent/15 font-medium text-accent' : 'text-muted hover:bg-hover hover:text-fg')}
       >
         {label}
       </button>
@@ -96,10 +96,11 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
   return (
     <footer className="flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line bg-surface px-1.5" aria-label="Chart status bar" data-testid="bottombar">
       <PapayaTab />
+      <div className="mx-1 h-4 w-px bg-line" />
       <div role="group" aria-label="Date range" className="flex items-center">
         {RANGES.map((r) => (
           <Tip key={r.id} label={`${r.label} (${r.interval} bars)`} side="top">
-            <button type="button" className="h-9 rounded-sm px-2 text-[14px] text-fg hover:bg-hover" onClick={() => s.requestRange(r.id)} data-testid={`range-${r.id}`}>
+            <button type="button" className="h-8 rounded-sm px-2 text-[14px] text-fg/85 hover:bg-hover hover:text-fg" onClick={() => s.requestRange(r.id)} data-testid={`range-${r.id}`}>
               {r.id}
             </button>
           </Tip>
@@ -112,8 +113,9 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
       </Tip>
       <div className="flex-1" />
       <Clock info={info} />
+      {/* Session hours only matter for symbols that have pre/post market. */}
       <div className="mx-1 h-4 w-px bg-line" />
-      <div role="radiogroup" aria-label="Session" className="flex items-center">
+      <div role="radiogroup" aria-label="Session" className={cn('flex items-center gap-0.5', !hasExtended && 'hidden')}>
         {(['regular', 'extended'] as const).map((k) => (
           <Tip key={k} label={k === 'regular' ? 'Regular trading hours' : hasExtended ? 'Extended hours (pre and post market, shaded)' : 'No extended hours for this symbol'} side="top">
             <button
@@ -122,7 +124,7 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
               aria-checked={(k === 'extended') === chart.extendedHours}
               disabled={k === 'extended' && !hasExtended}
               onClick={() => s.updateChart({ extendedHours: k === 'extended' })}
-              className={cn('h-9 rounded-sm px-2 text-[14px] hover:bg-hover disabled:opacity-40', (k === 'extended') === chart.extendedHours ? 'text-accent' : 'text-muted')}
+              className={cn('h-8 rounded-sm px-2 text-[14px] transition-colors disabled:opacity-40', (k === 'extended') === chart.extendedHours ? 'bg-accent/15 font-medium text-accent' : 'text-muted hover:bg-hover hover:text-fg')}
               data-testid={`session-${k}`}
             >
               {k === 'regular' ? 'RTH' : 'ETH'}
@@ -130,11 +132,13 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
           </Tip>
         ))}
       </div>
-      <div className="mx-1 h-4 w-px bg-line" />
+      <div className={cn('mx-1 h-4 w-px bg-line', !hasExtended && 'hidden')} />
+      <div role="group" aria-label="Price scale" className="flex items-center gap-0.5">
       <Toggle label="Auto" tip="Auto-fit price scale" pressed={auto} onClick={() => chartRegistry.get(chart.id)?.priceScale('right').setAutoScale(!auto)} />
       <Toggle label="Log" tip="Logarithmic scale" pressed={chart.scaleMode === 'log'} onClick={() => s.updateChart({ scaleMode: chart.scaleMode === 'log' ? 'normal' : 'log' })} />
       <Toggle label="%" tip="Percent scale" pressed={chart.scaleMode === 'percent'} onClick={() => s.updateChart({ scaleMode: chart.scaleMode === 'percent' ? 'normal' : 'percent' })} />
       <Toggle label="Lock" tip="Lock price-to-bar ratio" pressed={chart.lockRatio} onClick={() => s.updateChart({ lockRatio: !chart.lockRatio })} />
+      </div>
     </footer>
   );
 }

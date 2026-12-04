@@ -6,7 +6,7 @@ import { BottomBar, resolveDisplayZone } from './BottomBar';
 import { ChartView } from './chart/ChartView';
 import { chartRegistry, drawingRegistry } from './chart/registry';
 import { CommandPalette, GoToDateDialog, ShortcutsDialog, type Command } from './dialogs';
-import { cn, TooltipProvider } from './primitives';
+import { cn, Tip, TooltipProvider } from './primitives';
 import { LocalLayoutStorage, type LayoutStorage } from './state/storage';
 import { activeChart, createTerminalStore, gridShape, restoreLastLayout, StoreContext, useTerminal, useTerminalApi, type TerminalState } from './state/store';
 import { applyUiTokens } from './tokens-css';
@@ -18,12 +18,11 @@ import { TopBar } from './TopBar';
 import { allTools } from '@nova-charts/drawings';
 import { DrawingSettingsDialog } from './drawings/DrawingSettings';
 import { FavoritesBar, LeftToolbar, toolShortcut } from './drawings/LeftToolbar';
-import { ObjectTree } from './drawings/ObjectTree';
 import { IndicatorSettingsDialog, IndicatorsDialog } from './indicators/IndicatorDialogs';
 import { useScriptRegistry } from './indicators/scripts';
 import { AppDialogHost } from './AppDialog';
-import { BrandMark } from './icons';
-import { Watchlist } from './Watchlist';
+import { BrandMark, IconChevronRight } from './icons';
+import { RightSidebar } from './RightSidebar';
 import { isSafeSymbol, isValidInterval } from './state/sanitize';
 import { ChartSettingsDialog } from './ChartSettings';
 import { AlertEngine, AlertsDialog } from './alerts';
@@ -64,6 +63,7 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
   const api = useTerminalApi();
   const layout = useTerminal((s) => s.layout);
   const theme = useTerminal((s) => s.prefs.theme);
+  const leftToolbar = useTerminal((s) => s.prefs.leftToolbar);
   const clockZone = useTerminal((s) => s.prefs.clockZone);
   const toast = useTerminal((s) => s.toast);
   const chart = useTerminal(activeChart);
@@ -180,7 +180,7 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
         }
       } else if (e.altKey && e.code === 'KeyW') {
         e.preventDefault();
-        s.setPrefs({ watchlistOpen: !s.prefs.watchlistOpen });
+        s.togglePanel('watchlist');
       } else if (e.altKey && e.code === 'KeyA') {
         e.preventDefault();
         s.setUi({ alertDialog: {} });
@@ -229,10 +229,11 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
   const displayZone = clockZone === 'local' ? Intl.DateTimeFormat().resolvedOptions().timeZone : resolveDisplayZone(clockZone, info);
 
   return (
-    <div ref={rootRef} className={cn('flex h-full min-h-0 flex-col bg-bg text-fg', fullscreen && 'fixed inset-0 z-40')} data-testid="terminal">
+    <div ref={rootRef} className={cn('nv-terminal flex h-full min-h-0 flex-col bg-bg text-fg', fullscreen && 'fixed inset-0 z-40')} data-testid="terminal">
       <TopBar brand={brand} storage={storage} fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />
       <div className="flex min-h-0 flex-1">
-        <LeftToolbar />
+        {leftToolbar && <LeftToolbar />}
+        <div className="relative flex min-h-0 min-w-0 flex-1">
         <main
           className="grid min-h-0 min-w-0 flex-1 gap-px bg-line"
           style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
@@ -242,8 +243,21 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
             <ChartView key={c.id} slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} attribution={attribution && i === 0} />
           ))}
         </main>
-        <ObjectTree />
-        <Watchlist adapter={adapter} />
+        {/* Tab on the chart's left edge that hides or shows the drawing toolbar. */}
+        <Tip label={leftToolbar ? 'Hide drawings toolbar' : 'Show drawings toolbar'} side="right">
+          <button
+            type="button"
+            onClick={() => api.getState().setPrefs({ leftToolbar: !leftToolbar })}
+            aria-label={leftToolbar ? 'Hide drawings toolbar' : 'Show drawings toolbar'}
+            aria-pressed={leftToolbar}
+            className="absolute bottom-[42px] left-0 z-[5] inline-flex h-9 w-4 items-center justify-center rounded-r-md border border-l-0 border-line bg-surface/90 text-muted hover:bg-hover hover:text-fg"
+            data-testid="toggle-left-toolbar"
+          >
+            <IconChevronRight size={12} className={leftToolbar ? 'rotate-180' : ''} />
+          </button>
+        </Tip>
+        </div>
+        <RightSidebar adapter={adapter} />
       </div>
       <PapayaEditor />
       <FavoritesBar />

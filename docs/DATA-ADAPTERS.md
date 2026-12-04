@@ -119,6 +119,26 @@ class StaticAdapter implements DataAdapter {
 
 For a chart without the terminal, skip adapters and call `series.setData(bars)` directly.
 
+## Events and news
+
+Implement `getEvents(symbol, from, to)` to show earnings, dividends, rights, bonus shares, splits, meetings and headlines as markers along the bottom of the chart and in the *News and events* panel. It is called once per symbol (10 years back to 4 months ahead) and cached.
+
+```ts
+async getEvents(symbol, from, to) {
+  const rows = await fetch(`/api/events?s=${encodeURIComponent(symbol.ticker)}&from=${from}&to=${to}`).then((r) => r.json());
+  return rows.map((r) => ({
+    time: Date.parse(r.date),          // UTC ms
+    kind: r.type,                      // 'earnings' | 'dividend' | 'split' | 'rights' | 'bonus' | 'meeting' | 'news' | 'custom'
+    title: r.headline,                 // shown in bold
+    description: r.summary,            // optional
+    source: r.source,                  // optional, e.g. 'Exchange notice'
+    url: r.link,                       // optional, https only
+  }));
+}
+```
+
+Text is rendered as plain text (never HTML) and only `https://` links are shown.
+
 ## Alerts and your adapter
 
 The alert engine calls `getBars(symbol, '1m', …, { countBack: 2 })` and then `subscribe(symbol, '1m', …)` for every symbol that has an active alert, independently of the charts on screen. Support the `1m` interval (or map it to your feed's smallest one) for alerts to work.

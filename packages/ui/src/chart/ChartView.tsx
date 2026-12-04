@@ -26,6 +26,7 @@ import { useChartDrawings } from '../drawings/useChartDrawings';
 import { useChartIndicators } from '../indicators/useChartIndicators';
 import { paintAlertLines } from '../alerts';
 import { ReplayBar } from './ReplayBar';
+import { EventMarkers, useSymbolEvents } from './events';
 import { ChartHeader, COMPARE_COLORS } from './ChartHeader';
 import { applyRange, barsForRange, rangeInfo } from './ranges';
 import { chartRegistry } from './registry';
@@ -132,6 +133,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
     mainRef.current?.applyOptions({ priceLineVisible: look.showPriceLine, countdown: look.showCountdown });
     volRef.current?.applyOptions({ visible: look.showVolume });
   }, [theme, look]);
+  const events = useSymbolEvents(adapter, look.showEvents ? info : null);
   const drawingsUi = useChartDrawings(chartRef, slot, active);
   const indicatorsUi = useChartIndicators(chartRef, slot, index);
   useEffect(() => chartRef.current?.applyOptions({ zoom: { anchor: prefs.zoomAnchor }, timeScale: { rightOffset: prefs.rightOffset } }), [prefs.zoomAnchor, prefs.rightOffset]);
@@ -471,6 +473,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
       {drawingsUi.overlay}
       {replay && <ReplayBar chartId={slot.id} total={rawRef.current.length} />}
       {indicatorsUi.paneLegends}
+      {look.showEvents && load.kind === 'ready' && <EventMarkers chart={chartRef.current} events={events} />}
       {attribution && (
         <a
           href={BRAND.homepage}
@@ -490,6 +493,17 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
       )}
       {!indicatorsUi.maximized && <ChartHeader
         extra={indicatorsUi.overlayLegend}
+        volume={
+          info?.hasVolume
+            ? {
+                visible: look.showVolume,
+                value: bar.bar?.volume ?? null,
+                up: bar.bar ? bar.bar.close >= bar.bar.open : true,
+                onToggle: () => api.getState().setPrefs({ chart: { ...api.getState().prefs.chart, showVolume: !look.showVolume } }),
+                onSettings: () => api.getState().setUi({ settingsOpen: true }),
+              }
+            : null
+        }
         info={info}
         interval={slot.interval}
         bar={bar.bar}

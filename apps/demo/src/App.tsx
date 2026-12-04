@@ -32,6 +32,7 @@ class DemoAdapter implements DataAdapter {
   searchSymbols = this.inner.searchSymbols.bind(this.inner);
   resolveSymbol = this.inner.resolveSymbol.bind(this.inner);
   getExchanges = this.inner.getExchanges.bind(this.inner);
+  getEvents = this.inner.getEvents.bind(this.inner);
   getBars(s: SymbolInfo, interval: string, from: number, to: number, o: GetBarsOptions = {}) {
     // A range or go-to-date request may ask for more than the fixed size.
     const countBack = this.bars !== null ? Math.max(this.bars, o.countBack ?? 0) : o.countBack;

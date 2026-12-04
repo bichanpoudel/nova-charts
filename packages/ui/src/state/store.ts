@@ -5,7 +5,7 @@ import type { LayoutStorage } from './storage';
 import { sanitizeLayout } from './sanitize';
 import type { Drawing } from '@nova-charts/drawings';
 import type { IndicatorInstance } from '@nova-charts/indicators';
-import type { ChartSlot, GridId, LayoutDoc, Notice, Prefs, SaveStatus } from './types';
+import type { ChartSlot, GridId, LayoutDoc, Notice, Prefs, RightPanelId, SaveStatus } from './types';
 
 export const GRID_PRESETS: ReadonlyArray<{ id: GridId; label: string; rows: number; cols: number }> = [
   { id: '1', label: '1 chart', rows: 1, cols: 1 },
@@ -59,17 +59,18 @@ export const DEFAULT_PREFS: Prefs = {
   lastTool: {},
   toolTemplates: {},
   toolShortcuts: {},
-  objectTreeOpen: false,
   recentEmoji: [],
   scripts: [],
   favoriteIndicators: [],
   watchlist: [],
-  watchlistOpen: false,
+  rightSidebar: false,
+  rightPanel: 'watchlist',
+  leftToolbar: true,
   alerts: [],
   alertSound: true,
   alertDesktop: false,
   editorHeight: 320,
-  chart: { upColor: null, downColor: null, background: null, gridVertical: true, gridHorizontal: true, crosshair: 'free', fontSize: 13, showVolume: true, showPriceLine: true, showCountdown: true },
+  chart: { upColor: null, downColor: null, background: null, gridVertical: true, gridHorizontal: true, crosshair: 'free', fontSize: 13, showVolume: true, showPriceLine: true, showCountdown: true, showEvents: true },
 };
 
 const PREFS_KEY = `${BRAND.storagePrefix}:prefs`;
@@ -146,6 +147,8 @@ export interface TerminalState {
   exportLayout(): string;
   // Prefs and UI.
   setPrefs(patch: Partial<Prefs>): void;
+  /** Open a right-sidebar panel (showing the sidebar), or collapse it to the rail when it is already open. */
+  togglePanel(id: RightPanelId): void;
   pushRecentSymbol(symbol: string): void;
   notify(text: string, kind?: Notice['kind']): void;
   markNoticesRead(): void;
@@ -357,6 +360,10 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
         } catch {
           // ignore quota / private mode
         }
+      },
+      togglePanel(id) {
+        const p = get().prefs;
+        get().setPrefs(p.rightSidebar && p.rightPanel === id ? { rightPanel: null } : { rightSidebar: true, rightPanel: id });
       },
       pushRecentSymbol(symbol) {
         const r = [symbol, ...get().prefs.recentSymbols.filter((s) => s !== symbol)].slice(0, 10);

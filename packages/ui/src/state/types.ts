@@ -44,6 +44,9 @@ export interface ToolTemplate {
 
 export type ClockZone = 'exchange' | 'local' | string;
 
+/** Panels of the right sidebar. */
+export type RightPanelId = 'watchlist' | 'alerts' | 'objects' | 'events';
+
 export interface Prefs {
   theme: ThemeMode;
   favIntervals: string[];
@@ -72,11 +75,14 @@ export interface Prefs {
   toolTemplates: Record<string, ToolTemplate[]>;
   /** Shortcut overrides: tool type -> "Alt+X" ('' disables). */
   toolShortcuts: Record<string, string>;
-  objectTreeOpen: boolean;
   recentEmoji: string[];
-  /** Watchlist symbols and panel visibility. */
+  /** Watchlist symbols. */
   watchlist: string[];
-  watchlistOpen: boolean;
+  /** Right sidebar (icon rail) shown, and which of its panels is open (null = rail only). */
+  rightSidebar: boolean;
+  rightPanel: RightPanelId | null;
+  /** Drawing toolbar on the left shown. */
+  leftToolbar: boolean;
   /** Starred indicator types (shown first in the dialog). */
   favoriteIndicators: string[];
   /** Price alerts (watched while the terminal is open). */
@@ -122,4 +128,6 @@ export interface ChartAppearance {
   showVolume: boolean;
   showPriceLine: boolean;
   showCountdown: boolean;
+  /** Earnings, dividends, news… markers along the bottom of the chart. */
+  showEvents: boolean;
 }

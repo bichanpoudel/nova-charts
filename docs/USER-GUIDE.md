@@ -5,9 +5,10 @@ Everything you can do in the Nova Charts terminal, screen by screen. Press **?**
 ## The screen
 
 ```
-┌ Top bar: logo · symbol · intervals · chart type · Indicators · templates · alerts · replay · undo/redo · layout · watchlist · settings ┐
-│ Left      │ Chart (price pane + indicator panes)                                                      │ Watchlist  │
-│ toolbar   │                                                                                           │ (Alt+W)    │
+┌ Top bar: logo · symbol · intervals · chart type · Indicators · templates · alerts · replay · undo/redo · layout · settings · [sidebar] ┐
+│ Drawing │ Chart (price pane + indicator panes)                                       │ Panel       │ Rail     │
+│ toolbar │ news and events markers along the bottom                                   │ (watchlist, │ (icons)  │
+│ (‹ hide)│                                                                            │ alerts…)    │          │
 └ Bottom bar: Papaya Script · date ranges · go to date · clock and time zone · sessions · Auto / Log / % / Lock ┘
 ```
 
@@ -73,9 +74,26 @@ The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and 
 3. **▶** plays (Space), **▶|** steps one bar (Shift+→); choose 1–20 bars per second. Indicators update bar by bar.
 4. **⇤ Start** picks a new starting bar; **✕** returns to live data.
 
-## Watchlist
+## Right sidebar
 
-**Alt+W** or the list button. It shows each symbol's last price and change since the previous close, updating live. Click a row to open that symbol; **+** adds symbols; hover a row to remove it.
+The button at the far right of the top bar shows the sidebar: an icon rail with four panels. Click an icon to open its panel, click it again to fold the panel back into the rail.
+
+- **Watchlist** (Alt+W): each symbol's last price and change since the previous close, updating live. Click a row to open that symbol; **+** adds symbols; hover a row to remove it.
+- **Alerts:** your price alerts with pause/resume switches; **+** creates one.
+- **Object tree:** every drawing on the chart: rename, hide, lock, reorder, group.
+- **News and events:** earnings, dividends, rights, meetings and headlines for the current symbol, newest first, filtered by All / Corporate / News. Click one to scroll the chart to it.
+
+## News and events on the chart
+
+When the data source provides them, events appear as small lettered circles along the bottom of the price pane: **E** earnings, **D** dividend, **R** rights, **B** bonus, **S** split, **M** meeting, **N** news; a number means several events on nearby bars. Hover a circle for the details. Turn them off in chart settings (*Events*). The demo's events are simulated and say so.
+
+## Volume
+
+Volume has its own legend row under the price line: hover it to hide or show volume (or to open chart settings). A hidden volume keeps its row, greyed, with a crossed eye.
+
+## Drawing toolbar
+
+The small **‹** tab at the bottom-left of the chart hides the drawing toolbar for more room; **›** brings it back. The toolbar has zoom in (drag a box) and zoom out buttons. The mouse wheel zooms about 10% per notch.
 
 ## Papaya Script: your own indicators
 

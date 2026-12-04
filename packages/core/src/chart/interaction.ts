@@ -1,6 +1,11 @@
 import type { TimeScale, ZoomAnchor } from '../scales/time-scale';
 import type { PriceScale } from '../scales/price-scale';
 
+
+/** Wheel zoom: log-factor per pixel of vertical wheel delta, and the largest step one event may take. */
+export const WHEEL_ZOOM_PER_PX = 0.001;
+export const WHEEL_MAX_STEP = 0.12;
+
 export type HitRegionKind = 'pane' | 'price-axis' | 'time-axis' | 'separator' | 'none';
 
 export interface HitRegion {
@@ -377,8 +382,11 @@ export class InteractionController {
     if (dy !== 0) {
       // Ctrl/Cmd temporarily anchors at the cursor (trackpad pinch also sends ctrlKey).
       const mode: ZoomAnchor = e.ctrlKey || e.metaKey ? 'cursor' : this.host.zoomAnchor();
-      const k = e.ctrlKey && Math.abs(dy) < 50 ? 0.01 : 0.0018;
-      ts.zoomAnchored(Math.exp(-dy * k), mode, p.x - this.host.paneLeft());
+      // About 10% per wheel notch (100 px); one event never zooms more than ~12%, so fast
+      // wheels and high-resolution mice stay controllable. Trackpad pinch (ctrl, small deltas) is finer.
+      const k = e.ctrlKey && Math.abs(dy) < 50 ? 0.008 : WHEEL_ZOOM_PER_PX;
+      const step = Math.max(-WHEEL_MAX_STEP, Math.min(WHEEL_MAX_STEP, -dy * k));
+      ts.zoomAnchored(Math.exp(step), mode, p.x - this.host.paneLeft());
     }
   }
 
