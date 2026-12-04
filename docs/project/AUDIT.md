@@ -52,6 +52,10 @@ The original evidence (screenshots, command logs, click log) was kept out of the
 | A32 | New Papaya sidebar panel crashed with React error #185 (endless re-render) on charts without indicators: its store selector returned a fresh `[]` | P0 | `ui/src/sidebar/panels.tsx` | **fixed** before release (found by the e2e run against the production build); guard test for `?? []` / `?? {}` in selectors; e2e "sidebar Papaya Script and Data window panels" |
 | A33 | A selected brush stroke drew a handle on every one of its points, and the brush switched off after each stroke | P1 | `drawings/src/manager.ts`, `tools/shapes.ts` | **fixed**: freehand drawings have two end handles that stretch the stroke (`stretchStroke`); `sticky` tools stay armed; tests `drawings.test.ts` "freehand strokes", e2e "brush stays armed…" |
 | A34 | First version of `stretchStroke` moved the fixed end of a flat stroke | P2 | `drawings/src/manager.ts` | **fixed** before release (found by its unit test) |
+| A35 | Chart settings showed two switches in one Volume row (news and events had no row of its own) | P2 | `ui/src/ChartSettings.tsx` | **fixed**: separate labelled row; found by the screen tour |
+| A36 | Papaya editor caret used an undefined `--nv-fg` and fell back to white: invisible on the light theme | P1 | `ui/src/indicators/PapayaEditor.tsx` | **fixed**: `--nv-text`; stronger selection; e2e "the script editor edits like a text box…" |
+| A37 | `theme.css` used `--nv-motion-base`, never published, so dialog and overlay animations had no duration | P2 | `ui/src/tokens-css.ts` | **fixed**; guard test: every `var(--nv-*)` used must be published |
+| A38 | Toolbar Lock / Hide / Remove / Magnet / Smart menus listed disabled placeholders | P2 | `ui/src/drawings/LeftToolbar.tsx` | **fixed**: Hide and Remove work on indicators; placeholders removed; e2e "toolbar Hide and Remove menus act on indicators too" |
 | A13 | Tailwind v4 pulled in `lightningcss` (MPL-2.0), violating the licence rule | P1 | demo build | **fixed**: Tailwind v3.4 (MIT tree); `pnpm licenses` passes |
 
 ## Feature inventory

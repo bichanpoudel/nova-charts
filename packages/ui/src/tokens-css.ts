@@ -15,6 +15,7 @@ export function applyUiTokens(mode: ThemeMode, root: HTMLElement = document.docu
     '--nv-space-2': `${t.spacing['2']}px`,
     '--nv-space-3': `${t.spacing['3']}px`,
     '--nv-motion-fast': `${t.motion.fast}ms`,
+    '--nv-motion-base': `${t.motion.base}ms`,
     '--nv-easing': t.motion.easing,
   };
   for (const [k, v] of Object.entries(ui)) vars[`--nv-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`] = v;

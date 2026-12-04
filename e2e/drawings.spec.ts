@@ -142,7 +142,7 @@ test('object tree, hide all, remove all with undo', async ({ page }) => {
   await clicks(page, b, [[0.5, 0.3]]);
   await page.keyboard.press('Alt+v');
   await clicks(page, b, [[0.4, 0.5]]);
-  await page.getByTestId('action-tree').click();
+  await page.getByTestId('rail-objects').click();
   await expect(page.getByTestId('tree-row')).toHaveCount(2);
   await page.getByRole('button', { name: /^Hide Horizontal line/ }).click();
   expect((await drawings(page)).find((d) => d.type === 'horizontal-line')!.hidden).toBe(true);

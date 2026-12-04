@@ -340,16 +340,16 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
       const size = c.d.style.fontSize - 1;
       const cw = Array.from({ length: cols }, (_, j) => Math.max(40, ...rows.map((r) => (r[j] ?? '').length * size * 0.6 + 14)));
       const rh = size * 1.6;
-      const out: Shape[] = [{ k: 'rect', x: p.x, y: p.y, w: cw.reduce((a, b) => a + b, 0), h: rh * rows.length, fill: alpha('#10151D', 0.9), color: c.d.style.color }];
+      const out: Shape[] = [{ k: 'rect', x: p.x, y: p.y, w: cw.reduce((a, b) => a + b, 0), h: rh * rows.length, fill: alpha(c.theme.background, 0.92), color: c.d.style.color }];
       let y = p.y;
       rows.forEach((r, i) => {
         let x = p.x;
         r.forEach((cell, j) => {
-          out.push(label(x + 7, y + rh / 2, cell, { size, bold: i === 0, color: '#E6EAF2', noHit: true }));
+          out.push(label(x + 7, y + rh / 2, cell, { size, bold: i === 0, color: c.theme.textStrong, noHit: true }));
           x += cw[j]!;
         });
         y += rh;
-        if (i < rows.length - 1) out.push(seg({ x: p.x, y }, { x: p.x + cw.reduce((a, b) => a + b, 0), y }, { width: 1, color: alpha('#8C93A3', 0.4), noHit: true }));
+        if (i < rows.length - 1) out.push(seg({ x: p.x, y }, { x: p.x + cw.reduce((a, b) => a + b, 0), y }, { width: 1, color: alpha(c.theme.text, 0.4), noHit: true }));
       });
       return out;
     },

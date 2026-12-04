@@ -96,3 +96,37 @@ test('every built-in example compiles in the editor', async ({ page }) => {
     await expect(page.getByTestId('papaya-status')).toContainText('Compiles');
   }
 });
+
+test('the script editor edits like a text box: type, select all, copy, paste, cut, undo; caret uses the theme colour', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await page.getByTestId('papaya-tab').click();
+  const ta = page.getByTestId('papaya-editor').locator('textarea');
+  await ta.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type('\nx = 1');
+  expect(await ta.inputValue()).toContain('x = 1');
+  const text = await ta.inputValue();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Control+c');
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clip.replaceAll('\r', '')).toBe(text);
+  await page.keyboard.press('Control+x');
+  expect(await ta.inputValue()).toBe('');
+  await page.keyboard.press('Control+v');
+  expect((await ta.inputValue()).replaceAll('\r', '')).toBe(text);
+  await page.keyboard.press('Control+z');
+  expect(await ta.inputValue()).toBe('');
+  // Caret follows the theme text colour (it was white, so invisible, on the light theme).
+  await page.evaluate(() => window.__nova!.api.getState().setPrefs({ theme: 'light' }));
+  const [caret, expected] = await ta.evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--nv-text)';
+    el.parentElement!.appendChild(probe);
+    const want = getComputedStyle(probe).color;
+    probe.remove();
+    return [getComputedStyle(el).caretColor, want];
+  });
+  expect(caret).toBe(expected);
+  expect(caret).not.toBe('rgb(255, 255, 255)');
+});

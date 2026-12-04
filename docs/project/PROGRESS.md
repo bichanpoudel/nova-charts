@@ -26,10 +26,11 @@
 | Library-first release prep | done: README and docs index lead with the engine; per-package READMEs and npm metadata; llms.txt rewritten; terminal styling documented; internal notes in docs/project/, audit/ removed; top bar (interval button, Indicators ⌄ templates, layout name menu, rename dialog) and symbol search redesigned | `docs-examples.test.ts` (README), `e2e/terminal.spec.ts`, `e2e/indicators.spec.ts` |
 | Sidebar panels, clean dev logs | done: rail visible by default; Data window and Papaya Script panels; no Fast Refresh warnings (component-only `.tsx` modules) and no browser console errors or warnings across a scripted tour of the UI | `scripts/checks/fast-refresh.test.ts`, `e2e/panels.spec.ts` |
 | Brushes and icons | done: sticky brushes, two-handle stroke editing, layered tool icons (outline / fill / tint) with redrawn position, forecasting, volume, arc and curve icons; consistent 1.5 px icon weight across both rails | `drawings.test.ts`, `e2e/drawings.spec.ts` |
+| Final UI pass | done: scripted tour of 86 screens in both themes reviewed; toolbar sizing that fits 768 px screens; right sidebar hide/show tabs; placeholder menu items replaced; Papaya editor caret and selection; design-token guard test | `scripts/checks/fast-refresh.test.ts`, `e2e/papaya.spec.ts`, `e2e/indicators.spec.ts` |
 | Next | indicator-based alerts, server-side alerts, order entry hooks, mobile layout pass, indicator-on-indicator | |
 | 5, 8–13 | pending | |
 
-Test counts: 146 unit, 51 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 147 unit, 53 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

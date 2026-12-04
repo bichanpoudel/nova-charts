@@ -77,7 +77,7 @@ The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and 
 
 ## Right sidebar
 
-The icon rail on the right is always available (the button at the far right of the top bar hides or shows it). Click an icon to open its panel, click it again to fold the panel back into the rail.
+The icon rail on the right is always available. Hide it with **»** at the bottom of the rail (or the button at the far right of the top bar); a small tab on the chart's right edge brings it back. Click an icon to open its panel, click it again to fold the panel back into the rail.
 
 - **Watchlist** (Alt+W): each symbol's last price and change since the previous close, updating live. Click a row to open that symbol; **+** adds symbols; hover a row to remove it.
 - **Alerts:** your price alerts with pause/resume switches; **+** creates one.

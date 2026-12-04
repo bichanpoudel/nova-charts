@@ -1,5 +1,5 @@
 import { toolShortcut } from './tool-shortcut';
-import { Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Eye, EyeOff, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { CATEGORIES, getTool, SMART_TOOLS, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -315,11 +315,6 @@ function SmartList({ onDone }: { onDone: () => void }): JSX.Element {
           <span className="flex-1">{t.label}</span>
         </div>
       ))}
-      <div className="nv-item" aria-disabled="true" data-disabled title="Needs an assistant provider (planned with the AI hook)">
-        <ToolIcon path="M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4" size={20} />
-        <span className="flex-1">Describe to draw…</span>
-        <span className="text-[12px] text-muted">needs assistant</span>
-      </div>
       <div className="px-3 pb-2 pt-1 text-[13px] text-muted">Quick measure: hold Shift and drag on the chart.</div>
     </div>
   );
@@ -360,6 +355,8 @@ export function LeftToolbar(): JSX.Element {
   const prefs = useTerminal((s) => s.prefs);
   const slot = useTerminal(activeChart);
   const drawings = useTerminal((s) => s.layout.drawings?.[activeChart(s).symbol]) ?? NO_DRAWINGS;
+  const nInd = useTerminal((s) => activeChart(s).indicators?.length ?? 0);
+  const indicatorsHidden = useTerminal((s) => !!s.indicatorsOff[activeChart(s).id]);
   const s = api.getState();
   const mgr = (): ReturnType<typeof drawingRegistry.get> => drawingRegistry.get(activeChart(api.getState()).id);
   const removeAll = async (): Promise<void> => {
@@ -381,7 +378,7 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-[56px] shrink-0 flex-col items-center gap-1 overflow-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 240px) / 22), 42px)' }} data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className="flex w-[56px] shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(28px, calc((100dvh - 270px) / 20), 42px)' }} data-testid="left-toolbar">
       {CATEGORIES.map((c, i) => (
         <Fragment key={c.id}>
           <CategoryButton cat={c} />
@@ -406,7 +403,6 @@ export function LeftToolbar(): JSX.Element {
             {m === 'off' ? 'Off' : m === 'weak' ? 'Weak magnet (snaps when close)' : 'Strong magnet (always snaps to OHLC)'}
           </FlyItem>
         ))}
-        <FlyItem disabled>Snap to indicator values (with indicators)</FlyItem>
         <div className="px-3 pb-2 text-[13px] text-muted">Hold Alt to bypass the magnet while drawing.</div>
       </ActionFlyout>
       <RailButton label="Stay in drawing mode" active={prefs.stayInDrawingMode} onClick={() => s.setPrefs({ stayInDrawingMode: !prefs.stayInDrawingMode })} testId="action-stay">
@@ -417,19 +413,25 @@ export function LeftToolbar(): JSX.Element {
         <FlyItem checked={prefs.lockDrawings} onClick={() => s.setPrefs({ lockDrawings: !prefs.lockDrawings })}>
           Lock all drawings
         </FlyItem>
-        <FlyItem disabled>Lock all indicators (with indicators)</FlyItem>
-        <FlyItem checked={prefs.lockDrawings} onClick={() => s.setPrefs({ lockDrawings: !prefs.lockDrawings })}>
-          Lock all
-        </FlyItem>
+        <div className="px-3 pb-2 text-[13px] text-muted">Locked drawings cannot be moved or edited; they can still be selected.</div>
       </ActionFlyout>
       <ActionFlyout label="Hide" icon={prefs.hideDrawings ? <EyeOff size={22} strokeWidth={1.5} aria-hidden /> : <Eye size={22} strokeWidth={1.5} aria-hidden />} active={prefs.hideDrawings} testId="action-hide">
         <div className="nv-label">Hide</div>
         <FlyItem checked={prefs.hideDrawings} onClick={() => s.setPrefs({ hideDrawings: !prefs.hideDrawings })} testId="hide-drawings">
           Hide drawings
         </FlyItem>
-        <FlyItem disabled>Hide indicators (with indicators)</FlyItem>
-        <FlyItem disabled>Hide positions and orders (with trading)</FlyItem>
-        <FlyItem checked={prefs.hideDrawings} onClick={() => s.setPrefs({ hideDrawings: !prefs.hideDrawings })}>
+        <FlyItem checked={indicatorsHidden} disabled={nInd === 0} onClick={() => s.toggleIndicatorsOff(slot.id)} testId="hide-indicators">
+          Hide indicators
+        </FlyItem>
+        <FlyItem
+          checked={prefs.hideDrawings && (indicatorsHidden || nInd === 0)}
+          onClick={() => {
+            const all = prefs.hideDrawings && (indicatorsHidden || nInd === 0);
+            s.setPrefs({ hideDrawings: !all });
+            if (nInd > 0 && indicatorsHidden === all) s.toggleIndicatorsOff(slot.id);
+          }}
+          testId="hide-all"
+        >
           Hide all
         </FlyItem>
       </ActionFlyout>
@@ -439,13 +441,18 @@ export function LeftToolbar(): JSX.Element {
         <FlyItem onClick={remove} testId="remove-drawings">
           Remove {drawings.length} drawing{drawings.length === 1 ? '' : 's'}
         </FlyItem>
-        <FlyItem disabled>Remove indicators (with indicators)</FlyItem>
+        <FlyItem
+          disabled={nInd === 0}
+          onClick={async () => {
+            if (await askConfirm(`Remove ${nInd} indicator${nInd === 1 ? '' : 's'}?`, `All indicators on this chart will be removed. Ctrl+Z undoes it.`, { okLabel: 'Remove', danger: true })) s.updateChart({ indicators: [] });
+          }}
+          testId="remove-indicators"
+        >
+          Remove {nInd} indicator{nInd === 1 ? '' : 's'}
+        </FlyItem>
         <FlyItem onClick={() => void removeAll()} testId="remove-all">Remove drawings and indicators</FlyItem>
       </ActionFlyout>
       <Divider />
-      <RailButton label="Object tree" active={prefs.rightSidebar && prefs.rightPanel === 'objects'} onClick={() => s.togglePanel('objects')} testId="action-tree">
-        <ListTree size={22} strokeWidth={1.5} aria-hidden />
-      </RailButton>
       <RailButton label="Favourites toolbar" active={prefs.favoritesBarVisible} onClick={() => s.setPrefs({ favoritesBarVisible: !prefs.favoritesBarVisible })} testId="action-favorites">
         <Star size={22} strokeWidth={1.5} aria-hidden />
       </RailButton>

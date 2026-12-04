@@ -95,7 +95,9 @@ export function ChartSettingsDialog(): JSX.Element {
               </Row>
               <Row label="Volume" hint="Volume columns at the bottom of the price pane">
                 <Toggle label="Show volume" on={look.showVolume} onChange={(v) => set({ showVolume: v })} />
-                <Toggle label="Events: earnings, dividends, news" on={look.showEvents} onChange={(v) => set({ showEvents: v })} />
+              </Row>
+              <Row label="News and events" hint="Earnings, dividends and headlines along the bottom of the chart">
+                <Toggle label="Show news and events" on={look.showEvents} onChange={(v) => set({ showEvents: v })} />
               </Row>
             </>
           )}

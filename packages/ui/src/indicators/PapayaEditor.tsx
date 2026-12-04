@@ -336,7 +336,7 @@ export function PapayaEditor(): JSX.Element | null {
           </pre>
           <textarea
             ref={ta}
-            className="absolute inset-0 left-12 h-full w-[calc(100%-3rem)] resize-none overflow-auto whitespace-pre bg-transparent px-3 text-transparent caret-[var(--nv-fg,#fff)] outline-none selection:bg-accent/30"
+            className="absolute inset-0 left-12 h-full w-[calc(100%-3rem)] resize-none overflow-auto whitespace-pre bg-transparent px-3 text-transparent caret-[var(--nv-text)] outline-none selection:bg-accent/45 selection:text-transparent"
             style={{ paddingTop: PAD, lineHeight: `${LINE_H}px` }}
             spellCheck={false}
             autoCapitalize="off"

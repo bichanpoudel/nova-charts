@@ -50,6 +50,7 @@ pnpm dev           # demo at http://localhost:5173
 - **Every bug fix gets a regression test.** Tests sit next to the code as `*.test.ts`.
 - **Drawing tools are declarative:** a `ToolDefinition` returns `Shape[]`; never draw to the canvas from a tool.
 - **`.tsx` files export only React components.** Put constants, helpers and shared hooks in a `.ts` module next to them (Fast Refresh; `scripts/checks/fast-refresh.test.ts` enforces it).
+- **Colours, fonts and timings in the DOM come from `var(--nv-*)` tokens published by `applyUiTokens`;** a test fails on any unknown name.
 - **Store selectors never return a fresh `[]` or `{}`.** Use a module-level constant fallback outside the selector (`useTerminal((s) => s.x) ?? NONE`), or React re-renders forever (error #185).
 - **Terminal behaviour goes through store actions** (`packages/ui/src/state/store.ts`) so it stays undoable and scriptable.
 - No market data is bundled. Data comes only through a `DataAdapter`.

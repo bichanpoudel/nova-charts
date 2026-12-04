@@ -20,6 +20,9 @@
 - No visible scrollbars inside the terminal, its menus and dialogs.
 - Top bar: the interval button shows the current interval; its menu has foldable unit groups and favourites. Indicators has a ⌄ menu with indicator templates (save a set, apply it anywhere) and chart templates. The layout name opens its menu; renaming uses a dialog.
 - Symbol search: larger field with clear button, neutral category chips, symbol badges, keyboard hints.
+- The right sidebar hides with a » button and comes back from a small tab on the chart's right edge, like the drawing toolbar. The drawing toolbar fits short screens (the object tree lives in the right sidebar) and scrolls rather than cutting off buttons.
+- Toolbar Hide and Remove menus now act on indicators too; placeholder items ("with indicators", "with trading", "needs assistant") are gone.
+- Fixed: the Papaya editor's text cursor was invisible on the light theme; text selection is easier to see. Chart settings: Volume and News and events have their own rows. Dialog open and fade animations had no duration (undefined `--nv-motion-base`).
 - Brush and highlighter stay armed for several strokes (Esc ends them); a selected stroke shows two end handles that stretch it, instead of a handle on every point.
 - Redrawn icons for long/short position, the forecasting and volume tools, arcs and curves, and the dot cursor. Icons may now have a solid layer (anchor dots, candle bodies) and a soft tint (zones): `outline|fill|tint`.
 - Right rail shown by default, with two new panels: Data window (values under the cursor) and Papaya Script (your scripts and examples).

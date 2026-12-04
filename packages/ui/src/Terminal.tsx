@@ -75,6 +75,7 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
   const layout = useTerminal((s) => s.layout);
   const theme = useTerminal((s) => s.prefs.theme);
   const leftToolbar = useTerminal((s) => s.prefs.leftToolbar);
+  const rightSidebar = useTerminal((s) => s.prefs.rightSidebar);
   const clockZone = useTerminal((s) => s.prefs.clockZone);
   const toast = useTerminal((s) => s.toast);
   const chart = useTerminal(activeChart);
@@ -267,6 +268,20 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
             <IconChevronRight size={12} className={leftToolbar ? 'rotate-180' : ''} />
           </button>
         </Tip>
+        {/* Matching tab on the right edge brings the sidebar back once hidden. */}
+        {!rightSidebar && (
+          <Tip label="Show sidebar" side="left">
+            <button
+              type="button"
+              onClick={() => api.getState().setPrefs({ rightSidebar: true })}
+              aria-label="Show sidebar"
+              className="absolute bottom-[42px] right-0 z-[5] inline-flex h-9 w-4 items-center justify-center rounded-l-md border border-r-0 border-line bg-surface/90 text-muted hover:bg-hover hover:text-fg"
+              data-testid="toggle-right-sidebar"
+            >
+              <IconChevronRight size={12} className="rotate-180" />
+            </button>
+          </Tip>
+        )}
         </div>
         <RightSidebar adapter={adapter} />
       </div>

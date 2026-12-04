@@ -185,3 +185,25 @@ test('indicator templates: save the current set and apply it to another chart', 
   expect(new Set(list.map((i) => i.id)).size).toBe(2);
   expect(errors).toEqual([]);
 });
+
+test('toolbar Hide and Remove menus act on indicators too', async ({ page }) => {
+  const errors = await open(page);
+  await page.evaluate(() => {
+    const s = window.__nova!.api.getState();
+    s.addIndicator('rsi');
+    s.addIndicator('ema');
+  });
+  await page.getByTestId('action-hide').click();
+  await page.getByTestId('hide-indicators').click();
+  await expect(page.getByTestId('indicators-off-pill')).toBeVisible();
+  await page.getByTestId('action-hide').click();
+  await page.getByTestId('hide-indicators').click();
+  await expect(page.getByTestId('indicators-off-pill')).toHaveCount(0);
+  await page.getByTestId('action-remove').click();
+  await page.getByTestId('remove-indicators').click();
+  await page.getByTestId('app-dialog-ok').click();
+  expect(await slotIndicators(page)).toHaveLength(0);
+  await page.getByTestId('undo').click();
+  expect(await slotIndicators(page)).toHaveLength(2);
+  expect(errors).toEqual([]);
+});

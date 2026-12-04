@@ -1,5 +1,5 @@
 import type { DataAdapter, SymbolInfo, TimeEventKind } from '@nova-charts/data';
-import { AlarmClock, CalendarDays, HelpCircle, Layers, ListOrdered, SquareCode, Table2 } from 'lucide-react';
+import { AlarmClock, CalendarDays, ChevronsRight, HelpCircle, Layers, ListOrdered, SquareCode, Table2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CONDITION_LABEL } from './alerts-logic';
 import { chartRegistry } from './chart/registry';
@@ -187,6 +187,11 @@ export function RightSidebar({ adapter }: { adapter: DataAdapter }): JSX.Element
           </Tip>
         ))}
         <div className="flex-1" />
+        <Tip label="Hide sidebar" side="left">
+          <button type="button" aria-label="Hide sidebar" className="inline-flex h-9 w-11 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => s.setPrefs({ rightSidebar: false })} data-testid="hide-right-sidebar">
+            <ChevronsRight size={20} strokeWidth={1.4} aria-hidden />
+          </button>
+        </Tip>
         <Tip label="Keyboard shortcuts and help" shortcut="?" side="left">
           <button type="button" aria-label="Keyboard shortcuts and help" className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => s.setUi({ shortcutsOpen: true })}>
             <HelpCircle size={22} strokeWidth={1.5} aria-hidden />
