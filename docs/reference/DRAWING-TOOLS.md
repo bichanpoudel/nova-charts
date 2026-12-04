@@ -140,7 +140,7 @@
 | --- | --- | --- | --- |
 | Emoji / sticker | `emoji` | 1 |  |
 
-## Smart tools
+## Risk and reward calculators
 
 | Tool | id | Anchors | Shortcut |
 | --- | --- | --- | --- |

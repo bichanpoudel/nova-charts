@@ -46,7 +46,7 @@ Candles, hollow candles, bars, line (with markers, step), area, HLC area, baseli
 
 ## Drawing
 
-The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and Gann, patterns and Elliott waves, forecasting and positions (long/short with risk-reward), volume profiles and VWAP, measurers, shapes and brushes, text and notes, emoji, and smart tools. The full list is in [reference/DRAWING-TOOLS.md](reference/DRAWING-TOOLS.md).
+The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and Gann, patterns and Elliott waves, forecasting and positions (long/short with risk-reward), volume profiles and VWAP, measurers, shapes and brushes, text and notes, emoji, and risk and reward calculators. The full list is in [reference/DRAWING-TOOLS.md](reference/DRAWING-TOOLS.md).
 
 - Click a group to use its last tool; click its small corner arrow for every tool in the group (with a search box). Star tools to put them on a floating favourites bar.
 - **Shift** while drawing snaps angles; **Alt** bypasses the magnet; **Shift+drag** on the chart measures quickly.
@@ -57,7 +57,7 @@ The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and 
 - **Long / short position:** drag the left-edge handles to set the target and stop, the middle-left handle to move the entry, and the square right-edge handle to change the width. The box shows risk:reward, quantity from your account size and risk %, and live P&L.
 - **Ctrl+C / Ctrl+V / Ctrl+D** copy, paste and clone; **Del** deletes. **Ctrl+drag** selects several.
 - The **object tree** (bottom of the toolbar) lists every drawing and indicator, with show, lock and delete controls.
-- **Smart tools** (sparkle icon) find trendlines, support and resistance zones, supply and demand, order blocks, fair value gaps, BOS/CHoCH, equal highs and lows, liquidity sweeps, session boxes and harmonic patterns in the visible range.
+- **Chart Analyzer** (scan icon in the right rail) runs smart analyses on the visible range: find trendlines, support and resistance zones, supply and demand, order blocks, fair value gaps, BOS/CHoCH, equal highs and lows, liquidity sweeps, session boxes and harmonic patterns in the visible range.
 - Drawings belong to the symbol: they appear on every chart and timeframe showing it.
 
 ## Alerts

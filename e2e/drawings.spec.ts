@@ -179,7 +179,7 @@ test('settings dialog edits levels; text tools edit inline', async ({ page }) =>
 
 test('smart tools generate editable drawings', async ({ page }) => {
   await open(page);
-  await page.getByTestId('tool-flyout-smart').click();
+  await page.getByTestId('rail-analyzer').click();
   await page.getByTestId('smart-fvg').click();
   const list = await drawings(page);
   expect(list.length).toBeGreaterThan(0);

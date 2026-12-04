@@ -45,7 +45,7 @@ export interface ToolTemplate {
 export type ClockZone = 'exchange' | 'local' | string;
 
 /** Panels of the right sidebar. */
-export type RightPanelId = 'watchlist' | 'alerts' | 'data' | 'objects' | 'events' | 'scripts';
+export type RightPanelId = 'watchlist' | 'alerts' | 'data' | 'objects' | 'events' | 'scripts' | 'analyzer';
 
 export interface Prefs {
   theme: ThemeMode;

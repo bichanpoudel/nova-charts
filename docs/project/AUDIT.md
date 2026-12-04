@@ -167,3 +167,7 @@ Default drawing text colour was a fixed `#E6EAF2`, unreadable on a white backgro
 ## Rail Measure / Zoom had no selected state; Esc ignored on the rail
 
 Measure and zoom-box were armed inside `DrawingManager` with no signal to the UI, so their rail buttons never looked pressed, and Esc only worked when the chart had focus. `toolChange` now carries `oneShot`, the store has `armedAction`, the buttons use `aria-pressed`, a second click cancels, and Esc cancels from anywhere. Regression test: `e2e/panels.spec.ts` "Measure and zoom rail buttons…". Also removed the duplicate top-bar "Hide sidebar" button (the rail chevron and edge tab remain), tightened the left rail spacing, switched the UI font stack to a Trebuchet-first one, and made the light-theme pixel check in `core.spec.ts` poll instead of racing the render.
+
+## Sidebar redesign: Papaya Script panel and Chart Analyzer
+
+The Papaya Script panel is now a script card (line count, compile status as you type, clear/reset), an indicator-name card with an Apply button, and a "My indicators" list with on-chart toggle, editor and delete. The smart analyses moved out of the calculators fly-out into a new Chart Analyzer right-rail panel, together with switches for overlays, panes and chart styles the engine already supports. The drawing category is now "Risk and reward calculators". Tests: `e2e/panels.spec.ts` (Papaya panel, Chart Analyzer), `e2e/drawings.spec.ts` (smart tools via the analyzer).

@@ -117,15 +117,19 @@ test('sidebar Papaya Script and Data window panels', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?symbol=NOVX:BTCUSD&interval=1h&live=0');
   await page.waitForFunction(() => window.__nova?.ready === true);
-  // Papaya: open an example as a copy (opens the editor), then add the saved script to the chart.
+  // Papaya: the example compiles as you type, Apply saves it and puts it on the chart.
   await page.getByTestId('rail-scripts').click();
-  await page.getByTestId('script-example').first().click();
-  await expect(page.getByTestId('papaya-status')).toContainText('Compiles');
+  await expect(page.getByTestId('script-status')).toContainText('Compiled');
+  await expect(page.getByTestId('script-row')).toHaveCount(0);
+  await page.getByTestId('script-apply').click();
   await expect(page.getByTestId('script-row')).toHaveCount(1);
-  await page.getByTestId('script-add').click();
-  await expect(page.getByTestId('script-add')).toHaveText('On chart');
+  await expect(page.getByTestId('script-row')).toContainText('On chart');
   const types = await page.evaluate(() => (window.__nova!.api.getState().layout.charts[0]!.indicators ?? []).map((i) => i.type));
   expect(types.some((t) => t.startsWith('papaya:'))).toBe(true);
+  // A broken script shows its error and hides Apply.
+  await page.getByTestId('script-source').fill('indicator("x" plot(');
+  await expect(page.getByTestId('script-status')).not.toContainText('Compiled');
+  await expect(page.getByTestId('script-apply')).toHaveCount(0);
   // Data window: OHLC for the bar under the cursor, plus the script's values.
   await page.getByTestId('rail-data').click();
   const panel = page.getByTestId('data-panel');
@@ -135,6 +139,10 @@ test('sidebar Papaya Script and Data window panels', async ({ page }) => {
   await expect(panel).toContainText('Under the cursor');
   await expect(panel).toContainText('Close');
   await expect(panel.getByTestId('data-indicator')).toHaveCount(1);
+  // The eye in "My indicators" takes the saved script off the chart again.
+  await page.getByTestId('rail-scripts').click();
+  await page.getByTestId('script-add').click();
+  await expect(page.getByTestId('script-row')).toContainText('Not on chart');
   expect(errors).toEqual([]);
 });
 
@@ -151,5 +159,24 @@ test('Measure and zoom rail buttons show a pressed state while armed and clear o
   await expect(measure).toHaveAttribute('aria-pressed', 'false');
   await page.getByTestId('action-zoom').click();
   await expect(page.getByTestId('action-zoom')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('Chart Analyzer panel: smart analysis, indicator toggles and chart style', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?symbol=NOVX:BTCUSD&interval=1h&live=0');
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  await page.getByTestId('rail-analyzer').click();
+  await expect(page.getByTestId('analyzer-panel')).toBeVisible();
+  const types = (): Promise<string[]> => page.evaluate(() => (window.__nova!.api.getState().layout.charts[0]!.indicators ?? []).map((i) => i.type));
+  await page.getByTestId('analyzer-ichimoku').click();
+  expect(await types()).toContain('ichimoku');
+  await page.getByTestId('analyzer-ichimoku').click();
+  expect(await types()).not.toContain('ichimoku');
+  await page.getByTestId('analyzer-renko').click();
+  expect(await page.evaluate(() => window.__nova!.api.getState().layout.charts[0]!.style)).toBe('renko');
+  await page.getByTestId('analyzer-renko').click();
+  expect(await page.evaluate(() => window.__nova!.api.getState().layout.charts[0]!.style)).toBe('candles');
   expect(errors).toEqual([]);
 });

@@ -1,7 +1,7 @@
 import { toolShortcut } from './tool-shortcut';
 import { Eye, EyeOff, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
-import { CATEGORIES, getTool, SMART_TOOLS, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
+import { CATEGORIES, getTool, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { chartRegistry, drawingRegistry } from '../chart/registry';
 import { IconChevronRight, IconSearch, IconStar } from '../icons';
@@ -78,7 +78,7 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
             aria-label={current ? current.label : cat.label}
             aria-pressed={isActive}
             className={cn('inline-flex h-[var(--rb,44px)] w-11 items-center justify-center rounded-md text-fg transition-colors hover:bg-hover', isActive && 'bg-accent/15 text-accent hover:bg-accent/20', open && 'bg-hover')}
-            onClick={() => (cat.id === 'smart' || cat.id === 'stickers' || !current ? setOpen(true) : arm(current))}
+            onClick={() => (cat.id === 'stickers' || !current ? setOpen(true) : arm(current))}
             data-testid={`tool-cat-${cat.id}`}
           >
             <ToolIcon path={current?.icon ?? cat.icon} />
@@ -98,7 +98,7 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
       </div>
       <Popover.Portal>
         <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={8} avoidCollisions className={cn('nv-menu max-h-none p-0', cat.id === 'stickers' ? 'w-[360px]' : 'w-80')}>
-          {cat.id === 'stickers' ? <EmojiPicker onPick={() => setOpen(false)} /> : cat.id === 'smart' ? <SmartList onDone={() => setOpen(false)} /> : <ToolList cat={cat.id} onPick={arm} />}
+          {cat.id === 'stickers' ? <EmojiPicker onPick={() => setOpen(false)} /> : <ToolList cat={cat.id} onPick={arm} />}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
@@ -259,63 +259,6 @@ function EmojiPicker({ onPick }: { onPick: () => void }): JSX.Element {
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-function SmartList({ onDone }: { onDone: () => void }): JSX.Element {
-  const api = useTerminalApi();
-  const run = (id: (typeof SMART_TOOLS)[number]['id']): void => {
-    const s = api.getState();
-    const slot = activeChart(s);
-    const chart = chartRegistry.get(slot.id);
-    const mgr = drawingRegistry.get(slot.id);
-    const main = chart?.mainSeries();
-    if (!chart || !mgr || !main || main.store.length < 10) {
-      s.notify('Not enough data on this chart yet', 'error');
-      return;
-    }
-    const { from, to } = chart.timeScale().visibleBars();
-    const tool = SMART_TOOLS.find((t) => t.id === id)!;
-    const list = tool.run({ bars: main.store, from: Math.max(0, from), to: Math.min(main.store.length - 1, to), intervalMs: chart.timeScale().intervalMs });
-    if (list.length === 0) {
-      s.notify(`${tool.label}: nothing found in the visible range`, 'info');
-      onDone();
-      return;
-    }
-    const group = `g${Date.now().toString(36)}`;
-    mgr.add(list.map((d) => ({ ...d, group })));
-    s.notify(`${tool.label}: added ${list.length} drawing${list.length > 1 ? 's' : ''}`, 'success');
-    onDone();
-  };
-  const calc = toolsIn('smart');
-  return (
-    <div className="max-h-[70vh] overflow-y-auto p-1" role="menu">
-      <div className="nv-label">Analyse visible range</div>
-      {SMART_TOOLS.map((t) => (
-        <div key={t.id} role="menuitem" tabIndex={0} className="nv-item" onClick={() => run(t.id)} onKeyDown={(e) => e.key === 'Enter' && run(t.id)} data-testid={`smart-${t.id}`}>
-          <ToolIcon path={t.icon} size={20} />
-          <span className="flex-1">{t.label}</span>
-        </div>
-      ))}
-      <div className="nv-label">Calculators</div>
-      {calc.map((t) => (
-        <div
-          key={t.type}
-          role="menuitem"
-          tabIndex={0}
-          className="nv-item"
-          onClick={() => {
-            api.getState().setActiveTool(t.type);
-            onDone();
-          }}
-          onKeyDown={(e) => e.key === 'Enter' && api.getState().setActiveTool(t.type)}
-        >
-          <ToolIcon path={t.icon} size={20} />
-          <span className="flex-1">{t.label}</span>
-        </div>
-      ))}
-      <div className="px-3 pb-2 pt-1 text-[13px] text-muted">Quick measure: hold Shift and drag on the chart.</div>
     </div>
   );
 }

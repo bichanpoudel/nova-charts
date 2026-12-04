@@ -218,7 +218,7 @@ export const CATEGORIES: readonly ToolCategory[] = [
   { id: 'shapes', label: 'Brushes, arrows and shapes', icon: 'M18.5 3.5l2 2-9 9-2-2zM9 13.5c-2.2 0-3.5 1.6-3.5 3.5 0 1.6-1.5 3-1.5 3s3.8.4 5.4-1.2c1-1 1.6-2.3 1.6-3.3' },
   { id: 'annotation', label: 'Text and notes', icon: 'M5 7V4.5h14V7M12 4.5v15M9 19.5h6' },
   { id: 'stickers', label: 'Icons and stickers', icon: 'M12 20.5a8.5 8.5 0 1 1 0-17 8.5 8.5 0 0 1 0 17zM9 10h.01M15 10h.01M8.5 14a4 4 0 0 0 7 0' },
-  { id: 'smart', label: 'Smart tools', icon: 'M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z' },
+  { id: 'smart', label: 'Risk and reward calculators', icon: 'M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z' },
 ];
 
 export const DEFAULT_STYLE: DrawingStyle = {

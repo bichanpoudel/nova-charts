@@ -1,5 +1,5 @@
 import type { DataAdapter, SymbolInfo, TimeEventKind } from '@nova-charts/data';
-import { AlarmClock, CalendarDays, ChevronsRight, HelpCircle, Layers, ListOrdered, SquareCode, Table2 } from 'lucide-react';
+import { AlarmClock, CalendarDays, ScanSearch, ChevronsRight, HelpCircle, Layers, ListOrdered, SquareCode, Table2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CONDITION_LABEL } from './alerts-logic';
 import { chartRegistry } from './chart/registry';
@@ -12,6 +12,7 @@ import { activeChart, useTerminal, useTerminalApi } from './state/store';
 import type { RightPanelId } from './state/types';
 import { Watchlist } from './Watchlist';
 import { DataWindowPanel, ScriptsPanel } from './sidebar/panels';
+import { ChartAnalyzerPanel } from './sidebar/ChartAnalyzer';
 import { PanelHeader } from './sidebar/PanelHeader';
 
 const PANELS: ReadonlyArray<{ id: RightPanelId; label: string; shortcut?: string; icon: ReactNode }> = [
@@ -20,6 +21,7 @@ const PANELS: ReadonlyArray<{ id: RightPanelId; label: string; shortcut?: string
   { id: 'data', label: 'Data window', icon: <Table2 size={22} strokeWidth={1.5} aria-hidden /> },
   { id: 'objects', label: 'Object tree', icon: <Layers size={22} strokeWidth={1.5} aria-hidden /> },
   { id: 'events', label: 'News and events', icon: <CalendarDays size={22} strokeWidth={1.5} aria-hidden /> },
+  { id: 'analyzer', label: 'Chart Analyzer', icon: <ScanSearch size={22} strokeWidth={1.5} aria-hidden /> },
   { id: 'scripts', label: 'Papaya Script', icon: <SquareCode size={22} strokeWidth={1.5} aria-hidden /> },
 ];
 
@@ -168,6 +170,7 @@ export function RightSidebar({ adapter }: { adapter: DataAdapter }): JSX.Element
           {panel === 'events' && <EventsPanel adapter={adapter} />}
           {panel === 'data' && <DataWindowPanel />}
           {panel === 'scripts' && <ScriptsPanel />}
+          {panel === 'analyzer' && <ChartAnalyzerPanel />}
         </aside>
       )}
       <nav aria-label="Sidebar" className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-l border-line bg-surface py-2" data-testid="right-rail">
