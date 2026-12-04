@@ -246,7 +246,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     editOnCreate: true,
     label: 'Text',
     category: 'annotation',
-    group: 'Text',
+    group: 'Text and notes',
     icon: 'M5 7V4.5h14V7M12 4.5v15M9 19.5h6',
     points: 1,
     textEditable: true,
@@ -258,7 +258,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     editOnCreate: true,
     label: 'Anchored text',
     category: 'annotation',
-    group: 'Text',
+    group: 'Text and notes',
     icon: 'M4 4h4M4 4v4M7 9h10M12 9v10M10 19h4',
     points: 1,
     textEditable: true,
@@ -281,7 +281,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     editOnCreate: true,
     label: 'Note',
     category: 'annotation',
-    group: 'Text',
+    group: 'Text and notes',
     icon: 'M5 4h14v12l-4 4H5zM15 20v-4h4M8 8h8M8 12h5',
     points: 1,
     textEditable: true,
@@ -295,7 +295,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     type: 'price-note',
     label: 'Price note',
     category: 'annotation',
-    group: 'Text',
+    group: 'Text and notes',
     icon: 'M4 18l8-8M12 6h8v8h-8z',
     points: 2,
     textEditable: true,
@@ -309,7 +309,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     type: 'pin',
     label: 'Pin',
     category: 'annotation',
-    group: 'Markers',
+    group: 'Text and notes',
     icon: 'M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11zM12 10h.01',
     points: 1,
     textEditable: true,
@@ -323,7 +323,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     type: 'table',
     label: 'Table',
     category: 'annotation',
-    group: 'Text',
+    group: 'Text and notes',
     icon: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
     points: 1,
     params: { cells: 'Metric | Value\nEntry | 0\nTarget | 0' },
@@ -354,7 +354,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     editOnCreate: true,
     label: 'Callout',
     category: 'annotation',
-    group: 'Text',
+    group: 'Text and notes',
     icon: 'M4 5h16v10H10l-5 4v-4H4z',
     points: 2,
     textEditable: true,
@@ -366,7 +366,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     editOnCreate: true,
     label: 'Comment',
     category: 'annotation',
-    group: 'Text',
+    group: 'Text and notes',
     icon: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4a2 2 0 0 1-2-2z',
     points: 1,
     textEditable: true,
@@ -380,7 +380,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     type: 'price-label',
     label: 'Price label',
     category: 'annotation',
-    group: 'Markers',
+    group: 'Text and notes',
     icon: 'M3 12l5-6h13v12H8z',
     points: 1,
     shapes: (c) => {
@@ -395,7 +395,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     editOnCreate: true,
     label: 'Signpost',
     category: 'annotation',
-    group: 'Markers',
+    group: 'Text and notes',
     icon: 'M12 21V3M12 5h7l2 3-2 3h-7',
     points: 1,
     textEditable: true,
@@ -410,7 +410,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     type: 'flag-mark',
     label: 'Flag mark',
     category: 'annotation',
-    group: 'Markers',
+    group: 'Text and notes',
     icon: 'M6 21V4M6 4h12l-3 4 3 4H6',
     points: 1,
     defaults: { color: '#F2A541' },
@@ -423,7 +423,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     type: 'image',
     label: 'Image',
     category: 'annotation',
-    group: 'Media',
+    group: 'Content',
     icon: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
     points: 2,
     params: { src: '' },
@@ -439,7 +439,7 @@ export const ANNOTATION_TOOLS: ToolDefinition[] = [
     editOnCreate: true,
     label: 'Post idea',
     category: 'annotation',
-    group: 'Media',
+    group: 'Content',
     icon: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
     points: 2,
     textEditable: true,
@@ -482,17 +482,18 @@ export const STICKER_TOOLS: ToolDefinition[] = [
     shapes: (c) => {
       const p = c.pts[0]!;
       const size = Number(c.d.params['size'] ?? 28);
-      return [{ k: 'text', x: p.x, y: p.y, text: String(c.d.params['emoji'] ?? '🙂'), size, align: 'center', baseline: 'middle', color: '#000000' }];
+      return [{ k: 'text', x: p.x, y: p.y, text: String(c.d.params['emoji'] ?? '🙂'), size, align: 'center', baseline: 'middle', color: c.d.style.color }];
     },
   },
 ];
 
 // ---- cursors (modes, no drawings) -------------------------------------------------------------
 
-const mode = (type: string, label: string, icon: string, m: NonNullable<ToolDefinition['mode']>): ToolDefinition => ({
+const mode = (type: string, label: string, icon: string, m: NonNullable<ToolDefinition['mode']>, group = 'Cursors'): ToolDefinition => ({
   type,
   label,
   category: 'cursors',
+  group,
   icon,
   points: 1,
   mode: m,
@@ -500,9 +501,9 @@ const mode = (type: string, label: string, icon: string, m: NonNullable<ToolDefi
 });
 
 export const CURSOR_TOOLS: ToolDefinition[] = [
-  mode('cursor-cross', 'Cross', 'M12 3v18M3 12h18', 'cursor'),
-  mode('cursor-dot', 'Dot', 'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0', 'dot'),
+  mode('cursor-cross', 'Cross', 'M12 3v6M12 15v6M3 12h6M15 12h6', 'cursor'),
+  mode('cursor-dot', 'Dot', 'M12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', 'dot'),
   mode('cursor-arrow', 'Arrow', 'M6 3l12 9-6 1 3 7-2 1-3-7-4 4z', 'arrow'),
-  mode('cursor-laser', 'Demonstration (laser pointer)', 'M5 19l6-6M14 10l5-5M12 12m-2 0a2 2 0 1 0 4 0', 'laser'),
-  mode('eraser', 'Eraser', 'M4 16l9-9 6 6-6 6H8zM13 19h7', 'eraser'),
+  mode('cursor-laser', 'Demonstration', 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM10 8.5l6 3.5-6 3.5z', 'laser'),
+  mode('eraser', 'Eraser', 'M4 16l9-9 6 6-6 6H8zM13 19h7', 'eraser', 'Eraser'),
 ];

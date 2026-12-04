@@ -50,6 +50,8 @@ The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and 
 - Click a group to use its last tool; click its small corner arrow for every tool in the group (with a search box). Star tools to put them on a floating favourites bar.
 - **Shift** while drawing snaps angles; **Alt** bypasses the magnet; **Shift+drag** on the chart measures quickly.
 - Click a drawing to select it: a floating toolbar changes colour, width, style and lock state. Drag the round handles to reshape it. Double-click for full settings (Fibonacci levels, text, visibility per timeframe).
+- Text tools (text, note, callout, comment, signpost…) open an editor where you place them. It grows as you type; Enter finishes, Shift+Enter starts a new line, Esc cancels. Double-click a text drawing to edit it again.
+- The stickers fly-out has emoji (tabs jump between groups) and monochrome symbols (★ ▲ ▼ ✓ ⚑…), which take the drawing colour.
 - **Long / short position:** drag the left-edge handles to set the target and stop, the middle-left handle to move the entry, and the square right-edge handle to change the width. The box shows risk:reward, quantity from your account size and risk %, and live P&L.
 - **Ctrl+C / Ctrl+V / Ctrl+D** copy, paste and clone; **Del** deletes. **Ctrl+drag** selects several.
 - The **object tree** (bottom of the toolbar) lists every drawing and indicator, with show, lock and delete controls.

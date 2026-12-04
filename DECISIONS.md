@@ -123,3 +123,7 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-U6. Position tools replay the bars.** A long/short position fills on the first bar after its start whose range touches the entry, then closes on the first bar that reaches the target or the stop. When one bar reaches both, it counts as the stop: bar data cannot tell which came first, and the cautious reading avoids flattering a strategy. The loop covers only the bars inside the position, so its cost does not grow with the chart's history.
 
 **D-U7. Handles declare their cursor.** A `ToolHandle` may name a CSS cursor (`ns-resize` for a handle that only changes a price, `ew-resize` for one that only changes time). Drawing bodies show a pointer, as links do, and the four-way arrow is not used, since bodies move freely in both axes anyway.
+
+**D-U8. Measurers live in the forecasting fly-out.** Price, date and date-and-price ranges sit under a "Measurers" heading next to positions, the grouping traders already know, which frees a toolbar slot. The ruler action (and Shift-drag) still measures without picking a tool.
+
+**D-U9. Symbol stickers are text glyphs.** Monochrome symbols use Unicode with the text-presentation selector (U+FE0E), so they take the drawing colour and need no bundled art (D38 still holds).

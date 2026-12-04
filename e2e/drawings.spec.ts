@@ -35,7 +35,7 @@ test('draw ten different tools from the toolbar, then undo and persist', async (
     ['fib', 'gann-box', [[0.5, 0.5], [0.6, 0.7]]],
     ['patterns', 'abcd', [[0.6, 0.8], [0.65, 0.6], [0.7, 0.7], [0.75, 0.5]]],
     ['forecast', 'short-position', [[0.8, 0.4]]],
-    ['measure', 'price-range', [[0.4, 0.8], [0.42, 0.9]]],
+    ['forecast', 'price-range', [[0.4, 0.8], [0.42, 0.9]]],
     ['shapes', 'ellipse', [[0.2, 0.2], [0.3, 0.3]]],
     ['annotation', 'flag-mark', [[0.7, 0.3]]],
   ];
@@ -239,4 +239,33 @@ test('position tool: resize cursors on its handles, pointer on the body, reverse
   expect(r!.type).toBe('short-position');
   expect(r!.points[1]!.price).toBeLessThan(r!.points[0]!.price);
   expect(r!.points[2]!.price).toBeGreaterThan(r!.points[0]!.price);
+});
+
+test('two-click text tools keep the editor focused: typing several words goes into the drawing', async ({ page }) => {
+  const b = await open(page);
+  for (const [type, pts] of [['text', [[0.3, 0.3]]], ['callout', [[0.6, 0.6], [0.7, 0.5]]]] as const) {
+    await pickTool(page, 'annotation', type);
+    await clicks(page, b, pts as unknown as Array<[number, number]>);
+    const editor = page.getByTestId('drawing-text-editor');
+    await expect(editor).toBeFocused();
+    await page.keyboard.type('breakout above the range');
+    // Still editing after several words (spaces must not leave the editor or trigger shortcuts).
+    await expect(editor).toBeFocused();
+    await page.keyboard.press('Enter');
+    const list = await drawings(page);
+    expect(list.find((d) => d.type === type)!.style.text).toBe('breakout above the range');
+  }
+  await expect(page.getByTestId('symbol-search-input')).toHaveCount(0);
+});
+
+test('tool fly-outs: grouped lists, measurers under forecasting, emoji and symbol tabs', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('tool-flyout-forecast').click();
+  await expect(page.getByText('Measurers', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('tool-date-price-range')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('tool-flyout-stickers').click();
+  await page.getByTestId('sticker-tab-symbols').click();
+  await page.getByRole('button', { name: 'star filled' }).click();
+  expect(await page.evaluate(() => window.__nova!.api.getState().activeTool)).toBe('emoji');
 });

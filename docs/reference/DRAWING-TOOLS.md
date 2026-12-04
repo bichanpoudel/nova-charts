@@ -2,7 +2,7 @@
 
 # Drawing tool reference
 
-96 drawing tools in 10 toolbar groups. Pick them from the left toolbar (click a group's corner arrow for the full list, or type in its search box), with the shortcut shown, or in code with `make(id, points)` / `api.getState().setActiveTool(id)`.
+96 drawing tools in 9 toolbar groups. Pick them from the left toolbar (click a group's corner arrow for the full list, or type in its search box), with the shortcut shown, or in code with `make(id, points)` / `api.getState().setActiveTool(id)`.
 
 **Anchors** is how many clicks the tool needs: a number, *free* (press and drag) or *multi* (click points, double-click or Enter to finish).
 
@@ -13,7 +13,7 @@
 | Cross | `cursor-cross` | mode |  |
 | Dot | `cursor-dot` | mode |  |
 | Arrow | `cursor-arrow` | mode |  |
-| Demonstration (laser pointer) | `cursor-laser` | mode |  |
+| Demonstration | `cursor-laser` | mode |  |
 | Eraser | `eraser` | mode |  |
 
 ## Trend line tools
@@ -77,7 +77,7 @@
 | Time cycles | `time-cycles` | 2 |  |
 | Sine line | `sine-line` | 2 |  |
 
-## Forecasting and volume
+## Forecasting and measurement
 
 | Tool | id | Anchors | Shortcut |
 | --- | --- | --- | --- |
@@ -91,16 +91,11 @@
 | Anchored VWAP | `anchored-vwap` | 1 |  |
 | Fixed range volume profile | `fixed-range-volume-profile` | 2 |  |
 | Anchored volume profile | `anchored-volume-profile` | 1 |  |
-
-## Measurers
-
-| Tool | id | Anchors | Shortcut |
-| --- | --- | --- | --- |
 | Price range | `price-range` | 2 |  |
 | Date range | `date-range` | 2 |  |
 | Date and price range | `date-price-range` | 2 |  |
 
-## Brushes and shapes
+## Brushes, arrows and shapes
 
 | Tool | id | Anchors | Shortcut |
 | --- | --- | --- | --- |
@@ -121,7 +116,7 @@
 | Curve | `curve` | 3 |  |
 | Double curve | `double-curve` | 3 |  |
 
-## Annotation
+## Text and notes
 
 | Tool | id | Anchors | Shortcut |
 | --- | --- | --- | --- |

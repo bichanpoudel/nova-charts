@@ -56,3 +56,17 @@ export const EMOJI_GROUPS: ReadonlyArray<{ name: string; items: ReadonlyArray<[s
 ];
 
 export const ALL_EMOJI: ReadonlyArray<[string, string]> = EMOJI_GROUPS.flatMap((g) => g.items);
+
+/** Monochrome symbols: drawn in the drawing colour (text presentation, U+FE0E). */
+export const SYMBOLS: ReadonlyArray<[string, string]> = (
+  [
+    ['★', 'star filled'], ['☆', 'star outline'], ['✓', 'check tick'], ['✗', 'cross x'], ['✚', 'plus'], ['−', 'minus'],
+    ['●', 'circle dot filled'], ['○', 'circle outline'], ['■', 'square filled'], ['□', 'square outline'], ['◆', 'diamond filled'], ['◇', 'diamond outline'],
+    ['▲', 'triangle up filled buy'], ['△', 'triangle up outline'], ['▼', 'triangle down filled sell'], ['▽', 'triangle down outline'], ['▶', 'play right'], ['◀', 'left'],
+    ['↑', 'arrow up'], ['↓', 'arrow down'], ['←', 'arrow left'], ['→', 'arrow right'], ['↗', 'arrow up right'], ['↘', 'arrow down right'],
+    ['⇧', 'thick arrow up'], ['⇩', 'thick arrow down'], ['⚑', 'flag filled'], ['⚐', 'flag outline'], ['⚠', 'warning'], ['ⓘ', 'info'],
+    ['✦', 'sparkle'], ['✱', 'asterisk'], ['♥', 'heart'], ['♦', 'diamond suit'], ['♣', 'club'], ['♠', 'spade'],
+    ['☀', 'sun'], ['☾', 'moon'], ['⚡', 'lightning'], ['∞', 'infinity'], ['Σ', 'sigma sum'], ['Δ', 'delta change'],
+    ['$', 'dollar'], ['€', 'euro'], ['£', 'pound'], ['¥', 'yen'], ['₿', 'bitcoin'], ['%', 'percent'],
+  ] as Array<[string, string]>
+).map(([s, n]) => [`${s}\uFE0E`, n]);

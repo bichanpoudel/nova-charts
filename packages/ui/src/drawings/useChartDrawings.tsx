@@ -10,7 +10,21 @@ interface Editing {
   id: string;
   x: number;
   y: number;
+  /** 'point': the text sits at the anchor, vertically centred (text tools); 'box': top-left of the drawing (bubbles). */
+  at: 'point' | 'box';
   text: string;
+  font: string;
+  size: number;
+}
+
+let measureCanvas: HTMLCanvasElement | null = null;
+/** Width of the widest line in a font (the editor grows with the text, like typing on the chart). */
+function textWidth(text: string, font: string): number {
+  measureCanvas ??= document.createElement('canvas');
+  const ctx = measureCanvas.getContext('2d');
+  if (!ctx) return text.length * 8;
+  ctx.font = font;
+  return Math.max(0, ...text.split('\n').map((l) => ctx.measureText(l).width));
 }
 
 /**
@@ -33,6 +47,7 @@ export function useChartDrawings(chartRef: MutableRefObject<Chart | null>, slot:
   const [selection, setSelection] = useState<Drawing[]>([]);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
 
   const refreshSelection = useCallback(() => {
     const m = mgrRef.current;
@@ -51,8 +66,26 @@ export function useChartDrawings(chartRef: MutableRefObject<Chart | null>, slot:
     const d = m?.getDrawings().find((x) => x.id === id);
     if (!m || !d || d.locked) return;
     const p = m.toScreen(d.points[0]!, d.paneIndex);
-    setEditing({ id, x: p.x, y: p.y, text: d.style.text });
+    const size = Math.max(12, d.style.fontSize);
+    const font = `${d.style.italic ? 'italic ' : ''}${d.style.bold ? '600 ' : ''}${size}px ${m.chart.getTheme().fontFamily}`;
+    const plain = d.type === 'text' || d.type === 'anchored-text';
+    const b = plain || m.getSelection().length !== 1 || m.getSelection()[0] !== id ? null : m.selectionBounds();
+    setEditing({ id, x: b ? b.x : p.x, y: b ? b.y : p.y, at: b ? 'box' : 'point', text: d.style.text, font, size });
   }, []);
+
+  // Focus once the click that opened the editor is over: two-click tools finish on pointer
+  // down, and the browser's own focus change for that click would otherwise blur (and close) it.
+  const editingId = editing?.id;
+  useEffect(() => {
+    if (!editingId) return;
+    const raf = requestAnimationFrame(() => {
+      const el = editorRef.current;
+      if (!el) return;
+      el.focus();
+      el.select();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [editingId]);
 
   // Create / destroy with the chart.
   useEffect(() => {
@@ -148,27 +181,40 @@ export function useChartDrawings(chartRef: MutableRefObject<Chart | null>, slot:
   const overlay = (
     <>
       {m && selection.length > 0 && pos && !editing && <DrawingToolbar mgr={m} drawings={selection} x={pos.x} y={pos.y} chartId={slot.id} onEditText={openEditor} />}
-      {editing && (
-        <textarea
-          autoFocus
-          aria-label="Drawing text"
-          className="nv-input absolute z-[3] h-auto min-h-[34px] w-56 resize py-1.5 shadow-lg"
-          style={{ left: editing.x, top: editing.y - 17 }}
-          value={editing.text}
-          onChange={(e) => setEditing({ ...editing, text: e.target.value })}
-          onBlur={commitText}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === 'Escape') setEditing(null);
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              commitText();
-            }
-          }}
-          onFocus={(e) => e.currentTarget.select()}
-          data-testid="drawing-text-editor"
-        />
-      )}
+      {editing && (() => {
+        const lines = editing.text.split('\n').length;
+        const lineH = editing.size * 1.3;
+        const w = Math.ceil(Math.max(60, textWidth(editing.text || ' ', editing.font)) + 22);
+        const h = Math.ceil(lines * lineH + 14);
+        const left = editing.at === 'point' ? editing.x - 8 : editing.x;
+        const top = editing.at === 'point' ? editing.y - h / 2 : editing.y;
+        return (
+          <div className="absolute z-[3]" style={{ left: Math.max(4, left), top: Math.max(4, top) }}>
+            <textarea
+              ref={editorRef}
+              aria-label="Drawing text"
+              rows={lines}
+              wrap="off"
+              spellCheck={false}
+              className="block resize-none overflow-hidden rounded-sm border border-accent bg-raised px-[7px] py-1.5 text-fg shadow-lg outline-none"
+              style={{ width: w, height: h, font: editing.font, lineHeight: `${lineH}px` }}
+              value={editing.text}
+              onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+              onBlur={commitText}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Escape') setEditing(null);
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  commitText();
+                }
+              }}
+              data-testid="drawing-text-editor"
+            />
+            <div className="pointer-events-none mt-1 whitespace-nowrap rounded-sm bg-raised px-1.5 py-0.5 text-[12px] text-muted">Enter to finish · Shift+Enter new line · Esc cancel</div>
+          </div>
+        );
+      })()}
     </>
   );
   return { overlay, mgrRef };

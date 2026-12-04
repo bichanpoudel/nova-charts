@@ -20,10 +20,11 @@
 | Iteration: canvas, panels, docs | done: double-click clears indicators off the canvas (pill to restore); left toolbar fits the screen; brand mark + favicon; indicator pane move/maximize; collapsible legend; watchlist with live quotes; consistent mock prices across intervals; full documentation (user guide, API, architecture, generated references via `pnpm docs:gen`) | `e2e/panels.spec.ts`, `e2e/indicators.spec.ts`, `docs/` |
 | 1.0.0 release polish | done: Lucide UI icons; redrawn tool icons with anchor dots; larger type (15px UI, 13px chart) and native font stack; position tool handles; open-source attribution link; maths audit (DPO, Klinger, TRIX, BOP fixed and tested); fixes: legend positions follow layout, maximized pane hides the header, toolbar clear of handles; CHANGELOG, CONTRIBUTING | `indicators.test.ts`, all e2e |
 | Trading-terminal feel: cursors, position tool, left toolbar | done: handles name their cursor (position target/stop ↕, width ↔, entry move), pointer over drawing bodies, SVG dot and eraser cursors; long/short position replays the bars (waiting / open / closed at target or stop, shaded trade path, Closed or Open P&L), square handles that cannot cross the entry, Entry/Target/Stop names in settings, Reverse button in the floating toolbar; left toolbar fly-out arrows appear on hover, grouped with dividers | `drawings.test.ts` "long / short position", `e2e/drawings.spec.ts` "position tool…" |
+| Toolbar fly-outs and text editing | done: fly-outs grouped like trading terminals (Lines / Channels / Pitchforks, Fibonacci / Gann, Forecasting / Volume-based / Measurers, Brushes / Arrows / Shapes, Text and notes / Content), separators, 24 px icons, current tool highlighted, search only on long lists; cursor menu with Eraser apart; emoji picker with group tabs and Emojis / Symbols tabs (symbols take the drawing colour); text editor fixed for two-click tools and redone in place | `e2e/drawings.spec.ts` (2 new) |
 | Next | indicator-based alerts, server-side alerts, order entry hooks, mobile layout pass, indicator-on-indicator | |
 | 5, 8–13 | pending | |
 
-Test counts: 137 unit, 43 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 137 unit, 45 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

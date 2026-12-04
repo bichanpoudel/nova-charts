@@ -1,18 +1,18 @@
 import { Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { CATEGORIES, getTool, SMART_TOOLS, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { chartRegistry, drawingRegistry } from '../chart/registry';
 import { IconChevronRight, IconSearch, IconStar } from '../icons';
-import { cn, Kbd, shortcutLabel, Tip } from '../primitives';
+import { cn, shortcutLabel, Tip } from '../primitives';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
-import { ALL_EMOJI, EMOJI_GROUPS } from './emoji';
+import { ALL_EMOJI, EMOJI_GROUPS, SYMBOLS } from './emoji';
 import { askConfirm } from '../AppDialog';
 
 /** Stable empty list: selectors must not return a fresh [] (that loops re-renders). */
 const NO_DRAWINGS: readonly never[] = [];
 
-export function ToolIcon({ path, size = 22 }: { path: string; size?: number }): JSX.Element {
+export function ToolIcon({ path, size = 24 }: { path: string; size?: number }): JSX.Element {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={path} />
@@ -94,7 +94,7 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
         </Popover.Trigger>
       </div>
       <Popover.Portal>
-        <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={8} className="nv-menu w-72 p-0">
+        <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={8} className={cn('nv-menu p-0', cat.id === 'stickers' ? 'w-[360px]' : 'w-80')}>
           {cat.id === 'stickers' ? <EmojiPicker onPick={() => setOpen(false)} /> : cat.id === 'smart' ? <SmartList onDone={() => setOpen(false)} /> : <ToolList cat={cat.id} onPick={arm} />}
         </Popover.Content>
       </Popover.Portal>
@@ -107,46 +107,72 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
   const favs = useTerminal((s) => s.prefs.favoriteTools);
   const overrides = useTerminal((s) => s.prefs.toolShortcuts);
   const activeTool = useTerminal((s) => s.activeTool);
+  const cursorMode = useTerminal((s) => s.prefs.lastTool['cursors']);
   const [q, setQ] = useState('');
-  const tools = toolsIn(cat).filter((t) => t.label.toLowerCase().includes(q.toLowerCase()));
+  const all = toolsIn(cat);
+  // Long lists get a search box; short ones (cursors, patterns) stay a plain menu.
+  const searchable = all.length > 14;
+  const tools = all.filter((t) => t.label.toLowerCase().includes(q.toLowerCase()));
   const groups = useMemo(() => {
     const m = new Map<string, ToolDefinition[]>();
     for (const t of tools) m.set(t.group ?? '', [...(m.get(t.group ?? '') ?? []), t]);
     return [...m];
   }, [tools]);
+  const showHeaders = cat !== 'cursors';
+  const isCurrent = (t: ToolDefinition): boolean => activeTool === t.type || (cat === 'cursors' && !activeTool && (cursorMode ?? 'cursor-cross') === t.type);
   const toggleFav = (type: string): void => {
     const s = api.getState();
     s.setPrefs({ favoriteTools: favs.includes(type) ? favs.filter((x) => x !== type) : [...favs, type] });
   };
   return (
-    <div className="flex max-h-[70vh] flex-col">
-      <div className="relative border-b border-line p-2">
-        <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-        <input autoFocus className="nv-input h-10 pl-7" placeholder="Search tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />
-      </div>
-      <div className="overflow-y-auto p-1" role="menu">
-        {groups.map(([g, list]) => (
+    <div className="flex max-h-[min(82vh,780px)] flex-col">
+      {searchable && (
+        <div className="relative border-b border-line p-2">
+          <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input autoFocus className="nv-input h-9 pl-7" placeholder="Search tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />
+        </div>
+      )}
+      <div className="overflow-y-auto py-1" role="menu">
+        {groups.map(([g, list], gi) => (
           <div key={g || 'all'}>
-            {g && <div className="nv-label">{g}</div>}
-            {list.map((t) => (
-              <div key={t.type} role="menuitem" tabIndex={0} className={cn('nv-item group', activeTool === t.type && 'text-accent')} onClick={() => onPick(t)} onKeyDown={(e) => e.key === 'Enter' && onPick(t)} data-testid={`tool-${t.type}`}>
-                <ToolIcon path={t.icon} size={20} />
-                <span className="flex-1 truncate">{t.label}</span>
-                {toolShortcut(t, overrides) && <Kbd>{shortcutLabel(toolShortcut(t, overrides)!)}</Kbd>}
-                <button
-                  type="button"
-                  aria-label={favs.includes(t.type) ? `Remove ${t.label} from favourites` : `Add ${t.label} to favourites`}
-                  aria-pressed={favs.includes(t.type)}
-                  className={cn('rounded-sm p-0.5', favs.includes(t.type) ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100')}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFav(t.type);
-                  }}
+            {gi > 0 && <div className="mx-3 my-1 h-px bg-line" role="separator" />}
+            {showHeaders && g && <div className="nv-label px-4 pt-2">{g}</div>}
+            {list.map((t) => {
+              const sc = toolShortcut(t, overrides);
+              const current = isCurrent(t);
+              return (
+                <div
+                  key={t.type}
+                  role="menuitem"
+                  tabIndex={0}
+                  aria-current={current || undefined}
+                  className={cn('nv-item group mx-1 h-10 gap-3 px-3', current && 'bg-accent/15 hover:bg-accent/20')}
+                  onClick={() => onPick(t)}
+                  onKeyDown={(e) => e.key === 'Enter' && onPick(t)}
+                  data-testid={`tool-${t.type}`}
                 >
-                  <IconStar size={16} fill={favs.includes(t.type) ? 'currentColor' : 'none'} />
-                </button>
-              </div>
-            ))}
+                  <span className={cn('inline-flex shrink-0', current ? 'text-accent' : 'text-fg')}>
+                    <ToolIcon path={t.icon} size={24} />
+                  </span>
+                  <span className="flex-1 truncate">{t.label}</span>
+                  {sc && <span className="shrink-0 text-[13px] text-muted">{shortcutLabel(sc)}</span>}
+                  {cat !== 'cursors' && (
+                    <button
+                      type="button"
+                      aria-label={favs.includes(t.type) ? `Remove ${t.label} from favourites` : `Add ${t.label} to favourites`}
+                      aria-pressed={favs.includes(t.type)}
+                      className={cn('rounded-sm p-0.5', favs.includes(t.type) ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFav(t.type);
+                      }}
+                    >
+                      <IconStar size={16} fill={favs.includes(t.type) ? 'currentColor' : 'none'} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ))}
         {tools.length === 0 && <div className="p-4 text-center text-muted">No tools match.</div>}
@@ -159,6 +185,9 @@ function EmojiPicker({ onPick }: { onPick: () => void }): JSX.Element {
   const api = useTerminalApi();
   const recent = useTerminal((s) => s.prefs.recentEmoji);
   const [q, setQ] = useState('');
+  const [tab, setTab] = useState<'emoji' | 'symbols'>('emoji');
+  const [section, setSection] = useState(0);
+  const scroller = useRef<HTMLDivElement | null>(null);
   const pick = (e: string): void => {
     const s = api.getState();
     s.setPrefs({ recentEmoji: [e, ...recent.filter((x) => x !== e)].slice(0, 16), lastTool: { ...s.prefs.lastTool, stickers: 'emoji' } });
@@ -167,24 +196,42 @@ function EmojiPicker({ onPick }: { onPick: () => void }): JSX.Element {
     s.setActiveTool('emoji');
     onPick();
   };
-  const results = q ? ALL_EMOJI.filter(([, n]) => n.includes(q.toLowerCase())) : null;
-  const grid = (items: ReadonlyArray<[string, string]>): JSX.Element => (
+  const results = q ? [...ALL_EMOJI, ...SYMBOLS].filter(([, n]) => n.includes(q.toLowerCase())) : null;
+  const grid = (items: ReadonlyArray<[string, string]>, symbols = false): JSX.Element => (
     <div className="grid grid-cols-8 gap-0.5">
       {items.map(([e, n]) => (
-        <button key={e + n} type="button" title={n} aria-label={n} className="h-10 rounded-sm text-[18px] hover:bg-hover" onClick={() => pick(e)}>
+        <button key={e + n} type="button" title={n} aria-label={n} className={cn('h-10 rounded-sm hover:bg-hover', symbols ? 'text-[20px] text-fg' : 'text-[22px]')} onClick={() => pick(e)}>
           {e}
         </button>
       ))}
     </div>
   );
+  const jump = (i: number): void => {
+    setSection(i);
+    scroller.current?.querySelector(`[data-group="${i}"]`)?.scrollIntoView({ block: 'start' });
+  };
   return (
-    <div className="flex max-h-[70vh] flex-col">
+    <div className="flex h-[min(70vh,560px)] flex-col">
       <div className="border-b border-line p-2">
-        <input autoFocus className="nv-input h-10" placeholder="Search emoji and stickers" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search emoji" />
+        <input autoFocus className="nv-input h-9" placeholder="Search emoji and symbols" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search emoji" />
       </div>
-      <div className="overflow-y-auto p-2">
+      {tab === 'emoji' && !results && (
+        <div className="flex gap-0.5 border-b border-line px-1" role="tablist" aria-label="Emoji groups">
+          {EMOJI_GROUPS.map((g, i) => (
+            <button key={g.name} type="button" role="tab" aria-selected={section === i} title={g.name} aria-label={g.name} onClick={() => jump(i)} className={cn('h-10 flex-1 border-b-2 text-[18px]', section === i ? 'border-accent' : 'border-transparent opacity-70 hover:opacity-100')}>
+              {g.items[0]![0]}
+            </button>
+          ))}
+        </div>
+      )}
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto p-2">
         {results ? (
           results.length ? grid(results) : <div className="p-4 text-center text-muted">Nothing found.</div>
+        ) : tab === 'symbols' ? (
+          <>
+            <div className="nv-label px-0">Symbols (take the drawing colour)</div>
+            {grid(SYMBOLS, true)}
+          </>
         ) : (
           <>
             {recent.length > 0 && (
@@ -193,14 +240,21 @@ function EmojiPicker({ onPick }: { onPick: () => void }): JSX.Element {
                 {grid(recent.map((e) => [e, ALL_EMOJI.find(([x]) => x === e)?.[1] ?? e]))}
               </>
             )}
-            {EMOJI_GROUPS.map((g) => (
-              <div key={g.name}>
+            {EMOJI_GROUPS.map((g, i) => (
+              <div key={g.name} data-group={i}>
                 <div className="nv-label px-0">{g.name}</div>
                 {grid(g.items)}
               </div>
             ))}
           </>
         )}
+      </div>
+      <div className="flex justify-center gap-6 border-t border-line" role="tablist" aria-label="Sticker kinds">
+        {(['emoji', 'symbols'] as const).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn('h-10 border-t-2 px-2 font-semibold', tab === t ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg')} data-testid={`sticker-tab-${t}`}>
+            {t === 'emoji' ? 'Emojis' : 'Symbols'}
+          </button>
+        ))}
       </div>
     </div>
   );

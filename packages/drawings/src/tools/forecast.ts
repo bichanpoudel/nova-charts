@@ -440,7 +440,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     type: 'anchored-vwap',
     label: 'Anchored VWAP',
     category: 'forecast',
-    group: 'Volume',
+    group: 'Volume-based',
     icon: 'M7.9 18a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0M7.6 17c2.4-1 3.4-7 6.4-7s3.5 3 6.5 2',
     points: 1,
     params: { bands: 1 },
@@ -470,7 +470,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     type: 'fixed-range-volume-profile',
     label: 'Fixed range volume profile',
     category: 'forecast',
-    group: 'Volume',
+    group: 'Volume-based',
     icon: 'M4 3v18M20 3v18M4 6h9M4 10h14M4 14h10M4 18h6',
     points: 2,
     params: { rows: 24 },
@@ -492,7 +492,7 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
     type: 'anchored-volume-profile',
     label: 'Anchored volume profile',
     category: 'forecast',
-    group: 'Volume',
+    group: 'Volume-based',
     icon: 'M6 4v16M6 6h8M6 10h12M6 14h9M6 18h5',
     points: 1,
     params: { rows: 24 },
@@ -551,7 +551,7 @@ function measurer(kind: 'price' | 'date' | 'both'): (c: ToolContext) => Shape[] 
 }
 
 export const MEASURE_TOOLS: ToolDefinition[] = [
-  { type: 'price-range', label: 'Price range', category: 'measure', icon: 'M12 3v18M8.5 6.5L12 3l3.5 3.5M8.5 17.5L12 21l3.5-3.5M5 3h14M5 21h14', points: 2, shapes: measurer('price') },
-  { type: 'date-range', label: 'Date range', category: 'measure', icon: 'M3 12h18M6.5 8.5L3 12l3.5 3.5M17.5 8.5L21 12l-3.5 3.5M3 5v14M21 5v14', points: 2, shapes: measurer('date') },
-  { type: 'date-price-range', label: 'Date and price range', category: 'measure', icon: 'M4 4h16v16H4zM12 7v10M9.5 9.5L12 7l2.5 2.5M7 12h10M14.5 9.5L17 12l-2.5 2.5', points: 2, shapes: measurer('both') },
+  { type: 'price-range', label: 'Price range', category: 'forecast', group: 'Measurers', icon: 'M12 3v18M8.5 6.5L12 3l3.5 3.5M8.5 17.5L12 21l3.5-3.5M5 3h14M5 21h14', points: 2, shapes: measurer('price') },
+  { type: 'date-range', label: 'Date range', category: 'forecast', group: 'Measurers', icon: 'M3 12h18M6.5 8.5L3 12l3.5 3.5M17.5 8.5L21 12l-3.5 3.5M3 5v14M21 5v14', points: 2, shapes: measurer('date') },
+  { type: 'date-price-range', label: 'Date and price range', category: 'forecast', group: 'Measurers', icon: 'M4 4h16v16H4zM12 7v10M9.5 9.5L12 7l2.5 2.5M7 12h10M14.5 9.5L17 12l-2.5 2.5', points: 2, shapes: measurer('both') },
 ];

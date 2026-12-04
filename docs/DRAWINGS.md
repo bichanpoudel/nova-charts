@@ -56,9 +56,9 @@ Events: `change`, `selectionChange`, `toolChange`, `editText`, `openSettings`, `
 | Fibonacci and Gann | `fib-retracement`, `fib-extension`, `fib-channel`, `fib-time-zone`, `fib-speed-fan`, `fib-circles`, `fib-spiral`, `gann-box`, `gann-fan`, `gann-square` |
 | Patterns | `xabcd`, `cypher`, `head-shoulders`, `abcd`, `triangle-pattern`, `three-drives`, `elliott-impulse`, `elliott-correction` |
 | Positions and forecasts | `long-position`, `short-position`, `risk-reward`, `position-size`, `projection`, `anchored-vwap`, `fixed-range-volume-profile` |
-| Measurers | `price-range`, `date-range`, `date-price-range` |
+| Measurers (in the forecasting fly-out) | `price-range`, `date-range`, `date-price-range` |
 | Shapes | `rectangle`, `rotated-rectangle`, `circle`, `ellipse`, `triangle`, `polyline`, `path`, `arc`, `curve`, `brush`, `highlighter`, `arrow` |
-| Annotation | `text`, `anchored-text`, `note`, `price-note`, `callout`, `comment`, `price-label`, `signpost`, `flag-mark`, `pin`, `table`, `image`, `emoji` |
+| Text and notes | `text`, `anchored-text`, `note`, `price-note`, `callout`, `comment`, `price-label`, `signpost`, `flag-mark`, `pin`, `table`, `image`, `emoji` |
 
 ## Save and load
 
