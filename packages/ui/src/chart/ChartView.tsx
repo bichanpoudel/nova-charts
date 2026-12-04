@@ -21,6 +21,7 @@ import { extendedHoursPredicate, sliceColumns, type DataAdapter, type SymbolInfo
 import type { DrawingManager } from '@nova-charts/drawings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Kbd } from '../primitives';
+import { accentFor } from '../color-themes';
 import { cn, shortcutLabel } from '../utils';
 
 import { useTerminal, useTerminalApi } from '../state/store';
@@ -128,6 +129,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
   }, [slot.id]);
 
   const look = useTerminal((s) => s.prefs.chart);
+  const colorTheme = useTerminal((s) => s.prefs.colorTheme);
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart) return;
@@ -136,11 +138,13 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
     if (look.upColor) Object.assign(o, { up: look.upColor, volumeUp: hexAlpha(look.upColor, 0.45) });
     if (look.downColor) Object.assign(o, { down: look.downColor, volumeDown: hexAlpha(look.downColor, 0.45) });
     if (look.background) Object.assign(o, { background: look.background });
+    const accent = accentFor(theme, colorTheme);
+    if (accent) Object.assign(o, { line: accent, areaTop: hexAlpha(accent, 0.3), areaBottom: hexAlpha(accent, 0), paneSeparatorHover: hexAlpha(accent, 0.55) });
     chart.setTheme(createTheme(base, o));
     chart.applyOptions({ grid: { vertical: look.gridVertical, horizontal: look.gridHorizontal }, crosshair: { mode: look.crosshair } });
     mainRef.current?.applyOptions({ priceLineVisible: look.showPriceLine, countdown: look.showCountdown });
     volRef.current?.applyOptions({ visible: look.showVolume });
-  }, [theme, look]);
+  }, [theme, look, colorTheme]);
   const events = useSymbolEvents(adapter, look.showEvents ? info : null);
   const drawingsUi = useChartDrawings(chartRef, slot, active);
   const indicatorsUi = useChartIndicators(chartRef, slot, index);

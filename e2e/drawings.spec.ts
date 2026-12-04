@@ -180,6 +180,9 @@ test('smart tools generate editable drawings', async ({ page }) => {
   const list = await drawings(page);
   expect(list.length).toBeGreaterThan(0);
   expect(list.every((d) => d.type === 'rectangle' && d.group)).toBe(true);
+  // Like an indicator: the same switch takes it off the chart again.
+  await page.getByTestId('smart-fvg').click();
+  await expect.poll(() => drawings(page)).toHaveLength(0);
 });
 
 test('drawings sync across charts with the same symbol and paste between charts', async ({ page }) => {

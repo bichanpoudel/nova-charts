@@ -1,4 +1,5 @@
 import type { ChartStyle, PriceScaleMode, ThemeMode, ZoomAnchor } from '@nova-charts/core';
+import type { ColorThemeId } from '../color-themes';
 import type { Drawing, DrawingStyle, MagnetMode, ParamValue } from '@nova-charts/drawings';
 import type { IndicatorInstance } from '@nova-charts/indicators';
 import type { PriceAlert } from '../alerts-logic';
@@ -49,6 +50,8 @@ export type RightPanelId = 'watchlist' | 'alerts' | 'data' | 'events' | 'scripts
 
 export interface Prefs {
   theme: ThemeMode;
+  /** Accent colour theme (see color-themes.ts). */
+  colorTheme: ColorThemeId;
   favIntervals: string[];
   favStyles: ChartStyle[];
   recentSymbols: string[];

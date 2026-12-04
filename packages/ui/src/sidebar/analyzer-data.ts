@@ -49,6 +49,17 @@ export const ANALYZER_STYLES: readonly AnalyzerToggle[] = [
   { id: 'heikin-ashi', label: 'Heikin Ashi', help: 'Smoothed candles that make trends easier to read.', style: true },
 ];
 
+/** Drawings made by an analysis share this group id, so it can be switched off again. */
+export const analysisGroup = (id: string): string => `analysis:${id}`;
+
+/** Remove what an analysis drew on the active chart. */
+export function clearSmartTool(api: TerminalApi, id: string): void {
+  const mgr = drawingRegistry.get(activeChart(api.getState()).id);
+  if (!mgr) return;
+  const group = analysisGroup(id);
+  mgr.remove(mgr.getDrawings().filter((d) => d.group === group).map((d) => d.id));
+}
+
 /** Run one smart analysis on the visible range of the active chart. */
 export function runSmartTool(api: TerminalApi, id: (typeof SMART_TOOLS)[number]['id']): void {
   const s = api.getState();
@@ -67,7 +78,8 @@ export function runSmartTool(api: TerminalApi, id: (typeof SMART_TOOLS)[number][
     s.notify(`${tool.label}: nothing found in the visible range`, 'info');
     return;
   }
-  const group = `g${Date.now().toString(36)}`;
+  const group = analysisGroup(id);
+  mgr.remove(mgr.getDrawings().filter((d) => d.group === group).map((d) => d.id));
   mgr.add(list.map((d) => ({ ...d, group })));
   s.notify(`${tool.label}: added ${list.length} drawing${list.length > 1 ? 's' : ''}`, 'success');
 }

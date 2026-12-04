@@ -190,3 +190,17 @@ test('object tree is gone; left rail buttons are at least 36px with 22px+ icons'
   const icon = (await page.getByTestId('action-measure').locator('svg').boundingBox())!;
   expect(icon.width).toBeGreaterThanOrEqual(22);
 });
+
+test('colour themes change the accent and persist in preferences', async ({ page }) => {
+  await page.goto('/?symbol=NOVX:BTCUSD&interval=1h&live=0');
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  const accent = (): Promise<string> => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--nv-accent').trim());
+  const before = await accent();
+  await page.evaluate(() => window.__nova!.api.getState().setUi({ settingsOpen: true }));
+  await page.getByTestId('settings-tab-theme').click();
+  await page.getByTestId('color-theme-mono').click();
+  await expect.poll(accent).not.toBe(before);
+  expect(await page.evaluate(() => window.__nova!.api.getState().prefs.colorTheme)).toBe('mono');
+  await page.getByTestId('color-theme-violet').click();
+  await expect.poll(accent).toBe(before);
+});

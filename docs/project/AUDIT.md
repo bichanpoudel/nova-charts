@@ -179,3 +179,7 @@ Removed the right-sidebar Object tree (panel, rail icon, palette command; saved 
 ## Position labels, context menu, settings dialog, rail spacing, Pages demo
 
 Long/short position labels are shorter ("Target 106.00 +6.00%", "Stop 97.00 -3.00%", centre pill with side, size, R/R or P&L). The chart context menu has icons, grouped sections, muted shortcuts and no dead "Add alert here / Add order here" stubs. The drawing settings Style tab uses one Line row (swatch popover, width, style) instead of presets and swatch strips, and only shows Extend left/right for line-like tools. Rail buttons are 34-40px for even spacing. The demo deploys to GitHub Pages from `.github/workflows/pages.yml` (replaces the Jekyll sample). The "every built-in example compiles" e2e test retries a detached menu item.
+
+## Colour themes; analyses as switches
+
+Added accent colour themes (Violet default, Black and white, Blue, Teal, Green, Amber, Orange, Rose) in Chart settings > Theme; the accent drives the UI and the line/area series and is saved in preferences. In Chart Analyzer each smart analysis is now a switch like an indicator: on draws it for the visible range (tagged `analysis:<id>`), off removes it. Tests: `e2e/panels.spec.ts` colour themes, `e2e/drawings.spec.ts` smart tools on/off.

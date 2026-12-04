@@ -4,9 +4,11 @@ import { cn } from './utils';
 
 import { DEFAULT_PREFS, useTerminal, useTerminalApi } from './state/store';
 import type { ChartAppearance } from './state/types';
+import { COLOR_THEMES, accentFor } from './color-themes';
 
-type Tab = 'symbol' | 'canvas' | 'status' | 'trading';
+type Tab = 'theme' | 'symbol' | 'canvas' | 'status' | 'trading';
 const TABS: Array<[Tab, string]> = [
+  ['theme', 'Theme'],
   ['symbol', 'Candles'],
   ['canvas', 'Canvas'],
   ['status', 'Status line and scales'],
@@ -71,7 +73,8 @@ export function ChartSettingsDialog(): JSX.Element {
   const open = useTerminal((s) => s.settingsOpen);
   const look = useTerminal((s) => s.prefs.chart);
   const theme = useTerminal((s) => s.prefs.theme);
-  const [tab, setTab] = useState<Tab>('symbol');
+  const colorTheme = useTerminal((s) => s.prefs.colorTheme);
+  const [tab, setTab] = useState<Tab>('theme');
   const set = (patch: Partial<ChartAppearance>): void => api.getState().setPrefs({ chart: { ...look, ...patch } });
   const dark = theme === 'dark';
   return (
@@ -85,6 +88,37 @@ export function ChartSettingsDialog(): JSX.Element {
           ))}
         </nav>
         <div className="min-w-0 flex-1 overflow-y-auto px-6 py-2">
+          {tab === 'theme' && (
+            <>
+              <Row label="Mode" hint="Light or dark interface and chart">
+                <Segmented
+                  label="Mode"
+                  value={theme}
+                  options={[
+                    ['light', 'Light'],
+                    ['dark', 'Dark'],
+                  ]}
+                  onChange={(v) => api.getState().setPrefs({ theme: v })}
+                />
+              </Row>
+              <div className="py-3">
+                <div className="font-medium">Colour theme</div>
+                <div className="mb-3 text-[13px] text-muted">Sets the accent used for buttons, selection and the line and area series.</div>
+                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Colour theme">
+                  {COLOR_THEMES.map((t) => {
+                    const on = (colorTheme ?? 'violet') === t.id;
+                    const sw = accentFor(theme, t.id) ?? (dark ? '#8B7CFF' : '#6A55F0');
+                    return (
+                      <button key={t.id} type="button" role="radio" aria-checked={on} onClick={() => api.getState().setPrefs({ colorTheme: t.id })} className={cn('flex flex-col items-center gap-2 rounded-lg border px-2 py-3 text-[13px]', on ? 'border-accent bg-accent/10' : 'border-line hover:bg-hover')} data-testid={`color-theme-${t.id}`}>
+                        <span className="h-8 w-8 rounded-full border border-black/20" style={{ background: sw }} />
+                        {t.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
           {tab === 'symbol' && (
             <>
               <Row label="Up candles" hint="Bodies, wicks and up volume">

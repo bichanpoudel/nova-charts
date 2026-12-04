@@ -16,6 +16,7 @@ import { cn } from './utils';
 import { LocalLayoutStorage, type LayoutStorage } from './state/storage';
 import { activeChart, createTerminalStore, gridShape, restoreLastLayout, StoreContext, useTerminal, useTerminalApi, type TerminalState } from './state/store';
 import { applyUiTokens } from './tokens-css';
+import { applyColorTheme } from './color-themes';
 import { IntervalTypeBox } from './topbar/IntervalMenu';
 import { OpenLayoutDialog } from './topbar/LayoutMenus';
 import { layoutThumbnail } from './topbar/thumbnail';
@@ -83,7 +84,11 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
   const [fullscreen, setFullscreen] = useState(false);
   const [info, setInfo] = useState<SymbolInfo | null>(null);
 
-  useLayoutEffect(() => applyUiTokens(theme), [theme]);
+  const colorTheme = useTerminal((s) => s.prefs.colorTheme);
+  useLayoutEffect(() => {
+    applyUiTokens(theme);
+    applyColorTheme(theme, colorTheme);
+  }, [theme, colorTheme]);
 
   useEffect(() => {
     let alive = true;

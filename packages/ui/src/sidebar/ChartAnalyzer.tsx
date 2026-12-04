@@ -1,12 +1,13 @@
-import { SMART_TOOLS } from '@nova-charts/drawings';
+import { SMART_TOOLS, type Drawing } from '@nova-charts/drawings';
 import type { IndicatorInstance } from '@nova-charts/indicators';
 import { ToolIcon } from '../drawings/LeftToolbar';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
-import { ANALYZER_OVERLAYS, ANALYZER_PANES, ANALYZER_STYLES, SMART_HELP, runSmartTool, type AnalyzerToggle } from './analyzer-data';
+import { ANALYZER_OVERLAYS, ANALYZER_PANES, ANALYZER_STYLES, SMART_HELP, analysisGroup, clearSmartTool, runSmartTool, type AnalyzerToggle } from './analyzer-data';
 import { PanelHeader } from './PanelHeader';
 import { Switch } from './Switch';
 
 const NO_INDICATORS: readonly IndicatorInstance[] = [];
+const NO_DRAWINGS: readonly Drawing[] = [];
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }): JSX.Element {
   return (
@@ -38,6 +39,8 @@ export function ChartAnalyzerPanel(): JSX.Element {
   const slot = useTerminal(activeChart);
   const onChart = useTerminal((s) => activeChart(s).indicators) ?? NO_INDICATORS;
   const style = slot.style;
+  const drawings = useTerminal((s) => s.layout.drawings?.[activeChart(s).symbol]) ?? NO_DRAWINGS;
+  const countOf = (id: string): number => drawings.filter((d) => d.group === analysisGroup(id)).length;
   const setIndicator = (type: string, on: boolean): void => {
     const s = api.getState();
     if (on) {
@@ -52,7 +55,7 @@ export function ChartAnalyzerPanel(): JSX.Element {
     <section className="flex h-full min-h-0 flex-col" aria-label="Chart Analyzer" data-testid="analyzer-panel">
       <PanelHeader title="Chart Analyzer" subtitle="Run an analysis on the visible range, or switch tools on and off." />
       <div className="nv-scroll min-h-0 flex-1 overflow-y-auto pb-4">
-        <Section title="Analyse visible range" hint="Adds editable drawings for what it finds. Ctrl+Z undoes it.">
+        <Section title="Analyse visible range" hint="Switch one on to draw it for the visible range, off to remove it. Ctrl+Z undoes either.">
           {SMART_TOOLS.map((t) => (
             <li key={t.id} className="flex items-center gap-3 px-3 py-2">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-hover text-fg">
@@ -60,11 +63,9 @@ export function ChartAnalyzerPanel(): JSX.Element {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="font-medium leading-5">{t.label}</div>
-                <div className="text-[13px] leading-5 text-muted">{SMART_HELP[t.id]}</div>
+                <div className="text-[13px] leading-5 text-muted">{SMART_HELP[t.id]}{countOf(t.id) > 0 ? ` · ${countOf(t.id)} on chart` : ''}</div>
               </div>
-              <button type="button" className="h-8 shrink-0 rounded-md border border-line px-3 text-[13px] font-medium hover:bg-hover" onClick={() => runSmartTool(api, t.id)} data-testid={`smart-${t.id}`}>
-                Run
-              </button>
+              <Switch checked={countOf(t.id) > 0} onChange={(v) => (v ? runSmartTool(api, t.id) : clearSmartTool(api, t.id))} label={t.label} testId={`smart-${t.id}`} />
             </li>
           ))}
         </Section>

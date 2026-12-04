@@ -113,6 +113,7 @@ test('double-click the chart hides and shows indicators; chart settings apply li
 
   await page.getByTestId('settings-button').click();
   await expect(page.getByTestId('chart-settings')).toBeVisible();
+  await page.getByTestId('settings-tab-symbol').click();
   await page.getByRole('switch', { name: 'Show volume' }).click();
   expect(await page.evaluate(() => window.__nova!.chart.series()[1]!.options.visible)).toBe(false);
   await page.getByTestId('settings-tab-trading').click();
