@@ -20,6 +20,8 @@
 - No visible scrollbars inside the terminal, its menus and dialogs.
 - Top bar: the interval button shows the current interval; its menu has foldable unit groups and favourites. Indicators has a ⌄ menu with indicator templates (save a set, apply it anywhere) and chart templates. The layout name opens its menu; renaming uses a dialog.
 - Symbol search: larger field with clear button, neutral category chips, symbol badges, keyboard hints.
+- Right rail shown by default, with two new panels: Data window (values under the cursor) and Papaya Script (your scripts and examples).
+- Development: every `.tsx` module exports only components, so edits hot-reload in place (no more "Could not Fast Refresh" warnings); a test keeps it that way.
 
 ### Engine (`@nova-charts/core`)
 - Mouse-wheel zoom is about 10% per notch (was about 16%) and one event never jumps more than about 12%.

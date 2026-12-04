@@ -1,3 +1,4 @@
+import { resolveDisplayZone } from './time-zone';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { COMMON_TIME_ZONES, TimeZoneResolver } from '@nova-charts/core';
 import type { SymbolInfo } from '@nova-charts/data';
@@ -5,17 +6,13 @@ import { useEffect, useState } from 'react';
 import { RANGES } from './chart/ranges';
 import { chartRegistry } from './chart/registry';
 import { IconCalendar, IconChevronDown } from './icons';
-import { cn, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from './primitives';
+import { MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from './primitives';
+import { cn } from './utils';
 import { activeChart, useTerminal, useTerminalApi } from './state/store';
 
 function zoneLabel(zone: string, info: SymbolInfo | null): string {
   if (zone === 'exchange') return info ? `Exchange (${info.timezone})` : 'Exchange';
   if (zone === 'local') return 'Local';
-  return zone;
-}
-
-export function resolveDisplayZone(zone: string, info: SymbolInfo | null): string {
-  if (zone === 'exchange') return info?.timezone ?? 'UTC';
   return zone;
 }
 

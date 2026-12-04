@@ -1,9 +1,11 @@
+import { COMPARE_COLORS } from './compare-colors';
 import type { ReactNode } from 'react';
 import { formatCompact, formatCountdown, formatPercent, formatPrice, TimeZoneResolver, type Bar } from '@nova-charts/core';
 import { marketStatus, type MarketStatus, type SymbolInfo } from '@nova-charts/data';
 import { useEffect, useState } from 'react';
 import { IconClose, IconEye, IconEyeOff, IconSettings } from '../icons';
-import { cn, Tip } from '../primitives';
+import { Tip } from '../primitives';
+import { cn } from '../utils';
 import * as Tooltip from '@radix-ui/react-tooltip';
 
 const STATUS_COLOR: Record<MarketStatus, string> = {
@@ -220,5 +222,3 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
     </div>
   );
 }
-
-export const COMPARE_COLORS = ['#F2B84B', '#4BB3F2', '#E26BD8', '#7BD46A', '#F2784B', '#9AA7FF'];

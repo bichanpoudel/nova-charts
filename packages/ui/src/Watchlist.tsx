@@ -2,7 +2,9 @@ import { formatPrice } from '@nova-charts/core';
 import type { DataAdapter, SymbolInfo, SymbolSearchResult } from '@nova-charts/data';
 import { memo, useEffect, useRef, useState } from 'react';
 import { IconClose, IconPlus, IconSearch } from './icons';
-import { cn, Tip } from './primitives';
+import { Tip } from './primitives';
+import { cn } from './utils';
+
 import { activeChart, useTerminal, useTerminalApi } from './state/store';
 
 interface Quote {

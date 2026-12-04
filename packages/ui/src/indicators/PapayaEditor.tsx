@@ -1,7 +1,9 @@
 import { compile, PAPAYA_EXAMPLES, PAPAYA_FUNCTIONS, PAPAYA_VARIABLES, PapayaError, type ScriptMeta } from '@nova-charts/papaya';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { IconClose, IconPlus, IconSave, IconTrash } from '../icons';
-import { cn, MenuContent, MenuItem, MenuLabel, MenuRoot, MenuSep, MenuTrigger, Tip } from '../primitives';
+import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuSep, MenuTrigger, Tip } from '../primitives';
+import { cn } from '../utils';
+
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 import { scriptType } from './scripts';
 

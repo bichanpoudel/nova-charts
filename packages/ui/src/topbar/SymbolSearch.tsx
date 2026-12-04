@@ -1,7 +1,8 @@
 import type { DataAdapter, ExchangeInfo, SymbolSearchResult, SymbolType } from '@nova-charts/data';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { IconClose, IconHistory, IconSearch } from '../icons';
-import { cn, Highlight, Kbd, Modal } from '../primitives';
+import { Highlight, Kbd, Modal } from '../primitives';
+import { cn } from '../utils';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 
 const TABS: ReadonlyArray<{ id: SymbolType | 'all'; label: string }> = [

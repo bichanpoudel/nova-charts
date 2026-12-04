@@ -70,12 +70,15 @@ test('right sidebar: top-right button shows the rail, panels switch, events, vol
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?symbol=NYSX:ACME&interval=1D&live=0');
   await page.waitForFunction(() => window.__nova?.ready === true);
-  // Sidebar: hidden until the top-right button; opens on the watchlist.
+  // Rail shown by default with no panel open; the top-right button hides and shows it.
+  await expect(page.getByTestId('right-rail')).toBeVisible();
+  await expect(page.getByTestId('right-panel')).toHaveCount(0);
+  await page.getByTestId('sidebar-button').click();
   await expect(page.getByTestId('right-rail')).toHaveCount(0);
   await page.getByTestId('sidebar-button').click();
-  await expect(page.getByTestId('right-rail')).toBeVisible();
+  await page.getByTestId('rail-watchlist').click();
   await expect(page.getByTestId('watchlist')).toBeVisible();
-  for (const id of ['alerts', 'objects', 'events'] as const) {
+  for (const id of ['alerts', 'data', 'objects', 'scripts', 'events'] as const) {
     await page.getByTestId(`rail-${id}`).click();
     await expect(page.getByTestId('right-panel')).toHaveAttribute('data-panel', id);
   }
@@ -106,5 +109,31 @@ test('right sidebar: top-right button shows the rail, panels switch, events, vol
   // Market status card.
   await page.getByTestId('market-status').hover();
   await expect(page.getByTestId('market-status-card')).toContainText(/Market|market/);
+  expect(errors).toEqual([]);
+});
+
+test('sidebar Papaya Script and Data window panels', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?symbol=NOVX:BTCUSD&interval=1h&live=0');
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  // Papaya: open an example as a copy (opens the editor), then add the saved script to the chart.
+  await page.getByTestId('rail-scripts').click();
+  await page.getByTestId('script-example').first().click();
+  await expect(page.getByTestId('papaya-status')).toContainText('Compiles');
+  await expect(page.getByTestId('script-row')).toHaveCount(1);
+  await page.getByTestId('script-add').click();
+  await expect(page.getByTestId('script-add')).toHaveText('On chart');
+  const types = await page.evaluate(() => (window.__nova!.api.getState().layout.charts[0]!.indicators ?? []).map((i) => i.type));
+  expect(types.some((t) => t.startsWith('papaya:'))).toBe(true);
+  // Data window: OHLC for the bar under the cursor, plus the script's values.
+  await page.getByTestId('rail-data').click();
+  const panel = page.getByTestId('data-panel');
+  await expect(panel).toContainText('Last bar');
+  const b = (await page.locator('[data-testid="chart-0"]').boundingBox())!;
+  await page.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.3);
+  await expect(panel).toContainText('Under the cursor');
+  await expect(panel).toContainText('Close');
+  await expect(panel.getByTestId('data-indicator')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

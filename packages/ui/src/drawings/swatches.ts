@@ -1,0 +1,1 @@
+export const SWATCHES = ['#5B8CFF', '#8B7CFF', '#1FBF8F', '#EF4F6B', '#F2A541', '#F2B84B', '#3FB6D9', '#E26BD8', '#E6EAF2', '#929CAE', '#2B3344', '#000000'];

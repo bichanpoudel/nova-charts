@@ -19,15 +19,22 @@ import {
 import { extendedHoursPredicate, sliceColumns, type DataAdapter, type SymbolInfo } from '@nova-charts/data';
 import type { DrawingManager } from '@nova-charts/drawings';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cn, Kbd, shortcutLabel } from '../primitives';
+import { Kbd } from '../primitives';
+import { cn, shortcutLabel } from '../utils';
+
 import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
 import { useChartDrawings } from '../drawings/useChartDrawings';
 import { useChartIndicators } from '../indicators/useChartIndicators';
-import { paintAlertLines } from '../alerts';
+import { paintAlertLines } from '../alerts-logic';
+
 import { ReplayBar } from './ReplayBar';
-import { EventMarkers, useSymbolEvents } from './events';
-import { ChartHeader, COMPARE_COLORS } from './ChartHeader';
+import { EventMarkers } from './events';
+import { useSymbolEvents } from './events-data';
+
+import { ChartHeader } from './ChartHeader';
+import { COMPARE_COLORS } from './compare-colors';
+
 import { applyRange, barsForRange, rangeInfo } from './ranges';
 import { chartRegistry } from './registry';
 

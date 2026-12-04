@@ -1,7 +1,9 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { CHART_STYLES, chartStyleInfo } from '@nova-charts/core';
 import { ChartTypeIcon, IconStar } from '../icons';
-import { cn, MenuContent, MenuLabel, MenuSep, Tip } from '../primitives';
+import { MenuContent, MenuLabel, MenuSep, Tip } from '../primitives';
+import { cn } from '../utils';
+
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 
 const GROUPS = [

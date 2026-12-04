@@ -1,37 +1,27 @@
 import type { DataAdapter, SymbolInfo, TimeEventKind } from '@nova-charts/data';
-import { AlarmClock, CalendarDays, HelpCircle, Layers, ListOrdered, X } from 'lucide-react';
+import { AlarmClock, CalendarDays, HelpCircle, Layers, ListOrdered, SquareCode, Table2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CONDITION_LABEL } from './alerts';
+import { CONDITION_LABEL } from './alerts-logic';
 import { chartRegistry } from './chart/registry';
-import { EVENT_STYLE, formatEventDate, safeEventUrl, useSymbolEvents } from './chart/events';
+import { EVENT_STYLE, formatEventDate, safeEventUrl, useSymbolEvents } from './chart/events-data';
 import { ObjectTree } from './drawings/ObjectTree';
 import { IconPlus, IconTrash } from './icons';
-import { cn, Tip } from './primitives';
+import { Tip } from './primitives';
+import { cn } from './utils';
 import { activeChart, useTerminal, useTerminalApi } from './state/store';
 import type { RightPanelId } from './state/types';
 import { Watchlist } from './Watchlist';
+import { DataWindowPanel, ScriptsPanel } from './sidebar/panels';
+import { PanelHeader } from './sidebar/PanelHeader';
 
 const PANELS: ReadonlyArray<{ id: RightPanelId; label: string; shortcut?: string; icon: ReactNode }> = [
   { id: 'watchlist', label: 'Watchlist', shortcut: 'Alt+W', icon: <ListOrdered size={22} strokeWidth={1.6} aria-hidden /> },
   { id: 'alerts', label: 'Alerts', icon: <AlarmClock size={22} strokeWidth={1.6} aria-hidden /> },
+  { id: 'data', label: 'Data window', icon: <Table2 size={22} strokeWidth={1.6} aria-hidden /> },
   { id: 'objects', label: 'Object tree', icon: <Layers size={22} strokeWidth={1.6} aria-hidden /> },
   { id: 'events', label: 'News and events', icon: <CalendarDays size={22} strokeWidth={1.6} aria-hidden /> },
+  { id: 'scripts', label: 'Papaya Script', icon: <SquareCode size={22} strokeWidth={1.6} aria-hidden /> },
 ];
-
-function PanelHeader({ title, children }: { title: string; children?: ReactNode }): JSX.Element {
-  const api = useTerminalApi();
-  return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-3">
-      <span className="flex-1 truncate text-[15px] font-semibold">{title}</span>
-      {children}
-      <Tip label="Close panel">
-        <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => api.getState().setPrefs({ rightPanel: null })} aria-label={`Close ${title.toLowerCase()}`}>
-          <X size={20} aria-hidden />
-        </button>
-      </Tip>
-    </header>
-  );
-}
 
 function AlertsPanel(): JSX.Element {
   const api = useTerminalApi();
@@ -176,6 +166,8 @@ export function RightSidebar({ adapter }: { adapter: DataAdapter }): JSX.Element
           {panel === 'alerts' && <AlertsPanel />}
           {panel === 'objects' && <ObjectTree />}
           {panel === 'events' && <EventsPanel adapter={adapter} />}
+          {panel === 'data' && <DataWindowPanel />}
+          {panel === 'scripts' && <ScriptsPanel />}
         </aside>
       )}
       <nav aria-label="Sidebar" className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-l border-line bg-surface py-2" data-testid="right-rail">

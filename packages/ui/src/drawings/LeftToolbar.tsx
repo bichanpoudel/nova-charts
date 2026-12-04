@@ -1,13 +1,16 @@
+import { toolShortcut } from './tool-shortcut';
 import { Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { CATEGORIES, getTool, SMART_TOOLS, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { chartRegistry, drawingRegistry } from '../chart/registry';
 import { IconChevronRight, IconSearch, IconStar } from '../icons';
-import { cn, shortcutLabel, Tip } from '../primitives';
+import { Tip } from '../primitives';
+import { cn, shortcutLabel } from '../utils';
+
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 import { ALL_EMOJI, EMOJI_GROUPS, SYMBOLS } from './emoji';
-import { askConfirm } from '../AppDialog';
+import { askConfirm } from '../app-dialog-api';
 
 /** Stable empty list: selectors must not return a fresh [] (that loops re-renders). */
 const NO_DRAWINGS: readonly never[] = [];
@@ -24,13 +27,6 @@ export function ToolIcon({ path, size = 24 }: { path: string; size?: number }): 
 
 function Divider(): JSX.Element {
   return <div role="separator" className="my-1 h-px w-7 shrink-0 bg-line" />;
-}
-
-/** Effective shortcut for a tool (user override wins; '' disables). */
-export function toolShortcut(def: ToolDefinition, overrides: Record<string, string>): string | undefined {
-  const o = overrides[def.type];
-  if (o !== undefined) return o || undefined;
-  return def.shortcut;
 }
 
 function RailButton({ label, shortcut, active, onClick, children, testId }: { label: string; shortcut?: string; active?: boolean; onClick?: () => void; children: ReactNode; testId?: string }): JSX.Element {

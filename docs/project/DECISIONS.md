@@ -143,3 +143,5 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-R2. Internal process files live under `docs/project/`.** The decision log, progress table and defect log stay in the repository for contributors and coding agents, but out of the root. Test screenshots go to the ignored `test-results/` folder instead of being committed.
 
 **D-U15. Neutral emphasis for selection.** The selected interval, category chip and primary dialog button use the text colour inverted (`bg-fg text-bg`) rather than the accent, which stays for focus and active toggles. It reads calmer and works the same in both themes.
+
+**D-U16. Component modules export only components.** React Fast Refresh hot-swaps a module only when all its exports are components, so constants, helpers and hooks shared with other files live in `.ts` modules next to the component. A test fails the build when a `.tsx` file mixes the two, and another when a store selector returns a fresh `[]` or `{}` fallback.

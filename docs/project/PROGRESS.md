@@ -24,10 +24,11 @@
 | Chart chrome, legends, indicator settings, tool sweep | done: brand mark only in the top bar; watermark is a single-colour mark that shows its name on hover; market status is a dot with a tooltip; larger symbol and OHLCV text; hidden indicators keep a dimmed name and a crossed eye; quiet "indicators hidden" hint; indicator settings with Inputs / Style tabs, per-plot visibility, colour palette and thickness (`widths`, `plotHidden` on instances); text drawings readable and offset from their handle; every one of the 95 tools drawn by script, all create and return to the cursor | `sanitize.test.ts`, `e2e/indicators.spec.ts` (1 new), `e2e/drawings.spec.ts` |
 | Right sidebar, events, final polish | done: right sidebar (rail + watchlist / alerts / object tree / news and events), news and events markers with cards, volume legend row, drawing-toolbar hide tab, zoom out, slower wheel zoom, market status card with session bar, bottom bar regrouped, fly-outs without scrollbars, production build checked | `data.test.ts`, `e2e/panels.spec.ts`, `e2e/zoom.spec.ts` |
 | Library-first release prep | done: README and docs index lead with the engine; per-package READMEs and npm metadata; llms.txt rewritten; terminal styling documented; internal notes in docs/project/, audit/ removed; top bar (interval button, Indicators ⌄ templates, layout name menu, rename dialog) and symbol search redesigned | `docs-examples.test.ts` (README), `e2e/terminal.spec.ts`, `e2e/indicators.spec.ts` |
+| Sidebar panels, clean dev logs | done: rail visible by default; Data window and Papaya Script panels; no Fast Refresh warnings (component-only `.tsx` modules) and no browser console errors or warnings across a scripted tour of the UI | `scripts/checks/fast-refresh.test.ts`, `e2e/panels.spec.ts` |
 | Next | indicator-based alerts, server-side alerts, order entry hooks, mobile layout pass, indicator-on-indicator | |
 | 5, 8–13 | pending | |
 
-Test counts: 140 unit, 49 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
+Test counts: 142 unit, 50 browser; lint clean; 307 packages, all permissive; core 34.4 KB gzip.
 
 
 ## Phase 1 — core: done

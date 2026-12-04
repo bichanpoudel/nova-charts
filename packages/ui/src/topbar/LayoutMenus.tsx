@@ -1,12 +1,13 @@
+import { layoutThumbnail } from './thumbnail';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useEffect, useRef, useState } from 'react';
-import { chartRegistry } from '../chart/registry';
 import { IconChevronDown, IconCopy, IconDownload, IconEdit, IconFolder, IconGrid, IconPlus, IconSave, IconSearch, IconStar, IconTrash, IconUpload } from '../icons';
-import { cn, MenuContent, MenuItem, MenuLabel, MenuSep, Modal, Tip } from '../primitives';
+import { MenuContent, MenuItem, MenuLabel, MenuSep, Modal, Tip } from '../primitives';
+import { cn } from '../utils';
 import type { LayoutMeta, LayoutStorage } from '../state/storage';
 import { GRID_PRESETS, gridShape, useTerminal, useTerminalApi } from '../state/store';
 import type { GridId } from '../state/types';
-import { askConfirm, askText } from '../AppDialog';
+import { askConfirm, askText } from '../app-dialog-api';
 
 function GridGlyph({ rows, cols }: { rows: number; cols: number }): JSX.Element {
   return (
@@ -55,24 +56,6 @@ export function LayoutGridMenu(): JSX.Element {
       </MenuContent>
     </Menu.Root>
   );
-}
-
-/** Small JPEG of the active chart for the layout list. */
-export function layoutThumbnail(chartId: string | undefined): string | undefined {
-  const chart = chartRegistry.get(chartId);
-  if (!chart) return undefined;
-  try {
-    const shot = chart.takeScreenshot();
-    const w = 240;
-    const h = Math.round((shot.height / shot.width) * w) || 135;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    c.getContext('2d')?.drawImage(shot, 0, 0, w, h);
-    return c.toDataURL('image/jpeg', 0.7);
-  } catch {
-    return undefined;
-  }
 }
 
 function download(name: string, text: string, type = 'application/json'): void {

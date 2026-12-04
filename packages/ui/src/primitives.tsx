@@ -1,17 +1,9 @@
+import { cn, shortcutLabel } from './utils';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { clsx } from 'clsx';
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { IconClose } from './icons';
-
-export const cn = clsx;
-
-/** Shortcut text formatted for the platform (Ctrl vs ⌘). */
-export function shortcutLabel(s: string): string {
-  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-  return mac ? s.replace(/Ctrl\+/g, '⌘').replace(/Alt\+/g, '⌥').replace(/Shift\+/g, '⇧') : s;
-}
 
 export function Kbd({ children }: { children: ReactNode }): JSX.Element {
   return <kbd className="nv-kbd">{children}</kbd>;

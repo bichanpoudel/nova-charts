@@ -49,6 +49,8 @@ pnpm dev           # demo at http://localhost:5173
 - **Performance budget:** 100k bars must pan and zoom at 60 fps; `e2e/perf.spec.ts` enforces it. Do not add work proportional to bar count inside a frame.
 - **Every bug fix gets a regression test.** Tests sit next to the code as `*.test.ts`.
 - **Drawing tools are declarative:** a `ToolDefinition` returns `Shape[]`; never draw to the canvas from a tool.
+- **`.tsx` files export only React components.** Put constants, helpers and shared hooks in a `.ts` module next to them (Fast Refresh; `scripts/checks/fast-refresh.test.ts` enforces it).
+- **Store selectors never return a fresh `[]` or `{}`.** Use a module-level constant fallback outside the selector (`useTerminal((s) => s.x) ?? NONE`), or React re-renders forever (error #185).
 - **Terminal behaviour goes through store actions** (`packages/ui/src/state/store.ts`) so it stays undoable and scriptable.
 - No market data is bundled. Data comes only through a `DataAdapter`.
 

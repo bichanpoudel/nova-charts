@@ -48,6 +48,8 @@ The original evidence (screenshots, command logs, click log) was kept out of the
 | A28 | Renaming a layout turned the top-bar name into a cramped inline text box | P2 | `ui/src/topbar/LayoutMenus.tsx` | **fixed**: the name opens the layout menu; *Rename…* opens a labelled dialog; e2e "save, rename, reload…" |
 | A29 | Docs never said how to style the terminal (Tailwind preset + `theme.css`), so it rendered unstyled in other apps; the data package claimed CSV and exchange adapters that do not exist | P1 | `docs/GETTING-STARTED.md`, `packages/data/package.json` | **fixed**: styling section; accurate description |
 | A30 | The README's first Papaya sample used the variable name as the input key; keys come from input titles | P2 | `README.md` | **fixed** before release, found by the new README test in `docs-examples.test.ts` |
+| A31 | Vite printed "Could not Fast Refresh" for 15 modules that exported components and plain values together, so every edit reloaded the page | P2 | `packages/ui/src` | **fixed**: plain values moved to `.ts` modules (`utils`, `topbar/intervals`, `alerts-logic`, `app-dialog-api`…); all 66 `.tsx` modules hot-update cleanly; guard test `scripts/checks/fast-refresh.test.ts` |
+| A32 | New Papaya sidebar panel crashed with React error #185 (endless re-render) on charts without indicators: its store selector returned a fresh `[]` | P0 | `ui/src/sidebar/panels.tsx` | **fixed** before release (found by the e2e run against the production build); guard test for `?? []` / `?? {}` in selectors; e2e "sidebar Papaya Script and Data window panels" |
 | A13 | Tailwind v4 pulled in `lightningcss` (MPL-2.0), violating the licence rule | P1 | demo build | **fixed**: Tailwind v3.4 (MIT tree); `pnpm licenses` passes |
 
 ## Feature inventory

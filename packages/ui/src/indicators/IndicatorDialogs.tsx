@@ -2,9 +2,12 @@ import { allIndicators, CATEGORY_LABEL, getIndicator, indicatorTitle, resolveInp
 import * as Popover from '@radix-ui/react-popover';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { SWATCHES } from '../drawings/DrawingToolbar';
+import { SWATCHES } from '../drawings/swatches';
+
 import { IconSearch } from '../icons';
-import { cn, Highlight, Modal } from '../primitives';
+import { Highlight, Modal } from '../primitives';
+import { cn } from '../utils';
+
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 
 type Cat = IndicatorCategory | 'all' | 'favorites';

@@ -1,7 +1,7 @@
 import type { ChartStyle, PriceScaleMode, ThemeMode, ZoomAnchor } from '@nova-charts/core';
 import type { Drawing, DrawingStyle, MagnetMode, ParamValue } from '@nova-charts/drawings';
 import type { IndicatorInstance } from '@nova-charts/indicators';
-import type { PriceAlert } from '../alerts';
+import type { PriceAlert } from '../alerts-logic';
 
 /** One chart in a layout. Serialisable. */
 export interface ChartSlot {
@@ -45,7 +45,7 @@ export interface ToolTemplate {
 export type ClockZone = 'exchange' | 'local' | string;
 
 /** Panels of the right sidebar. */
-export type RightPanelId = 'watchlist' | 'alerts' | 'objects' | 'events';
+export type RightPanelId = 'watchlist' | 'alerts' | 'data' | 'objects' | 'events' | 'scripts';
 
 export interface Prefs {
   theme: ThemeMode;

@@ -2,7 +2,8 @@ import { getTool, type Drawing } from '@nova-charts/drawings';
 import { useEffect, useMemo, useState } from 'react';
 import { drawingRegistry } from '../chart/registry';
 import { IconClose, IconEye, IconLock, IconSearch, IconTrash } from '../icons';
-import { cn, Tip } from '../primitives';
+import { Tip } from '../primitives';
+import { cn } from '../utils';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 import { ToolIcon } from './LeftToolbar';
 

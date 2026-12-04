@@ -5,7 +5,8 @@ import { drawingRegistry } from '../chart/registry';
 import { IconPlus, IconTrash } from '../icons';
 import { Modal } from '../primitives';
 import { useTerminal, useTerminalApi } from '../state/store';
-import { SWATCHES } from './DrawingToolbar';
+import { SWATCHES } from './swatches';
+
 
 const UNITS: ReadonlyArray<[IntervalUnitKey, string]> = [
   ['ticks', 'Ticks'],

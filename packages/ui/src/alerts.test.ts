@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alertHit } from './alerts';
+import { alertHit } from './alerts-logic';
 
 describe('alert conditions', () => {
   const a = (condition: Parameters<typeof alertHit>[0]['condition']) => ({ condition, price: 100 });

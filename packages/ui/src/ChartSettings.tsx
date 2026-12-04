@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { cn, Modal } from './primitives';
+import { Modal } from './primitives';
+import { cn } from './utils';
+
 import { DEFAULT_PREFS, useTerminal, useTerminalApi } from './state/store';
 import type { ChartAppearance } from './state/types';
 

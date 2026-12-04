@@ -28,7 +28,7 @@ import { IntervalMenu } from './topbar/IntervalMenu';
 import { LayoutGridMenu, LayoutNameMenu } from './topbar/LayoutMenus';
 import { NotificationsMenu, SnapshotMenu } from './topbar/SnapshotMenu';
 import type { LayoutStorage } from './state/storage';
-import { askText } from './AppDialog';
+import { askText } from './app-dialog-api';
 
 type Tier = 'wide' | 'mid' | 'narrow' | 'tiny';
 const tierFor = (w: number): Tier => (w >= 1180 ? 'wide' : w >= 860 ? 'mid' : w >= 560 ? 'narrow' : 'tiny');

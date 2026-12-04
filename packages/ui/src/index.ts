@@ -3,7 +3,8 @@ export { Terminal, type TerminalProps } from './Terminal';
 export { chartRegistry } from './chart/registry';
 export { RANGES, applyRange, barsForRange } from './chart/ranges';
 export { applyUiTokens } from './tokens-css';
-export { buildCommands, SHORTCUTS, type Command } from './dialogs';
+export { buildCommands, SHORTCUTS, type Command } from './commands';
+
 export { LocalLayoutStorage, MemoryLayoutStorage, type LayoutStorage, type LayoutMeta } from './state/storage';
 export {
   createTerminalStore,
@@ -19,7 +20,9 @@ export {
   type SearchMode,
 } from './state/store';
 export type { ChartSlot, LayoutDoc, GridId, Prefs, Notice, SaveStatus, RightPanelId } from './state/types';
-export { parseTypedInterval, intervalLongName, INTERVAL_GROUPS } from './topbar/IntervalMenu';
+export { parseTypedInterval, intervalLongName, INTERVAL_GROUPS } from './topbar/intervals';
+
 export * from './icons';
-export { indicatorRegistry } from './indicators/useChartIndicators';
+export { indicatorRegistry } from './indicators/registry';
+
 export { IndicatorsDialog, IndicatorSettingsDialog } from './indicators/IndicatorDialogs';

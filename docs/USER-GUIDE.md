@@ -76,12 +76,14 @@ The left toolbar groups 96 tools: lines and channels, pitchforks, Fibonacci and 
 
 ## Right sidebar
 
-The button at the far right of the top bar shows the sidebar: an icon rail with four panels. Click an icon to open its panel, click it again to fold the panel back into the rail.
+The icon rail on the right is always available (the button at the far right of the top bar hides or shows it). Click an icon to open its panel, click it again to fold the panel back into the rail.
 
 - **Watchlist** (Alt+W): each symbol's last price and change since the previous close, updating live. Click a row to open that symbol; **+** adds symbols; hover a row to remove it.
 - **Alerts:** your price alerts with pause/resume switches; **+** creates one.
+- **Data window:** date, open, high, low, close, change and volume of the bar under the cursor (or the last bar), plus every indicator's values.
 - **Object tree:** every drawing on the chart: rename, hide, lock, reorder, group.
 - **News and events:** earnings, dividends, rights, meetings and headlines for the current symbol, newest first, filtered by All / Corporate / News. Click one to scroll the chart to it.
+- **Papaya Script:** your scripts (add to chart, open in the editor, delete) and the examples; opening an example saves a copy you can change. The editor opens under the chart.
 
 ## News and events on the chart
 

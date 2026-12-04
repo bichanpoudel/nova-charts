@@ -1,14 +1,15 @@
+import { SWATCHES } from './swatches';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { ArrowDownUp } from 'lucide-react';
 import { getTool, reversePosition, type Drawing, type DrawingManager, type LineDash } from '@nova-charts/drawings';
 import { drawingRegistry } from '../chart/registry';
 import { IconCopy, IconEdit, IconLock, IconMore, IconSettings, IconTemplates, IconTrash } from '../icons';
-import { cn, MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from '../primitives';
-import { useTerminal, useTerminalApi } from '../state/store';
-import { askText } from '../AppDialog';
+import { MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from '../primitives';
+import { cn } from '../utils';
 
-export const SWATCHES = ['#5B8CFF', '#8B7CFF', '#1FBF8F', '#EF4F6B', '#F2A541', '#F2B84B', '#3FB6D9', '#E26BD8', '#E6EAF2', '#929CAE', '#2B3344', '#000000'];
+import { useTerminal, useTerminalApi } from '../state/store';
+import { askText } from '../app-dialog-api';
 
 function Btn({ label, onClick, children, active, testId }: { label: string; onClick?: () => void; children: React.ReactNode; active?: boolean; testId?: string }): JSX.Element {
   return (

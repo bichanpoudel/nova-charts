@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTypedInterval } from '../topbar/IntervalMenu';
+import { parseTypedInterval } from '../topbar/intervals';
 import { MemoryLayoutStorage } from './storage';
 import { createTerminalStore, gridShape } from './store';
 

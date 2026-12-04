@@ -2,22 +2,33 @@ import { BRAND } from '@nova-charts/core';
 import type { DataAdapter, SymbolInfo } from '@nova-charts/data';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi } from 'zustand';
-import { BottomBar, resolveDisplayZone } from './BottomBar';
+import { BottomBar } from './BottomBar';
+import { resolveDisplayZone } from './time-zone';
+
 import { ChartView } from './chart/ChartView';
 import { chartRegistry, drawingRegistry } from './chart/registry';
-import { CommandPalette, GoToDateDialog, ShortcutsDialog, type Command } from './dialogs';
-import { cn, Tip, TooltipProvider } from './primitives';
+import { CommandPalette, GoToDateDialog, ShortcutsDialog } from './dialogs';
+import { type Command } from './commands';
+
+import { Tip, TooltipProvider } from './primitives';
+import { cn } from './utils';
+
 import { LocalLayoutStorage, type LayoutStorage } from './state/storage';
 import { activeChart, createTerminalStore, gridShape, restoreLastLayout, StoreContext, useTerminal, useTerminalApi, type TerminalState } from './state/store';
 import { applyUiTokens } from './tokens-css';
 import { IntervalTypeBox } from './topbar/IntervalMenu';
-import { layoutThumbnail, OpenLayoutDialog } from './topbar/LayoutMenus';
-import { snapshotCanvas } from './topbar/SnapshotMenu';
+import { OpenLayoutDialog } from './topbar/LayoutMenus';
+import { layoutThumbnail } from './topbar/thumbnail';
+
+import { snapshotCanvas } from './topbar/snapshot';
+
 import { SymbolSearchDialog } from './topbar/SymbolSearch';
 import { TopBar } from './TopBar';
 import { allTools } from '@nova-charts/drawings';
 import { DrawingSettingsDialog } from './drawings/DrawingSettings';
-import { FavoritesBar, LeftToolbar, toolShortcut } from './drawings/LeftToolbar';
+import { FavoritesBar, LeftToolbar } from './drawings/LeftToolbar';
+import { toolShortcut } from './drawings/tool-shortcut';
+
 import { IndicatorSettingsDialog, IndicatorsDialog } from './indicators/IndicatorDialogs';
 import { useScriptRegistry } from './indicators/scripts';
 import { AppDialogHost } from './AppDialog';
