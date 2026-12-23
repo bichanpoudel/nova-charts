@@ -39,7 +39,7 @@ export function buildCommands(api: StoreApi<TerminalState>, extra: Command[] = [
     { id: 'inv', label: 'Invert price scale', group: 'Scale', shortcut: 'Alt+I', run: () => s().updateChart({ inverted: !activeChart(s()).inverted }) },
     { id: 'undo', label: 'Undo', group: 'Edit', shortcut: 'Ctrl+Z', run: () => s().undo() },
     { id: 'redo', label: 'Redo', group: 'Edit', shortcut: 'Ctrl+Y', run: () => s().redo() },
-    { id: 'save', label: 'Save layout', group: 'Layout', shortcut: 'Ctrl+S', run: () => void s().save().then(() => s().notify('Layout saved', 'success')) },
+    { id: 'save', label: 'Save layout', group: 'Layout', shortcut: 'Ctrl+S', run: () => void s().save().then((ok) => ok && s().notify('Layout saved', 'success')) },
     { id: 'open', label: 'Open layout…', group: 'Layout', shortcut: '.', icon: <IconFolder size={20} />, run: () => s().setUi({ layoutsOpen: true }) },
     { id: 'new', label: 'New layout', group: 'Layout', run: () => s().newLayout() },
     { id: 'theme', label: 'Toggle dark / light theme', group: 'View', run: () => s().setPrefs({ theme: s().prefs.theme === 'dark' ? 'light' : 'dark' }) },

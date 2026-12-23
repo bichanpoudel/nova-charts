@@ -5,6 +5,7 @@ import { marketStatus, type MarketStatus, type SymbolInfo } from '@nova-charts/d
 import { useEffect, useState } from 'react';
 import { IconClose, IconEye, IconEyeOff, IconSettings } from '../icons';
 import { Tip } from '../primitives';
+import { useTerminal } from '../state/store';
 import { cn } from '../utils';
 import * as Tooltip from '@radix-ui/react-tooltip';
 
@@ -71,7 +72,7 @@ function MarketStatusPill({ info }: { info: SymbolInfo }): JSX.Element {
     <Tooltip.Root delayDuration={150}>
       <Tooltip.Trigger asChild>
         {/* Just a status dot; the card explains it. */}
-        <span className="pointer-events-auto inline-flex h-6 w-6 cursor-default items-center justify-center rounded-full hover:bg-hover" data-testid="market-status" tabIndex={0} aria-label={`Market status: ${st.label}`}>
+        <span className="pointer-events-auto inline-flex h-6 w-6 cursor-default items-center justify-center rounded-full hover:bg-hover" data-testid="market-status" role="img" tabIndex={0} aria-label={`Market status: ${st.label}`}>
           <span className="h-2 w-2 rounded-full" style={{ background: color, boxShadow: `0 0 0 3px color-mix(in srgb, ${color} 22%, transparent)` }} aria-hidden="true" />
         </span>
       </Tooltip.Trigger>
@@ -153,7 +154,10 @@ export interface ChartHeaderProps {
 }
 
 export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolClick, onRemoveCompare, extra, volume }: ChartHeaderProps): JSX.Element | null {
-  const [compact, setCompact] = useState(false);
+  const phone = useTerminal((s) => s.compact);
+  // Until the user picks one, phones get the short price line: it has to share the space with the candles.
+  const [picked, setCompact] = useState<boolean | null>(null);
+  const compact = picked ?? phone;
   if (!info) return null;
   const prec = info.pricePrecision;
   const f = (v: number): string => formatPrice(v, prec);
@@ -161,7 +165,7 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
   const col = up ? 'text-up' : 'text-down';
   const change = bar && prevClose !== null ? bar.close - prevClose : null;
   return (
-    <div className="pointer-events-none absolute left-2 top-1.5 z-[1] flex max-w-[calc(100%-90px)] flex-col gap-0.5 text-[15px] leading-6" data-testid="chart-header">
+    <div className="nv-halo pointer-events-none absolute left-2 top-1.5 z-[1] flex max-w-[calc(100%-90px)] flex-col gap-0.5 text-[15px] leading-6" data-testid="chart-header">
       <div className="flex flex-wrap items-center gap-x-1.5">
         <button
           type="button"
@@ -171,8 +175,12 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
         >
           {info.ticker}
         </button>
-        <span className="truncate text-fg/80">{info.description}</span>
-        <span className="text-muted">·</span>
+        {!phone && (
+          <>
+            <span className="truncate text-fg/80">{info.description}</span>
+            <span className="text-muted">·</span>
+          </>
+        )}
         <span className="text-fg/80">{interval}</span>
         <span className="text-muted">·</span>
         <span className="text-fg/80">{info.exchange}</span>
@@ -182,7 +190,7 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
         <button
           type="button"
           className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 self-start rounded-sm px-1 text-left text-[14px] tabular-nums hover:bg-hover/60"
-          onClick={() => setCompact((c) => !c)}
+          onClick={() => setCompact(!compact)}
           aria-label={compact ? 'Show full price line' : 'Show compact price line'}
           data-testid="ohlc-line"
         >

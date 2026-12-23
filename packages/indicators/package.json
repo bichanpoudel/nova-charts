@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/indicators",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "157 technical indicators for Nova Charts as declarative definitions, the `ta` maths library, and an IndicatorManager that keeps chart series in sync.",
   "license": "MIT",
   "keywords": [

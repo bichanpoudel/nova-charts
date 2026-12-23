@@ -12,7 +12,7 @@ export const BRAND = {
   storagePrefix: 'nova-charts',
   /** CSS class prefix for DOM created by the engine. */
   cssPrefix: 'nova',
-  version: '1.0.0',
+  version: '1.2.0',
   /** Project home, used by the optional attribution link. */
   homepage: 'https://github.com/bichanpoudel/nova-charts',
   license: 'MIT',

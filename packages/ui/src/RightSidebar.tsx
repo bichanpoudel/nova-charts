@@ -65,7 +65,7 @@ function AlertsPanel(): JSX.Element {
                 {a.message ? ` · ${a.message}` : ''}
               </div>
             </button>
-            <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted opacity-0 hover:bg-hover hover:text-down focus-visible:opacity-100 group-hover:opacity-100" aria-label="Delete alert" onClick={() => s.setPrefs({ alerts: api.getState().prefs.alerts.filter((x) => x.id !== a.id) })}>
+            <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md nv-reveal text-muted opacity-0 hover:bg-hover hover:text-down focus-visible:opacity-100 group-hover:opacity-100" aria-label="Delete alert" onClick={() => s.setPrefs({ alerts: api.getState().prefs.alerts.filter((x) => x.id !== a.id) })}>
               <IconTrash size={17} />
             </button>
           </li>
@@ -156,12 +156,14 @@ export function RightSidebar({ adapter }: { adapter: DataAdapter }): JSX.Element
   const open = useTerminal((s) => s.prefs.rightSidebar);
   const panel = useTerminal((s) => s.prefs.rightPanel);
   const alertCount = useTerminal((s) => s.prefs.alerts.filter((a) => a.active).length);
-  if (!open) return null;
+  const compact = useTerminal((s) => s.compact);
+  const overlay = useTerminal((s) => s.overlay);
+  if (compact ? overlay !== 'panels' : !open) return null;
   const s = api.getState();
   return (
-    <>
+    <div className={compact ? 'absolute inset-0 z-20 flex bg-surface' : 'contents'}>
       {panel && (
-        <aside className="flex w-[320px] shrink-0 flex-col border-l border-line bg-surface" aria-label="Sidebar panel" data-testid="right-panel" data-panel={panel}>
+        <aside className={cn('flex flex-col border-line bg-surface', compact ? 'min-w-0 flex-1' : 'w-[320px] shrink-0 border-l')} aria-label="Sidebar panel" data-testid="right-panel" data-panel={panel}>
           {panel === 'watchlist' && <Watchlist adapter={adapter} />}
           {panel === 'alerts' && <AlertsPanel />}
           {panel === 'events' && <EventsPanel adapter={adapter} />}
@@ -188,7 +190,7 @@ export function RightSidebar({ adapter }: { adapter: DataAdapter }): JSX.Element
         ))}
         <div className="flex-1" />
         <Tip label="Hide sidebar" side="left">
-          <button type="button" aria-label="Hide sidebar" className="inline-flex h-9 w-11 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => s.setPrefs({ rightSidebar: false })} data-testid="hide-right-sidebar">
+          <button type="button" aria-label="Hide sidebar" className="inline-flex h-9 w-11 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => (compact ? s.closePanel() : s.setPrefs({ rightSidebar: false }))} data-testid="hide-right-sidebar">
             <ChevronsRight size={20} strokeWidth={1.4} aria-hidden />
           </button>
         </Tip>
@@ -198,6 +200,6 @@ export function RightSidebar({ adapter }: { adapter: DataAdapter }): JSX.Element
           </button>
         </Tip>
       </nav>
-    </>
+    </div>
   );
 }

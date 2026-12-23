@@ -55,7 +55,7 @@ export function ChartTypeMenu(): JSX.Element {
                       e.stopPropagation();
                       s.setPrefs({ favStyles: fav ? favs.filter((x) => x !== id) : [...favs, id] });
                     }}
-                    className={cn('rounded-sm p-0.5', fav ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100 group-data-[highlighted]:opacity-100')}
+                    className={cn('rounded-sm p-0.5', fav ? 'text-warn' : 'nv-reveal text-muted opacity-0 group-hover:opacity-100 group-data-[highlighted]:opacity-100')}
                   >
                     <IconStar size={18} fill={fav ? 'currentColor' : 'none'} />
                   </button>

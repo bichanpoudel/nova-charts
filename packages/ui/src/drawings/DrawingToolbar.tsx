@@ -1,4 +1,5 @@
 import { SWATCHES } from './swatches';
+import { useLayoutEffect, useRef, useState } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { ArrowDownUp } from 'lucide-react';
@@ -25,6 +26,14 @@ function Btn({ label, onClick, children, active, testId }: { label: string; onCl
 export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { mgr: DrawingManager; drawings: Drawing[]; x: number; y: number; chartId: string; onEditText: (id: string) => void }): JSX.Element | null {
   const api = useTerminalApi();
   const templates = useTerminal((s) => s.prefs.toolTemplates);
+  // Keep the whole bar inside the chart: its width depends on the tool, so measure it.
+  const bar = useRef<HTMLDivElement | null>(null);
+  const [maxLeft, setMaxLeft] = useState(Infinity);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    const host = el?.offsetParent;
+    if (el && host) setMaxLeft(host.clientWidth - el.offsetWidth - 4);
+  }, [x, drawings]);
   if (drawings.length === 0) return null;
   const first = drawings[0]!;
   const ids = drawings.map((d) => d.id);
@@ -39,10 +48,11 @@ export function DrawingToolbar({ mgr, drawings, x, y, chartId, onEditText }: { m
   const s = api.getState();
   return (
     <div
+      ref={bar}
       role="toolbar"
       aria-label="Drawing toolbar"
-      className="absolute z-[2] flex items-center gap-0.5 rounded-md border border-line bg-raised p-0.5 text-fg shadow-lg"
-      style={{ left: Math.max(4, x), top: Math.max(4, y) }}
+      className="absolute z-[2] flex w-max items-center gap-0.5 rounded-md border border-line bg-raised p-0.5 text-fg shadow-lg"
+      style={{ left: Math.max(4, Math.min(x, maxLeft)), top: Math.max(4, y) }}
       onPointerDown={(e) => e.stopPropagation()}
       data-testid="drawing-toolbar"
     >

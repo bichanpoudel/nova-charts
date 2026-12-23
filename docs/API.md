@@ -149,7 +149,7 @@ Language: [PAPAYA-SCRIPT.md](PAPAYA-SCRIPT.md). Functions: [reference/PAPAYA-FUN
 | Scripts | `saveScript({ id?, name, source })`, `deleteScript(id)` |
 | Drawings | `setDrawings(symbol, list)`, `setActiveTool(type)` |
 | Replay | `setReplay({ chartId, phase, index, playing, speed } | null)` |
-| Layouts | `save()`, `saveAs(name)`, `openLayout(id)`, `newLayout()`, `importLayout(json)`, `exportLayout()`, `undo()`, `redo()` |
+| Layouts | `save()` (resolves to `false` when the storage refused it), `saveAs(name)`, `openLayout(id)`, `newLayout()`, `importLayout(json)`, `exportLayout()`, `undo()`, `redo()` |
 | Preferences | `setPrefs(patch)`: theme, chart appearance, alerts, watchlist, favourites, templates… |
 | UI | `setUi({ indicatorsOpen, settingsOpen, alertDialog, editorOpen, … })`, `notify(text, kind)` |
 

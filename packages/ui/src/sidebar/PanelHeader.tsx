@@ -11,7 +11,7 @@ export function PanelHeader({ title, subtitle, children }: { title: string; subt
   const api = useTerminalApi();
   const close = (
     <Tip label="Close panel">
-      <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => api.getState().setPrefs({ rightPanel: null })} aria-label={`Close ${title.toLowerCase()}`}>
+      <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg" onClick={() => api.getState().closePanel()} aria-label={`Close ${title.toLowerCase()}`}>
         <X size={20} aria-hidden />
       </button>
     </Tip>

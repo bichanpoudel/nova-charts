@@ -1,7 +1,7 @@
 import { allIndicators, CATEGORY_LABEL, getIndicator, indicatorTitle, resolveInputs, type IndicatorCategory, type IndicatorInstance, type Inputs } from '@nova-charts/indicators';
 import * as Popover from '@radix-ui/react-popover';
 import * as Tabs from '@radix-ui/react-tabs';
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { SWATCHES } from '../drawings/swatches';
 
 import { IconSearch } from '../icons';
@@ -22,6 +22,10 @@ export function IndicatorsDialog(): JSX.Element {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<Cat>('all');
   const [sel, setSel] = useState(0);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  useEffect(() => {
+    listRef.current?.children[sel]?.scrollIntoView({ block: 'nearest' });
+  }, [sel]);
   useEffect(() => {
     if (open) {
       setQ('');
@@ -80,23 +84,23 @@ export function IndicatorsDialog(): JSX.Element {
             onClick={() => api.getState().setUi({ indicatorsOpen: false, editorOpen: true, editorScriptId: null })}
             data-testid="indicator-new-script"
           >
-            + New Papaya script
+            New script
           </button>
         </div>
-        <div className="flex min-h-0 flex-1">
-          <nav className="w-48 shrink-0 overflow-y-auto border-r border-line py-1" aria-label="Indicator categories">
+        <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+          <nav className="flex shrink-0 overflow-auto border-b border-line px-2 py-1 sm:block sm:w-48 sm:border-b-0 sm:border-r sm:px-0" aria-label="Indicator categories">
             {(['all', ...(favs.length ? ['favorites'] : []), ...cats] as Cat[]).map((c) => (
-              <button key={c} type="button" className={cn('block w-full px-4 py-1.5 text-left hover:bg-hover', cat === c && 'bg-hover font-semibold')} onClick={() => setCat(c)}>
+              <button key={c} type="button" aria-pressed={cat === c} className={cn('block shrink-0 whitespace-nowrap rounded-sm px-3 py-1.5 text-left hover:bg-hover sm:w-full sm:rounded-none sm:px-4', cat === c && 'bg-accent/15 text-accent hover:bg-accent/20')} onClick={() => { setCat(c); setSel(0); }}>
                 {c === 'all' ? 'All' : c === 'favorites' ? `★ Favourites (${favs.length})` : CATEGORY_LABEL[c]}
               </button>
             ))}
           </nav>
-          <ul className="min-h-0 flex-1 overflow-y-auto py-1" role="listbox" aria-label="Indicators">
+          <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto py-1" aria-label="Indicators">
             {list.map((d, i) => (
-              <li key={d.id} role="option" aria-selected={i === sel} className="group relative">
+              <li key={d.id} className="group relative">
                 <button
                   type="button"
-                  className={cn('absolute left-2 top-1/2 z-[1] -translate-y-1/2 px-1 text-[17px] leading-none', favs.includes(d.id) ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100 focus:opacity-100')}
+                  className={cn('absolute left-1.5 top-1/2 z-[1] h-7 w-7 -translate-y-1/2 text-[17px] leading-none', favs.includes(d.id) ? 'text-warn' : 'nv-reveal text-muted opacity-0 group-hover:opacity-100 focus:opacity-100')}
                   onClick={() => toggleFav(d.id)}
                   aria-label={favs.includes(d.id) ? `Remove ${d.name} from favourites` : `Add ${d.name} to favourites`}
                   aria-pressed={favs.includes(d.id)}
@@ -218,7 +222,7 @@ export function IndicatorSettingsDialog(): JSX.Element {
           <Tabs.Root value={tab} onValueChange={setTab} className="flex min-h-0 flex-col">
             <Tabs.List className="flex gap-4 border-b border-line px-5" aria-label="Settings sections">
               {tabs.map(([v, l]) => (
-                <Tabs.Trigger key={v} value={v!} className="-mb-px h-11 border-b-2 border-transparent font-medium text-muted hover:text-fg data-[state=active]:border-fg data-[state=active]:text-fg" data-testid={`indicator-tab-${v}`}>
+                <Tabs.Trigger key={v} value={v!} className="-mb-px h-11 border-b-2 border-transparent font-medium text-muted hover:text-fg data-[state=active]:border-accent data-[state=active]:text-fg" data-testid={`indicator-tab-${v}`}>
                   {l}
                 </Tabs.Trigger>
               ))}
@@ -298,8 +302,8 @@ export function IndicatorSettingsDialog(): JSX.Element {
               <button type="button" className="h-10 rounded-sm border border-line px-4 hover:bg-hover" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="h-10 min-w-20 rounded-sm bg-fg px-4 font-medium text-bg hover:opacity-90" data-testid="indicator-settings-ok">
-                Ok
+              <button type="submit" className="h-10 min-w-20 rounded-sm bg-accent px-4 font-medium text-accent-fg hover:bg-accent-hover" data-testid="indicator-settings-ok">
+                Apply
               </button>
             </span>
           </div>

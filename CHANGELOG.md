@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0: phones, readability and resilience
+
+### Terminal (`@nova-charts/ui`)
+- Phone layout: below 640 px the chart takes the full width. A bottom bar opens the drawing tools, indicators, alerts, side panels and settings; picking a tool closes the rail so you can draw straight away. The layout follows the terminal's own width, so narrow embeds get it too.
+- Dialogs fit phones: categories and tabs scroll sideways instead of squeezing the content. Controls that appear on hover are always visible on touch screens.
+- Colour themes (violet, black and white, blue, teal, green, amber, orange, rose), Chart Analyzer analyses as on/off switches, and a search for every drawing tool.
+- One look for selected items and main buttons everywhere: the accent colour. Section labels are in sentence case.
+- Readable colours: accent text, button labels and up/down values on panels reach 4.5:1 contrast in every colour theme, light and dark (tested). Legends stay readable on top of candles.
+- A second moving average (or any simple overlay whose colour is already on the chart) gets its own colour.
+- A crash in one chart or panel no longer blanks the terminal; that part shows a message and can be reloaded. A symbol that fails to load has a "Try again" button.
+- Fixed: tool search said "No tools match" before you typed anything. A layout that could not be saved (storage full) stayed on "saving" and said nothing. Chart settings had no button on small screens. The drawing toolbar could run off the right edge. From the keyboard, interval groups could not be opened and the indicator list did not scroll.
+- `store.save()` now resolves to `true` or `false`. New store fields `compact` and `overlay`, and action `closePanel()`.
+
+### Engine (`@nova-charts/core`)
+- `BRAND.version` matches the package version again (it still said 1.0.0).
+- Light theme: darker success, danger and warning colours, so they are readable as text.
+
 ## 1.1.0: library-first release
 
 ### Repository

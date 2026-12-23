@@ -147,3 +147,9 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-U16. Component modules export only components.** React Fast Refresh hot-swaps a module only when all its exports are components, so constants, helpers and hooks shared with other files live in `.ts` modules next to the component. A test fails the build when a `.tsx` file mixes the two, and another when a store selector returns a fresh `[]` or `{}` fallback.
 
 **D-U17. Layered tool icons in one string.** A tool's `icon` stays a plain string so tool definitions remain serialisable and renderer-agnostic, but `outline|fill|tint` adds solid details and a faint zone. That is enough to make boxes like the position tools and histograms like the volume profiles readable at 24 px without bundling image assets.
+
+**D-U18. The accent marks selection and the main button (replaces D-U15).** Colour themes made the accent the user's choice "for buttons and selection", yet the interval menu, search chips and some dialogs still used the inverted neutral style, so the same state looked different from one menu to the next. Selected items now use an accent tint with accent text, and each dialog's main button is filled with the accent.
+
+**D-U19. Accent text is a derived colour.** `--nv-accent-ink` is the accent moved towards black or white until it reaches 4.5:1 on panels and on its own tint. Tailwind's `text-accent` uses it, while fills and borders keep the pure accent, so a new colour theme cannot produce unreadable text.
+
+**D-U20. Phone layout follows the terminal's width, not the window's.** Below 640 px the store's `compact` flag is set, the rails unmount, and `overlay` (`tools` or `panels`) opens one over the chart. Both are transient, so using a phone-sized window never changes the saved desktop sidebar preferences.

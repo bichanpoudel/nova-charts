@@ -60,7 +60,7 @@ export function AppDialogHost(): JSX.Element {
           <button
             type="submit"
             autoFocus={req?.kind === 'confirm'}
-            className={cn('h-10 rounded-md px-5 font-medium', req?.danger ? 'bg-down text-accent-fg hover:bg-down/90' : 'bg-fg text-bg hover:opacity-90')}
+            className={cn('h-10 rounded-md px-5 font-medium', req?.danger ? 'bg-down text-bg hover:bg-down/90' : 'bg-accent text-accent-fg hover:bg-accent-hover')}
             data-testid="app-dialog-ok"
           >
             {req?.okLabel ?? (req?.kind === 'confirm' ? 'Confirm' : 'Save')}

@@ -112,7 +112,7 @@ export function CommandPalette({ adapter, storage, extraCommands }: { adapter: D
       <div ref={listRef} id={listId} role="listbox" className="max-h-[50vh] overflow-y-auto p-1">
         {rows.length === 0 && <div className="p-6 text-center text-muted">No matches.</div>}
         {rows.map((row, i) => {
-          const label = row.kind === 'cmd' ? row.cmd.label : row.kind === 'symbol' ? `${row.r.ticker} — ${row.r.name}` : `Open layout: ${row.m.name}`;
+          const label = row.kind === 'cmd' ? row.cmd.label : row.kind === 'symbol' ? `${row.r.ticker}, ${row.r.name}` : `Open layout: ${row.m.name}`;
           const group = row.kind === 'cmd' ? row.cmd.group : row.kind === 'symbol' ? 'Symbol' : 'Layout';
           return (
             <div
@@ -144,7 +144,7 @@ export function ShortcutsDialog(): JSX.Element {
   const open = useTerminal((s) => s.shortcutsOpen);
   return (
     <Modal open={open} onOpenChange={(o) => api.getState().setUi({ shortcutsOpen: o })} title="Keyboard shortcuts" wide>
-      <div className="grid gap-6 overflow-y-auto p-4 md:grid-cols-2">
+      <div className="grid gap-6 overflow-y-auto p-4 md:grid-cols-2" tabIndex={0} role="region" aria-label="Shortcut list">
         {SHORTCUTS.map((g) => (
           <section key={g.group}>
             <h3 className="nv-label px-0">{g.group}</h3>

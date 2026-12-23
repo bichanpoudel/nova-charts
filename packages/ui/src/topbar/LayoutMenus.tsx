@@ -113,7 +113,7 @@ export function LayoutNameMenu({ storage }: { storage: LayoutStorage }): JSX.Ele
             {statusText}
             {autosave ? ' · autosave on' : ''}
           </div>
-          <MenuItem icon={<IconSave size={20} />} shortcut="Ctrl+S" onSelect={() => void s.save(thumb()).then(() => s.notify('Layout saved', 'success'))}>
+          <MenuItem icon={<IconSave size={20} />} shortcut="Ctrl+S" onSelect={() => void s.save(thumb()).then((ok) => ok && s.notify('Layout saved', 'success'))}>
             Save
           </MenuItem>
           <MenuItem icon={<IconSave size={20} />} onSelect={async () => {

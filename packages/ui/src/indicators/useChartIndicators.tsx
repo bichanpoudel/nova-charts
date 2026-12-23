@@ -184,7 +184,7 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
     paneLegends: panes.length ? (
       <>
         {panes.filter((r) => !maximized || r.id === maxId).map((r) => (
-          <div key={r.id} className="pointer-events-none absolute left-2 z-[1]" style={{ top: (tops[r.paneIndex] ?? 0) + 4 }}>
+          <div key={r.id} className="nv-halo pointer-events-none absolute left-2 z-[1] max-w-[calc(100%-90px)] overflow-hidden" style={{ top: (tops[r.paneIndex] ?? 0) + 4 }}>
             <LegendRow row={r} chartId={slot.id} index={index} pane={controls(r.id)} />
           </div>
         ))}

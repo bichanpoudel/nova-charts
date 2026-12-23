@@ -43,7 +43,7 @@ function TemplatesMenu(): JSX.Element {
     <button
       type="button"
       aria-label={`Delete template ${label}`}
-      className="rounded-sm p-0.5 text-muted opacity-0 hover:text-down group-hover:opacity-100 group-data-[highlighted]:opacity-100"
+      className="rounded-sm nv-reveal p-0.5 text-muted opacity-0 hover:text-down group-hover:opacity-100 group-data-[highlighted]:opacity-100"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
       onClick={(e) => {
@@ -139,7 +139,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
     if (!el) return;
     const ro = new ResizeObserver(([e]) => e && setTier(tierFor(e.contentRect.width)));
     ro.observe(el);
-  return () => ro.disconnect();
+    return () => ro.disconnect();
   }, []);
 
   const show = (min: Tier): boolean => {
@@ -245,7 +245,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
                 <MenuItem icon={<IconRedo size={20} />} shortcut="Ctrl+Y" disabled={!canRedo} onSelect={() => s.redo()}>Redo</MenuItem>
                 <MenuItem icon={<IconCommand size={20} />} shortcut="Ctrl+K" onSelect={() => s.setUi({ paletteOpen: true })}>Quick search</MenuItem>
                 <MenuItem shortcut="." onSelect={() => s.setUi({ layoutsOpen: true })}>Open layout…</MenuItem>
-                <MenuItem shortcut="Ctrl+S" onSelect={() => void s.save().then(() => s.notify('Layout saved', 'success'))}>Save layout</MenuItem>
+                <MenuItem shortcut="Ctrl+S" onSelect={() => void s.save().then((ok) => ok && s.notify('Layout saved', 'success'))}>Save layout</MenuItem>
                 <MenuItem icon={fullscreen ? <IconExitFullscreen size={20} /> : <IconFullscreen size={20} />} shortcut="Shift+F" onSelect={onToggleFullscreen}>
                   {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                 </MenuItem>
@@ -259,6 +259,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
             <MenuItem icon={<IconAlert size={20} />} onSelect={() => s.setUi({ alertDialog: {} })}>Alerts</MenuItem>
             <MenuItem icon={<IconReplay size={20} />} onSelect={() => s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false })}>Bar replay</MenuItem>
             <MenuItem icon={<IconHelp size={20} />} shortcut="?" onSelect={() => s.setUi({ shortcutsOpen: true })}>Keyboard shortcuts</MenuItem>
+            {!show('mid') && <MenuItem icon={<IconSettings size={20} />} onSelect={() => s.setUi({ settingsOpen: true })}>Chart settings</MenuItem>}
           </MenuContent>
         </Menu.Root>
       )}

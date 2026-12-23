@@ -5,6 +5,8 @@ import type { StoreApi } from 'zustand';
 import { BottomBar } from './BottomBar';
 import { resolveDisplayZone } from './time-zone';
 
+import { ErrorBoundary } from './ErrorBoundary';
+import { PhoneBar } from './PhoneBar';
 import { ChartView } from './chart/ChartView';
 import { chartRegistry, drawingRegistry } from './chart/registry';
 import { CommandPalette, GoToDateDialog, ShortcutsDialog } from './dialogs';
@@ -63,6 +65,9 @@ export interface TerminalProps {
   className?: string;
 }
 
+/** Below this width the rails close and open over the chart instead of beside it. */
+const PHONE_WIDTH = 640;
+
 function isTyping(t: EventTarget | null): boolean {
   const el = t as HTMLElement | null;
   if (!el) return false;
@@ -79,10 +84,26 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
   const rightSidebar = useTerminal((s) => s.prefs.rightSidebar);
   const clockZone = useTerminal((s) => s.prefs.clockZone);
   const toast = useTerminal((s) => s.toast);
+  const compact = useTerminal((s) => s.compact);
+  const overlay = useTerminal((s) => s.overlay);
   const chart = useTerminal(activeChart);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [info, setInfo] = useState<SymbolInfo | null>(null);
+
+  // Measure the terminal itself, not the window: it may be embedded in a narrow column.
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const sync = (w: number): void => {
+      const next = w > 0 && w < PHONE_WIDTH;
+      if (next !== api.getState().compact) api.getState().setUi({ compact: next, overlay: null });
+    };
+    sync(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => e && sync(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [api]);
 
   const colorTheme = useTerminal((s) => s.prefs.colorTheme);
   useLayoutEffect(() => {
@@ -180,7 +201,7 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
       }
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        void s.save(layoutThumbnail(chartId)).then(() => s.notify('Layout saved', 'success'));
+        void s.save(layoutThumbnail(chartId)).then((ok) => ok && s.notify('Layout saved', 'success'));
       } else if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         s.undo();
@@ -254,8 +275,8 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
   return (
     <div ref={rootRef} className={cn('nv-terminal flex h-full min-h-0 flex-col bg-bg text-fg', fullscreen && 'fixed inset-0 z-40')} data-testid="terminal">
       <TopBar brand={brand} storage={storage} fullscreen={fullscreen} onToggleFullscreen={toggleFullscreen} />
-      <div className="flex min-h-0 flex-1">
-        {leftToolbar && <LeftToolbar />}
+      <div className="relative flex min-h-0 flex-1">
+        {(compact ? overlay === 'tools' : leftToolbar) && <LeftToolbar />}
         <div className="relative flex min-h-0 min-w-0 flex-1">
         <main
           className="grid min-h-0 min-w-0 flex-1 gap-px bg-line"
@@ -263,40 +284,51 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
           aria-label="Charts"
         >
           {layout.charts.map((c, i) => (
-            <ChartView key={c.id} slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} attribution={attribution && i === 0} />
+            <ErrorBoundary key={c.id} name="This chart">
+              <ChartView slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} attribution={attribution && i === 0} />
+            </ErrorBoundary>
           ))}
         </main>
         {/* Tab on the chart's left edge that hides or shows the drawing toolbar. */}
-        <Tip label={leftToolbar ? 'Hide drawings toolbar' : 'Show drawings toolbar'} side="right">
+        {!compact && <Tip label={leftToolbar ? 'Hide drawings toolbar' : 'Show drawings toolbar'} side="right">
           <button
             type="button"
             onClick={() => api.getState().setPrefs({ leftToolbar: !leftToolbar })}
             aria-label={leftToolbar ? 'Hide drawings toolbar' : 'Show drawings toolbar'}
             aria-pressed={leftToolbar}
-            className="absolute bottom-[42px] left-0 z-[5] inline-flex h-9 w-4 items-center justify-center rounded-r-md border border-l-0 border-line bg-surface/90 text-muted hover:bg-hover hover:text-fg"
+            className="group absolute bottom-[42px] left-0 z-[5] h-9 w-6 text-muted hover:text-fg"
             data-testid="toggle-left-toolbar"
           >
-            <IconChevronRight size={12} className={leftToolbar ? 'rotate-180' : ''} />
+            {/* The tab looks 16px wide; the button around it is a full 24px target. */}
+            <span className="flex h-full w-4 items-center justify-center rounded-r-md border border-l-0 border-line bg-surface/90 group-hover:bg-hover">
+              <IconChevronRight size={12} className={leftToolbar ? 'rotate-180' : ''} />
+            </span>
           </button>
-        </Tip>
+        </Tip>}
         {/* Matching tab on the right edge brings the sidebar back once hidden. */}
-        {!rightSidebar && (
+        {!compact && !rightSidebar && (
           <Tip label="Show sidebar" side="left">
             <button
               type="button"
               onClick={() => api.getState().setPrefs({ rightSidebar: true })}
               aria-label="Show sidebar"
-              className="absolute bottom-[42px] right-0 z-[5] inline-flex h-9 w-4 items-center justify-center rounded-l-md border border-r-0 border-line bg-surface/90 text-muted hover:bg-hover hover:text-fg"
+              className="group absolute bottom-[42px] right-0 z-[5] flex h-9 w-6 justify-end text-muted hover:text-fg"
               data-testid="toggle-right-sidebar"
             >
-              <IconChevronRight size={12} className="rotate-180" />
+              <span className="flex h-full w-4 items-center justify-center rounded-l-md border border-r-0 border-line bg-surface/90 group-hover:bg-hover">
+                <IconChevronRight size={12} className="rotate-180" />
+              </span>
             </button>
           </Tip>
         )}
         </div>
-        <RightSidebar adapter={adapter} />
+        <ErrorBoundary name="The sidebar">
+          <RightSidebar adapter={adapter} />
+        </ErrorBoundary>
       </div>
-      <PapayaEditor />
+      <ErrorBoundary name="The script editor">
+        <PapayaEditor />
+      </ErrorBoundary>
       <FavoritesBar />
       <DrawingSettingsDialog />
       <IndicatorsDialog />
@@ -306,13 +338,14 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
       <AlertsDialog />
       <AlertEngine adapter={adapter} />
       <BottomBar info={info} />
+      {compact && <PhoneBar />}
       <SymbolSearchDialog adapter={adapter} />
       <CommandPalette adapter={adapter} storage={storage} {...(commands ? { extraCommands: commands } : {})} />
       <ShortcutsDialog />
       <GoToDateDialog displayZone={displayZone} />
       <OpenLayoutDialog storage={storage} />
       <IntervalTypeBox />
-      <div aria-live="polite" className="pointer-events-none fixed bottom-12 right-4 z-[80]">
+      <div aria-live="polite" className={cn('pointer-events-none fixed right-4 z-[80] max-w-[calc(100vw-32px)]', compact ? 'bottom-28' : 'bottom-12')}>
         {toast && (
           <div
             role="status"
@@ -372,7 +405,7 @@ export function Terminal({ adapter, storage, brand, initialSymbol, initialInterv
     <StoreContext.Provider value={store.api}>
       <TooltipProvider delayDuration={350} skipDelayDuration={150}>
         <div className={cn('h-full', className)}>
-          {ready ? <Shell adapter={adapter} storage={store.storage} attribution={attribution} brand={brand === undefined ? <span className="flex items-center px-1" title={BRAND.name} aria-label={BRAND.name}><BrandMark size={28} /></span> : brand} {...(commands ? { commands } : {})} /> : null}
+          {ready ? <Shell adapter={adapter} storage={store.storage} attribution={attribution} brand={brand === undefined ? <span role="img" className="flex items-center px-1" title={BRAND.name} aria-label={BRAND.name}><BrandMark size={28} /></span> : brand} {...(commands ? { commands } : {})} /> : null}
         </div>
       </TooltipProvider>
     </StoreContext.Provider>

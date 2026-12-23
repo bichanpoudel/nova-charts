@@ -33,7 +33,7 @@ function Clock({ info }: { info: SymbolInfo | null }): JSX.Element {
     <Menu.Root>
       <Tip label="Time zone of the chart">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-9 items-center gap-1 rounded-sm px-2 font-mono text-[14px] hover:bg-hover" aria-label={`Clock ${text}, time zone ${tz}`} data-testid="clock">
+          <button type="button" className="inline-flex h-9 items-center gap-1 rounded-sm px-2 text-[14px] tabular-nums hover:bg-hover" aria-label={`Clock ${text}, time zone ${tz}`} data-testid="clock">
             {text} <span className="text-muted">({off})</span>
             <IconChevronDown size={14} />
           </button>
@@ -76,6 +76,7 @@ function Toggle({ label, pressed, onClick, tip, disabled }: { label: string; pre
 export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
   const api = useTerminalApi();
   const chart = useTerminal(activeChart);
+  const compact = useTerminal((s) => s.compact);
   const s = api.getState();
   const [auto, setAuto] = useState(true);
   useEffect(() => {
@@ -91,9 +92,14 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
 
   const hasExtended = !!info?.extendedSession;
   return (
-    <footer className="flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line bg-surface px-1.5" aria-label="Chart status bar" data-testid="bottombar">
-      <PapayaTab />
-      <div className="mx-1 h-4 w-px bg-line" />
+    <footer className="flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap border-t border-line bg-surface px-1.5 [&>*]:shrink-0" aria-label="Chart status bar" data-testid="bottombar">
+      {/* On phones scripts live in the Panels tab. */}
+      {!compact && (
+        <>
+          <PapayaTab />
+          <div className="mx-1 h-4 w-px bg-line" />
+        </>
+      )}
       <div role="group" aria-label="Date range" className="flex items-center">
         {RANGES.map((r) => (
           <Tip key={r.id} label={`${r.label} (${r.interval} bars)`} side="top">
@@ -108,7 +114,7 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
           <IconCalendar size={20} />
         </button>
       </Tip>
-      <div className="flex-1" />
+      <div className="!shrink flex-1" />
       <Clock info={info} />
       {/* Session hours only matter for symbols that have pre/post market. */}
       <div className="mx-1 h-4 w-px bg-line" />

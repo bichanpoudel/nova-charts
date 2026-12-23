@@ -65,10 +65,7 @@
   }
   .nv-label {
     padding: 8px 8px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 13px;
     color: var(--nv-text-muted);
   }
   .nv-item > svg {
@@ -81,7 +78,7 @@
     border: 0;
     font-family: inherit;
     font-size: 13px;
-    opacity: 0.6;
+    opacity: 0.7;
   }
   .nv-sep {
     height: 1px;
@@ -131,7 +128,7 @@
     font-size: 12px;
     line-height: 15px;
     text-align: center;
-    opacity: 0.75;
+    opacity: 0.9;
   }
   .nv-input {
     width: 100%;
@@ -194,6 +191,39 @@
 .nv-dialog::-webkit-scrollbar,
 .nv-dialog ::-webkit-scrollbar {
   display: none;
+}
+
+/* Legends sit on the candles: a halo in the chart's own background keeps them readable, invisible elsewhere. */
+.nv-halo {
+  text-shadow: 0 0 2px var(--chart-bg), 0 0 3px var(--chart-bg), 0 0 4px var(--chart-bg), 0 0 6px var(--chart-bg);
+}
+
+/* Touch screens have no hover, so controls that appear on hover are always shown there. */
+@media (hover: none) {
+  .nv-reveal.nv-reveal {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 639px) {
+  .nv-dialog.nv-dialog {
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+  }
+}
+
+.nv-dialog input[type='radio'] {
+  appearance: none;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--nv-text-muted);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.nv-dialog input[type='radio']:checked {
+  border: 5px solid var(--nv-accent);
 }
 
 /* Form controls: one consistent look for checkboxes, sliders, selects and colour wells. */

@@ -79,15 +79,15 @@ export function ChartSettingsDialog(): JSX.Element {
   const dark = theme === 'dark';
   return (
     <Modal open={open} onOpenChange={(o) => api.getState().setUi({ settingsOpen: o })} title="Chart settings" wide>
-      <div className="flex h-[min(520px,calc(100vh-160px))]" data-testid="chart-settings">
-        <nav className="w-56 shrink-0 border-r border-line p-2" aria-label="Settings sections">
+      <div className="flex h-[min(520px,calc(100vh-160px))] flex-col sm:flex-row" data-testid="chart-settings">
+        <nav className="flex shrink-0 overflow-x-auto border-b border-line p-2 sm:block sm:w-56 sm:border-b-0 sm:border-r" aria-label="Settings sections">
           {TABS.map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setTab(id)} className={cn('mb-0.5 block w-full rounded-md px-3 py-2.5 text-left text-[15px]', tab === id ? 'bg-hover font-semibold' : 'hover:bg-hover/60')} data-testid={`settings-tab-${id}`}>
+            <button key={id} type="button" onClick={() => setTab(id)} className={cn('block shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-left text-[15px] sm:mb-0.5 sm:w-full sm:py-2.5', tab === id ? 'bg-accent/15 text-accent' : 'hover:bg-hover')} data-testid={`settings-tab-${id}`}>
               {label}
             </button>
           ))}
         </nav>
-        <div className="min-w-0 flex-1 overflow-y-auto px-6 py-2">
+        <div className="min-w-0 flex-1 overflow-y-auto px-4 py-2 sm:px-6">
           {tab === 'theme' && (
             <>
               <Row label="Mode" hint="Light or dark interface and chart">

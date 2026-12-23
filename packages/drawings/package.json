@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/drawings",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Drawing framework for Nova Charts: 96 declarative drawing tools (trend lines, Fibonacci, Gann, patterns, positions, volume profiles), smart analyses and a custom-tool API.",
   "license": "MIT",
   "keywords": [

@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/core",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Advanced financial charting engine: zero-dependency TypeScript, layered Canvas 2D, 100k+ bars at 60 fps, 18 chart styles, log/percent scales, panes, time zones and sessions.",
   "license": "MIT",
   "keywords": [

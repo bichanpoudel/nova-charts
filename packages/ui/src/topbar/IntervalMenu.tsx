@@ -62,27 +62,26 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
             return (
               <div key={g.label} role="group" aria-label={g.label}>
                 {gi > 0 && <MenuSep />}
-                <button
-                  type="button"
-                  className="flex h-8 w-full items-center justify-between rounded-sm px-2 text-[12px] font-semibold uppercase tracking-wide text-muted hover:text-fg"
+                {/* A menu item (not a plain button) so the arrow keys reach it; selecting it keeps the menu open. */}
+                <Menu.Item
+                  className="nv-item h-8 min-h-0 justify-between text-[13px] text-muted"
                   aria-expanded={!isFolded}
-                  onClick={(e) => {
+                  onSelect={(e) => {
                     e.preventDefault();
                     setFolded({ ...folded, [g.label]: !isFolded });
                   }}
-                  onPointerDown={(e) => e.stopPropagation()}
                   data-testid={`interval-group-${g.label}`}
                 >
                   {g.label}
                   <IconChevronDown size={16} className={cn('transition-transform', !isFolded && 'rotate-180')} />
-                </button>
+                </Menu.Item>
                 {!isFolded &&
                   g.items.map((iv) => {
                     const cur = chart.interval === iv;
                     return (
                       <Menu.Item
                         key={iv}
-                        className={cn('nv-item group', cur && 'bg-fg font-medium text-bg data-[highlighted]:bg-fg hover:bg-fg')}
+                        className={cn('nv-item group', cur && 'bg-accent/15 font-medium text-accent hover:bg-accent/20 data-[highlighted]:bg-accent/20')}
                         onSelect={() => set(iv)}
                         data-testid={`interval-${iv}`}
                         aria-current={cur || undefined}
@@ -99,7 +98,7 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
                           }}
                           onPointerDown={(e) => e.stopPropagation()}
                           onPointerUp={(e) => e.stopPropagation()}
-                          className={cn('rounded-sm p-0.5', favs.includes(iv) ? 'text-warn' : cn('opacity-0 group-hover:opacity-100 group-data-[highlighted]:opacity-100', cur ? 'text-bg' : 'text-muted'))}
+                          className={cn('rounded-sm p-0.5', favs.includes(iv) ? 'text-warn' : 'nv-reveal text-muted opacity-0 group-hover:opacity-100 group-data-[highlighted]:opacity-100')}
                         >
                           <IconStar size={17} fill={favs.includes(iv) ? 'currentColor' : 'none'} />
                         </button>
@@ -137,7 +136,7 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
             <button type="button" className="h-10 rounded-md border border-line px-4 hover:bg-hover" onClick={() => setCustomOpen(false)}>
               Cancel
             </button>
-            <button type="submit" disabled={!customValid} className="h-10 rounded-md bg-fg px-5 font-medium text-bg disabled:opacity-40">
+            <button type="submit" disabled={!customValid} className="h-10 rounded-md bg-accent px-5 font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-40">
               Add
             </button>
           </div>

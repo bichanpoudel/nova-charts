@@ -167,7 +167,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKey}
             placeholder="Symbol, name or ISIN"
-            className="h-12 w-full rounded-md border border-line bg-bg pl-11 pr-10 text-[17px] text-fg outline-none placeholder:text-muted focus:border-fg/50"
+            className="h-12 w-full rounded-md border border-line bg-bg pl-11 pr-10 text-[17px] text-fg outline-none placeholder:text-muted focus:border-accent"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -182,7 +182,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
           )}
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" role="tablist" aria-label="Instrument type">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto sm:flex-wrap" role="tablist" aria-label="Instrument type">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -190,13 +190,13 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
                 role="tab"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={cn('h-8 rounded-full border px-2.5 text-[14px] transition-colors', tab === t.id ? 'border-fg bg-fg font-medium text-bg' : 'border-line text-fg/80 hover:bg-hover hover:text-fg')}
+                className={cn('h-8 shrink-0 rounded-full border px-2.5 text-[14px] transition-colors', tab === t.id ? 'border-accent bg-accent/15 text-fg' : 'border-line text-fg/80 hover:bg-hover hover:text-fg')}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <select value={exchange} onChange={(e) => setExchange(e.target.value)} className="h-8 w-36 shrink-0 rounded-full border border-line bg-bg px-3 text-[14px] text-fg outline-none hover:bg-hover" aria-label="Exchange">
+          <select value={exchange} onChange={(e) => setExchange(e.target.value)} className="nv-input h-8 w-32 shrink-0 rounded-full text-[14px] sm:w-36" aria-label="Exchange">
             <option value="">All sources</option>
             {exchanges.map((x) => (
               <option key={x.code} value={x.code}>
@@ -222,14 +222,14 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
               className={cn('flex h-12 cursor-pointer items-center gap-3 rounded-md px-2', i === sel && 'bg-hover')}
             >
               <SymbolAvatar ticker={r.ticker} recent={i < recentCount} />
-              <span className="w-28 shrink-0 truncate font-semibold">
+              <span className="w-20 shrink-0 truncate font-semibold sm:w-28">
                 <Highlight text={r.ticker} query={query} />
               </span>
               <span className="min-w-0 flex-1 truncate text-fg/75">
                 <Highlight text={r.name} query={query} />
               </span>
               <span className="hidden w-16 text-right text-[13px] text-muted sm:block">{TYPE_LABEL[r.type]}</span>
-              <span className="flex w-24 items-center justify-end gap-1.5 text-[14px]">
+              <span className="flex shrink-0 items-center justify-end sm:w-24 gap-1.5 text-[14px]">
                 {r.exchange}
                 <CountryBadge {...(r.country ? { code: r.country } : {})} />
               </span>
@@ -237,7 +237,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
           </div>
         ))}
       </div>
-      <div className="flex gap-4 border-t border-line px-4 py-2.5 text-[13px] text-muted">
+      <div className="hidden gap-4 border-t border-line px-4 py-2.5 text-[13px] text-muted sm:flex">
         <span>
           <Kbd>↑</Kbd> <Kbd>↓</Kbd> navigate
         </span>

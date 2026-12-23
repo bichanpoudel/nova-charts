@@ -46,7 +46,7 @@ describe('design tokens', () => {
   it('every var(--nv-*) used by the terminal is published by applyUiTokens (no silent fallbacks)', () => {
     const tokens = JSON.parse(readFileSync(join(SRC, '../../core/src/theme/tokens.json'), 'utf8')) as { themes: Record<string, { ui: Record<string, string> }> };
     const kebab = (k: string): string => `--nv-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`;
-    const published = new Set<string>(['--nv-font', '--nv-font-mono', '--nv-font-size', '--nv-radius-sm', '--nv-radius-md', '--nv-radius-lg', '--nv-space-1', '--nv-space-2', '--nv-space-3', '--nv-motion-fast', '--nv-motion-base', '--nv-easing']);
+    const published = new Set<string>(['--nv-font', '--nv-font-mono', '--nv-font-size', '--nv-radius-sm', '--nv-radius-md', '--nv-radius-lg', '--nv-space-1', '--nv-space-2', '--nv-space-3', '--nv-motion-fast', '--nv-motion-base', '--nv-easing', '--nv-accent-ink']);
     for (const mode of Object.values(tokens.themes)) for (const k of Object.keys(mode.ui)) published.add(kebab(k));
     const files = [...tsxFiles(SRC), join(SRC, 'theme.css'), join(SRC, '../tailwind-preset.js')];
     const unknown = new Set<string>();

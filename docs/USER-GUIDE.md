@@ -12,6 +12,10 @@ Everything you can do in the Nova Charts terminal, screen by screen. Press **?**
 └ Bottom bar: Papaya Script · date ranges · go to date · clock and time zone · sessions · Auto / Log / % / Lock ┘
 ```
 
+### On a phone
+
+The chart fills the screen. The bar at the bottom opens the drawing tools (**Draw**), **Indicators**, **Alerts**, the side **Panels** (watchlist, data window, news, analyzer, scripts) and **Settings**. Pick a tool and the tools close, then tap the chart to place each point. Undo, layouts and bar replay are in the **⋯** menu at the top right. The row above the bar scrolls sideways to the clock and price scale options.
+
 ## Symbols and timeframes
 
 - **Change symbol:** click the symbol in the top bar, press **/**, or just start typing a ticker. Use the exchange and type filters in the search box; recent symbols appear first.

@@ -26,6 +26,8 @@ export default {
         down: token('danger'),
         warn: token('warning'),
       },
+      // `text-accent` uses the readable variant of the accent; fills and borders keep the pure one.
+      textColor: { accent: 'color-mix(in srgb, var(--nv-accent-ink, var(--nv-accent)) calc(<alpha-value> * 100%), transparent)' },
       fontFamily: {
         sans: 'var(--nv-font)',
         mono: 'var(--nv-font-mono)',

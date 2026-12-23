@@ -1,4 +1,5 @@
-import type { ThemeMode } from '@nova-charts/core';
+import { designTokens, type ThemeMode } from '@nova-charts/core';
+import { accentInk, blend, textOn } from './contrast';
 
 export type ColorThemeId = 'violet' | 'mono' | 'blue' | 'teal' | 'green' | 'amber' | 'orange' | 'rose';
 
@@ -27,26 +28,14 @@ export const accentFor = (mode: ThemeMode, id: ColorThemeId | undefined): string
   return t ? t[mode] : null;
 };
 
-const rgb = (h: string): [number, number, number] => {
-  const n = parseInt(h.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-const mix = (h: string, to: number, amt: number): string => {
-  const c = rgb(h).map((v) => Math.round(v + (to - v) * amt));
-  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
-};
-const luminance = (h: string): number => {
-  const [r, g, b] = rgb(h);
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-};
-
 /** Override the accent variables on top of the base theme (call after `applyUiTokens`). */
 export function applyColorTheme(mode: ThemeMode, id: ColorThemeId | undefined, root: HTMLElement = document.documentElement): void {
   const accent = accentFor(mode, id);
   // The base values were just written by `applyUiTokens`, so the default theme needs no override.
   if (!accent) return;
   root.style.setProperty('--nv-accent', accent);
-  root.style.setProperty('--nv-accent-hover', mode === 'dark' ? mix(accent, 255, 0.15) : mix(accent, 0, 0.12));
-  root.style.setProperty('--nv-accent-text', luminance(accent) > 0.6 ? '#0A0D12' : '#FFFFFF');
-  root.style.setProperty('--nv-focus', mode === 'dark' ? mix(accent, 255, 0.3) : mix(accent, 0, 0.2));
+  root.style.setProperty('--nv-accent-hover', blend(accent, mode === 'dark' ? '#ffffff' : '#000000', mode === 'dark' ? 0.15 : 0.12));
+  root.style.setProperty('--nv-accent-text', textOn(accent));
+  root.style.setProperty('--nv-accent-ink', accentInk(accent, designTokens.themes[mode].ui.surface));
+  root.style.setProperty('--nv-focus', blend(accent, mode === 'dark' ? '#ffffff' : '#000000', mode === 'dark' ? 0.3 : 0.2));
 }

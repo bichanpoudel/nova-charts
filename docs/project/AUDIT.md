@@ -195,3 +195,21 @@ Esc after a half-drawn shape now releases the tool (it took two presses); clicki
 ## Rail tool search, tighter rail
 
 A search button at the top of the left rail finds any drawing tool and arms it; the per-flyout search boxes are gone. Rail buttons are 32-38px with 1px gaps. Test: `e2e/drawings.spec.ts` "rail search finds any tool…".
+
+## 1.2.0 release audit
+
+Screens reviewed on desktop, tablet and phone in both themes, each with an axe-core scan (run outside the repository; no new dependency).
+
+| Defect | Fix | Regression test |
+| --- | --- | --- |
+| Tool search was empty until you typed: its list was memoised before the tools were registered | Look the tools up again on open; no 60-item cap | `e2e/phone.spec.ts` "tool search lists every tool…" |
+| A rejected layout save left the status on "saving", silently | `save()` reports the error and resolves to `false` | `store.test.ts` "a failed save is reported…" |
+| Any render error blanked the whole terminal | `ErrorBoundary` around each chart, the sidebar and the script editor | `e2e/phone.spec.ts` "a crash in one panel…" |
+| On phones both rails stayed open and left about 210 px of chart | Phone layout with a bottom bar | `e2e/phone.spec.ts` "the chart gets the full width…" |
+| The drawing toolbar ran off the right edge | Clamped by its measured width | `e2e/phone.spec.ts` "draw a trend line by touch…" |
+| Interval groups were unreachable by keyboard | They are menu items | `e2e/phone.spec.ts` "interval groups fold…" |
+| Accent and up/down text was below 4.5:1, mostly in the light theme | Derived accent text colour, darker light-theme tokens | `contrast.test.ts` |
+| Two moving averages had the same colour | `distinctColors()` | `distinct-colors.test.ts` |
+| `BRAND.version` said 1.0.0 | Synced | `scripts/checks/version.test.ts` |
+
+Known and left alone: plot values in legends and the data window use the plot's own colour, which can fall below 4.5:1; the fly-out arrows on the drawing rail are 14 px wide.

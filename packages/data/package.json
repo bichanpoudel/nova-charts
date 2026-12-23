@@ -1,6 +1,6 @@
 {
   "name": "@nova-charts/data",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "DataAdapter contract for Nova Charts (history, live updates, symbol search, events and news), trading sessions and market status, and a deterministic mock adapter.",
   "license": "MIT",
   "keywords": [

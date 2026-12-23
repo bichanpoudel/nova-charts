@@ -83,6 +83,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
   const [bar, setBar] = useState<{ bar: Bar | null; prev: number | null }>({ bar: null, prev: null });
   const [styleNote, setStyleNote] = useState<string | null>(null);
   const [countOverride, setCountOverride] = useState<number | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const pendingRange = useRef<ReturnType<typeof rangeInfo>['id'] | null>(null);
   const pendingDate = useRef<number | null>(null);
   const [menuRegion, setMenuRegion] = useState<{ region: HitRegion; price: number | null; drawingId: string | null } | null>(null);
@@ -233,7 +234,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
     };
     // renderStyled/isTransform are read through the closure for live bars only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapter, slot.symbol, slot.interval, slot.extendedHours, countOverride]);
+  }, [adapter, slot.symbol, slot.interval, slot.extendedHours, countOverride, attempt]);
 
   // ---- bar replay --------------------------------------------------------------------
   useEffect(() => {
@@ -401,6 +402,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
     <div
       className={cn('relative min-h-0 min-w-0 overflow-hidden bg-bg', showFrame && 'outline outline-1 -outline-offset-1', showFrame && (active ? 'outline-accent' : 'outline-line'))}
       onPointerDownCapture={() => api.getState().setActive(index)}
+      style={{ ['--chart-bg' as string]: look.background ?? resolveTheme(theme).background }}
       data-testid={`chart-${index}`}
       data-active={active || undefined}
     >
@@ -547,9 +549,14 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
         <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
           <div className="font-semibold">Couldn’t load {slot.symbol}</div>
           <div className="max-w-sm text-muted">{load.message}</div>
-          <button type="button" className="mt-1 rounded-sm border border-line px-3 py-1 hover:bg-hover" onClick={() => api.getState().openSearch('symbol')}>
-            Choose another symbol
-          </button>
+          <div className="mt-1 flex gap-2">
+            <button type="button" className="h-9 rounded-md bg-accent px-4 font-medium text-accent-fg hover:bg-accent-hover" onClick={() => setAttempt((n) => n + 1)} data-testid="chart-retry">
+              Try again
+            </button>
+            <button type="button" className="h-9 rounded-md border border-line px-3 hover:bg-hover" onClick={() => api.getState().openSearch('symbol')}>
+              Choose another symbol
+            </button>
+          </div>
         </div>
       )}
       {load.kind === 'empty' && (

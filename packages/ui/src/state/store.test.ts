@@ -4,6 +4,34 @@ import { MemoryLayoutStorage } from './storage';
 import { createTerminalStore, gridShape } from './store';
 
 describe('terminal store', () => {
+  it('a failed save is reported and never leaves the status on "saving"', async () => {
+    const storage = new MemoryLayoutStorage();
+    storage.save = () => Promise.reject(new Error('QuotaExceededError'));
+    const st = createTerminalStore(storage);
+    expect(await st.getState().save()).toBe(false);
+    expect(st.getState().saveStatus).toBe('unsaved');
+    expect(st.getState().toast).toMatchObject({ kind: 'error' });
+    await st.getState().saveAs('Copy');
+    expect(st.getState().toast).toMatchObject({ kind: 'error' });
+  });
+
+  it('phones: panels and tools open over the chart without changing the desktop sidebar', () => {
+    const st = createTerminalStore(new MemoryLayoutStorage());
+    const s = () => st.getState();
+    s().setUi({ compact: true });
+    const sidebar = s().prefs.rightSidebar;
+    s().togglePanel('alerts');
+    expect(s().overlay).toBe('panels');
+    s().togglePanel('watchlist');
+    expect(s()).toMatchObject({ overlay: 'panels', prefs: { rightPanel: 'watchlist' } });
+    s().closePanel();
+    expect(s().overlay).toBeNull();
+    expect(s().prefs.rightSidebar).toBe(sidebar);
+    s().setUi({ overlay: 'tools' });
+    s().setActiveTool('trend-line');
+    expect(s().overlay).toBeNull();
+  });
+
   it('undo/redo restores chart edits in order', () => {
     const st = createTerminalStore(new MemoryLayoutStorage(), { symbol: 'NOVX:BTCUSD', interval: '1m' });
     const s = () => st.getState();

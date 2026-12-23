@@ -1,4 +1,5 @@
 import { designTokens, type ThemeMode } from '@nova-charts/core';
+import { accentInk } from './contrast';
 
 /** Publish the UI design tokens as CSS custom properties (one JSON drives DOM and canvas). */
 export function applyUiTokens(mode: ThemeMode, root: HTMLElement = document.documentElement): void {
@@ -19,6 +20,8 @@ export function applyUiTokens(mode: ThemeMode, root: HTMLElement = document.docu
     '--nv-easing': t.motion.easing,
   };
   for (const [k, v] of Object.entries(ui)) vars[`--nv-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`] = v;
+  // The accent as a text colour (`text-accent`), readable on surfaces and on its own tint.
+  vars['--nv-accent-ink'] = accentInk(ui.accent, ui.surface);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   root.dataset['theme'] = mode;
   root.style.colorScheme = mode;

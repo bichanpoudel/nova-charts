@@ -28,7 +28,7 @@ git clone https://github.com/bichanpoudel/nova-charts.git
 cd nova-charts
 pnpm install        # Node 20+ and pnpm 9 (npx pnpm@9 works)
 pnpm build          # writes dist/ for every package
-cd packages/core && pnpm pack   # → nova-charts-core-1.1.0.tgz, install it in your app
+cd packages/core && pnpm pack   # → nova-charts-core-1.2.0.tgz, install it in your app
 ```
 
 Inside this repository, add an app under `apps/` and use `"@nova-charts/core": "workspace:*"`. Details: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
@@ -153,6 +153,10 @@ import { Terminal } from '@nova-charts/ui';
 The terminal is styled with Tailwind CSS v3 and the design tokens: import `@nova-charts/ui/theme.css` and add the bundled preset to your Tailwind config ([styling the terminal](docs/GETTING-STARTED.md#styling-the-terminal)). The engine and `<NovaChart>` need no CSS.
 
 Try it: `pnpm dev`, then open http://localhost:5173. Everything it does: [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
+
+<img src="docs/images/phone.png" alt="The terminal on a phone, with drawing tools and panels on a bottom bar" width="260">
+
+On phones the chart takes the full width, and tools and panels open from a bottom bar.
 
 ## Packages
 

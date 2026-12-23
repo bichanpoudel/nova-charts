@@ -5,6 +5,7 @@ import type { LayoutStorage } from './storage';
 import { sanitizeLayout } from './sanitize';
 import type { Drawing } from '@nova-charts/drawings';
 import type { IndicatorInstance } from '@nova-charts/indicators';
+import { distinctColors } from '../indicators/distinct-colors';
 import type { ChartSlot, GridId, LayoutDoc, Notice, Prefs, RightPanelId, SaveStatus } from './types';
 
 export const GRID_PRESETS: ReadonlyArray<{ id: GridId; label: string; rows: number; cols: number }> = [
@@ -133,6 +134,10 @@ export interface TerminalState {
   editorScriptId: string | null;
   /** Indicator whose settings dialog is open (on the active chart). */
   indicatorSettings: { chartId: string; indicatorId: string } | null;
+  /** The terminal is phone-sized: the rails are closed and open over the chart. */
+  compact: boolean;
+  /** Rail open over the chart on phone-sized terminals. */
+  overlay: 'tools' | 'panels' | null;
   rangeRequest: { chartId: string; range: RangeId; nonce: number } | null;
   dateRequest: { chartId: string; time: number; nonce: number } | null;
 
@@ -144,7 +149,8 @@ export interface TerminalState {
   undo(): void;
   redo(): void;
   // Persistence.
-  save(thumbnail?: string): Promise<void>;
+  /** Resolves to false (after telling the user) when the storage refused the layout. */
+  save(thumbnail?: string): Promise<boolean>;
   saveAs(name: string, thumbnail?: string): Promise<void>;
   copyLayout(): Promise<void>;
   newLayout(): void;
@@ -157,12 +163,14 @@ export interface TerminalState {
   setPrefs(patch: Partial<Prefs>): void;
   /** Open a right-sidebar panel (showing the sidebar), or collapse it to the rail when it is already open. */
   togglePanel(id: RightPanelId): void;
+  /** Fold the open panel into the rail (on phones: close the sidebar). */
+  closePanel(): void;
   pushRecentSymbol(symbol: string): void;
   notify(text: string, kind?: Notice['kind']): void;
   markNoticesRead(): void;
   openSearch(mode?: SearchMode, initial?: string): void;
   closeSearch(): void;
-  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings' | 'indicatorsOpen' | 'indicatorSettings' | 'editorOpen' | 'editorScriptId' | 'settingsOpen' | 'alertDialog'>>): void;
+  setUi(patch: Partial<Pick<TerminalState, 'paletteOpen' | 'shortcutsOpen' | 'goToDateOpen' | 'layoutsOpen' | 'intervalBox' | 'drawingSettings' | 'indicatorsOpen' | 'indicatorSettings' | 'editorOpen' | 'editorScriptId' | 'settingsOpen' | 'alertDialog' | 'compact' | 'overlay'>>): void;
   /** Replace the drawings of a symbol (undoable). */
   setDrawings(symbol: string, drawings: Drawing[]): void;
   setActiveTool(type: string | null): void;
@@ -196,9 +204,15 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       if (autosaveTimer) clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(() => void get().save(), 1200);
     };
-    const persist = async (doc: LayoutDoc): Promise<void> => {
+    const persist = async (doc: LayoutDoc): Promise<boolean> => {
       set({ saveStatus: 'saving' });
-      await storage.save(doc);
+      try {
+        await storage.save(doc);
+      } catch {
+        set({ saveStatus: 'unsaved' });
+        get().notify('Layout not saved: storage is full or unavailable. Delete old layouts or export this one.', 'error');
+        return false;
+      }
       try {
         localStorage.setItem(LAST_LAYOUT_KEY, doc.id);
       } catch {
@@ -209,6 +223,7 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       get().setPrefs({ recentLayouts: recent });
       // Only mark saved when nothing changed while saving.
       if (get().layout.updatedAt === doc.updatedAt && get().layout.id === doc.id) set({ saveStatus: 'saved' });
+      return true;
     };
 
     return {
@@ -246,6 +261,8 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       },
       editorScriptId: null,
       indicatorSettings: null,
+      compact: false,
+      overlay: null,
       rangeRequest: null,
       dateRequest: null,
 
@@ -296,13 +313,12 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       async save(thumbnail) {
         const doc = { ...get().layout, ...(thumbnail ? { thumbnail } : {}) };
         if (thumbnail) set({ layout: doc });
-        await persist(doc);
+        return persist(doc);
       },
       async saveAs(name, thumbnail) {
         const doc: LayoutDoc = { ...get().layout, id: newId('l'), name, favorite: false, updatedAt: Date.now(), ...(thumbnail ? { thumbnail } : {}) };
         set({ layout: doc, past: [], future: [] });
-        await persist(doc);
-        get().notify(`Saved as “${name}”`, 'success');
+        if (await persist(doc)) get().notify(`Saved as “${name}”`, 'success');
       },
       async copyLayout() {
         const name = `${get().layout.name} (copy)`;
@@ -373,7 +389,17 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       },
       togglePanel(id) {
         const p = get().prefs;
+        if (get().compact) {
+          const close = get().overlay === 'panels' && p.rightPanel === id;
+          set({ overlay: close ? null : 'panels' });
+          if (!close) get().setPrefs({ rightPanel: id });
+          return;
+        }
         get().setPrefs(p.rightSidebar && p.rightPanel === id ? { rightPanel: null } : { rightSidebar: true, rightPanel: id });
+      },
+      closePanel() {
+        if (get().compact) set({ overlay: null });
+        else get().setPrefs({ rightPanel: null });
       },
       pushRecentSymbol(symbol) {
         const r = [symbol, ...get().prefs.recentSymbols.filter((s) => s !== symbol)].slice(0, 10);
@@ -404,17 +430,19 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
         commit({ ...layout, drawings: { ...(layout.drawings ?? {}), [symbol]: drawings.map((d) => structuredClone(d)) }, updatedAt: Date.now() });
       },
       setActiveTool(type) {
-        set({ activeTool: type });
+        // On phones the tools cover the chart: get out of the way once one is picked.
+        set({ activeTool: type, ...(type && get().overlay === 'tools' ? { overlay: null } : {}) });
       },
       setArmedAction(a) {
-        if (get().armedAction !== a) set({ armedAction: a });
+        if (get().armedAction !== a) set({ armedAction: a, ...(a && get().overlay === 'tools' ? { overlay: null } : {}) });
       },
       addIndicator(type, inputs = {}, index, source) {
         const { layout } = get();
         const slot = layout.charts[index ?? layout.active];
         const id = newId('i');
         if (!slot) return id;
-        get().updateChart({ indicators: [...(slot.indicators ?? []), { id, type, inputs: { ...inputs }, ...(source !== undefined ? { source } : {}) }] }, index);
+        const colors = distinctColors(type, slot.indicators ?? []);
+        get().updateChart({ indicators: [...(slot.indicators ?? []), { id, type, inputs: { ...inputs }, ...(colors ? { colors } : {}), ...(source !== undefined ? { source } : {}) }] }, index);
         return id;
       },
       saveScript({ id, name, source }) {

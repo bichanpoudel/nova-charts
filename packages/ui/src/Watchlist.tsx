@@ -57,7 +57,7 @@ const Row = memo(function Row({ adapter, symbol, active, onPick, onRemove }: { a
         <div className="truncate text-[15px] font-semibold">{symbol.split(':').pop()}</div>
         <div className="truncate text-[13px] text-muted">{q?.info.name ?? symbol.split(':')[0]}</div>
       </div>
-      <div className="text-right font-mono tabular-nums">
+      <div className="text-right tabular-nums">
         <div className="text-[15px]">{Number.isFinite(q?.last ?? NaN) ? formatPrice(q!.last, prec) : '—'}</div>
         <div className={cn('text-[13px]', !Number.isFinite(ch) ? 'text-muted' : up ? 'text-up' : 'text-down')}>
           {Number.isFinite(pct) ? `${up ? '+' : ''}${pct.toFixed(2)}%` : '—'}
@@ -122,7 +122,7 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
           </button>
         </Tip>
         <Tip label="Close panel" shortcut="Alt+W">
-          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover" onClick={() => s.setPrefs({ rightPanel: null })} aria-label="Close watchlist">
+          <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover" onClick={() => s.closePanel()} aria-label="Close watchlist">
             <IconClose size={20} />
           </button>
         </Tip>
@@ -158,9 +158,9 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
           </ul>
         </div>
       )}
-      <div className="flex items-center justify-between px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+      <div className="flex items-center justify-between px-3 py-1.5 text-[13px] text-muted">
         <span>Symbol</span>
-        <span>Last · Chg%</span>
+        <span>Last, change</span>
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto" role="list">
         {list.map((sym) => (

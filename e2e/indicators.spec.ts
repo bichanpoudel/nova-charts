@@ -129,7 +129,7 @@ test('star an indicator: it appears under Favourites', async ({ page }) => {
   await open(page);
   await page.getByTestId('indicators-button').click();
   await page.getByTestId('indicator-search').fill('supertrend');
-  const row = page.getByRole('option').first();
+  const row = page.getByRole('list', { name: 'Indicators' }).getByRole('listitem').first();
   await row.hover();
   await row.getByTestId('indicator-fav').click();
   await page.getByTestId('indicator-search').fill('');

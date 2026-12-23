@@ -6,7 +6,7 @@ import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { chartRegistry, drawingRegistry } from '../chart/registry';
 import { IconChevronRight, IconSearch, IconStar } from '../icons';
 import { Tip } from '../primitives';
-import { cn, shortcutLabel } from '../utils';
+import { cn, moveMenuFocus, shortcutLabel } from '../utils';
 
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 import { ALL_EMOJI, EMOJI_GROUPS, SYMBOLS } from './emoji';
@@ -98,8 +98,8 @@ function CategoryButton({ cat }: { cat: (typeof CATEGORIES)[number] }): JSX.Elem
           {/* The fly-out arrow shows on hover, as its own target on the right edge. */}
           <button
             type="button"
-            aria-label={`${cat.label} tools`}
-            className="absolute -right-1.5 top-1/2 inline-flex h-7 w-3.5 -translate-y-1/2 items-center justify-center rounded-sm text-muted opacity-0 transition-opacity hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:text-accent data-[state=open]:opacity-100"
+            aria-label={cat.label.includes('tools') ? cat.label : `${cat.label} tools`}
+            className="absolute -right-1.5 top-1/2 inline-flex h-7 w-3.5 -translate-y-1/2 nv-reveal items-center justify-center rounded-sm text-muted opacity-0 transition-opacity hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:text-accent data-[state=open]:opacity-100"
             data-testid={`tool-flyout-${cat.id}`}
           >
             <IconChevronRight size={11} />
@@ -136,7 +136,7 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
   };
   return (
     <div className="flex max-h-[calc(var(--radix-popover-content-available-height,85vh)-4px)] flex-col">
-      <div className="overflow-y-auto py-1" role="menu">
+      <div className="overflow-y-auto py-1" role="menu" onKeyDown={moveMenuFocus}>
         {groups.map(([g, list], gi) => (
           <div key={g || 'all'}>
             {gi > 0 && <div className="mx-3 my-1 h-px bg-line" role="separator" />}
@@ -165,7 +165,7 @@ function ToolList({ cat, onPick }: { cat: ToolCategoryId; onPick: (d: ToolDefini
                       type="button"
                       aria-label={favs.includes(t.type) ? `Remove ${t.label} from favourites` : `Add ${t.label} to favourites`}
                       aria-pressed={favs.includes(t.type)}
-                      className={cn('rounded-sm p-0.5', favs.includes(t.type) ? 'text-warn' : 'text-muted opacity-0 group-hover:opacity-100')}
+                      className={cn('rounded-sm p-0.5', favs.includes(t.type) ? 'text-warn' : 'nv-reveal text-muted opacity-0 focus-visible:opacity-100 group-hover:opacity-100')}
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleFav(t.type);
@@ -302,9 +302,12 @@ function ToolSearch(): JSX.Element {
   const [q, setQ] = useState('');
   const results = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const tools = allTools().filter((t) => t.mode !== 'cursor');
-    return (needle ? tools.filter((t) => `${t.label} ${t.group ?? ''}`.toLowerCase().includes(needle)) : tools).slice(0, 60);
-  }, [q]);
+    // The cursor styles live in their own fly-out; everything here draws something.
+    const tools = allTools().filter((t) => t.category !== 'cursors');
+    return needle ? tools.filter((t) => `${t.label} ${t.group ?? ''}`.toLowerCase().includes(needle)) : tools;
+    // Tools are registered when the first chart mounts, after this button: look them up again on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, open]);
   const pick = (def: ToolDefinition): void => {
     const s = api.getState();
     s.setPrefs({ lastTool: { ...s.prefs.lastTool, [def.category]: def.type } });
@@ -322,7 +325,7 @@ function ToolSearch(): JSX.Element {
         </Popover.Trigger>
       </Tip>
       <Popover.Portal>
-        <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={8} className="nv-menu flex max-h-[min(560px,calc(100vh-24px))] w-80 flex-col p-0">
+        <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={8} className="nv-menu flex max-h-[min(560px,calc(100vh-24px))] w-80 flex-col p-0" onKeyDown={moveMenuFocus}>
           <div className="relative border-b border-line p-2">
             <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input
@@ -336,7 +339,7 @@ function ToolSearch(): JSX.Element {
               data-testid="tool-search-input"
             />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto py-1" role="menu">
+          <div className="min-h-0 flex-1 overflow-y-auto py-1" role={results.length ? 'menu' : undefined}>
             {results.map((t) => {
               const sc = toolShortcut(t, overrides);
               return (
@@ -364,6 +367,7 @@ export function LeftToolbar(): JSX.Element {
   const drawings = useTerminal((s) => s.layout.drawings?.[activeChart(s).symbol]) ?? NO_DRAWINGS;
   const nInd = useTerminal((s) => activeChart(s).indicators?.length ?? 0);
   const armed = useTerminal((s) => s.armedAction);
+  const compact = useTerminal((s) => s.compact);
   const indicatorsHidden = useTerminal((s) => !!s.indicatorsOff[activeChart(s).id]);
   const s = api.getState();
   const mgr = (): ReturnType<typeof drawingRegistry.get> => drawingRegistry.get(activeChart(api.getState()).id);
@@ -386,7 +390,7 @@ export function LeftToolbar(): JSX.Element {
     s.notify(`Removed ${n} drawing${n > 1 ? 's' : ''} (Ctrl+Z to undo)`, 'success');
   };
   return (
-    <nav aria-label="Drawing tools" className="flex w-14 shrink-0 flex-col items-center gap-px overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0" style={{ ['--rb' as string]: 'clamp(32px, calc((100dvh - 190px) / 20), 38px)', ['--ri' as string]: 'clamp(22px, calc(var(--rb) - 8px), 28px)' }} data-testid="left-toolbar">
+    <nav aria-label="Drawing tools" className={cn('flex w-14 shrink-0 flex-col items-center gap-px overflow-y-auto overflow-x-hidden border-r border-line bg-surface py-2 [&>*]:shrink-0', compact && 'absolute inset-y-0 left-0 z-20 shadow-lg')} style={{ ['--rb' as string]: compact ? '42px' : 'clamp(32px, calc((100dvh - 190px) / 20), 38px)', ['--ri' as string]: 'clamp(22px, calc(var(--rb) - 8px), 28px)' }} data-testid="left-toolbar">
       <ToolSearch />
       <Divider />
       {CATEGORIES.map((c, i) => (
