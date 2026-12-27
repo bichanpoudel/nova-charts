@@ -79,14 +79,19 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
   useEffect(() => {
     if (!search.open) return;
     const key = `${query}|${tab}|${exchange}`;
+    let live = true;
     const t = setTimeout(() => {
       void runSearch().then((r) => {
+        if (!live) return; // a slow answer to an earlier query
         setResults(r);
         setResultsKey(key);
         setSel(0);
       });
     }, 90);
-    return () => clearTimeout(t);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
     // runSearch is derived from these inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adapter, query, tab, exchange, search.open]);

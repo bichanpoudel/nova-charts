@@ -3,13 +3,13 @@ import type { DataAdapter, SymbolInfo } from '@nova-charts/data';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi } from 'zustand';
 import { BottomBar } from './BottomBar';
-import { resolveDisplayZone } from './time-zone';
 
 import { ErrorBoundary } from './ErrorBoundary';
 import { PhoneBar } from './PhoneBar';
 import { ChartView } from './chart/ChartView';
 import { chartRegistry, drawingRegistry } from './chart/registry';
-import { CommandPalette, GoToDateDialog, ShortcutsDialog } from './dialogs';
+import { LazyDialogs, LazyEditor } from './LazyDialogs';
+import { Toast } from './Toast';
 import { type Command } from './commands';
 
 import { Tip, TooltipProvider } from './primitives';
@@ -25,22 +25,17 @@ import { layoutThumbnail } from './topbar/thumbnail';
 
 import { snapshotCanvas } from './topbar/snapshot';
 
-import { SymbolSearchDialog } from './topbar/SymbolSearch';
 import { TopBar } from './TopBar';
 import { allTools } from '@nova-charts/drawings';
-import { DrawingSettingsDialog } from './drawings/DrawingSettings';
 import { FavoritesBar, LeftToolbar } from './drawings/LeftToolbar';
 import { toolShortcut } from './drawings/tool-shortcut';
 
-import { IndicatorSettingsDialog, IndicatorsDialog } from './indicators/IndicatorDialogs';
-import { useScriptRegistry } from './indicators/scripts';
+import { useScriptRegistry } from './indicators/script-loader';
 import { AppDialogHost } from './AppDialog';
 import { BrandMark, IconChevronRight } from './icons';
 import { RightSidebar } from './RightSidebar';
 import { isSafeSymbol, isValidInterval } from './state/sanitize';
-import { ChartSettingsDialog } from './ChartSettings';
-import { AlertEngine, AlertsDialog } from './alerts';
-import { PapayaEditor } from './indicators/PapayaEditor';
+import { AlertEngine } from './alerts';
 
 export interface TerminalProps {
   adapter: DataAdapter;
@@ -78,15 +73,16 @@ function isTyping(t: EventTarget | null): boolean {
 function Shell({ adapter, storage, brand, commands, attribution = true }: { adapter: DataAdapter; storage: LayoutStorage; brand: ReactNode; commands?: Command[]; attribution?: boolean }): JSX.Element {
   useScriptRegistry();
   const api = useTerminalApi();
-  const layout = useTerminal((s) => s.layout);
+  // Not the whole layout: drawing edits and renames would render every chart and toolbar.
+  const charts = useTerminal((s) => s.layout.charts);
+  const active = useTerminal((s) => s.layout.active);
+  const grid = useTerminal((s) => s.layout.grid);
   const theme = useTerminal((s) => s.prefs.theme);
   const leftToolbar = useTerminal((s) => s.prefs.leftToolbar);
   const rightSidebar = useTerminal((s) => s.prefs.rightSidebar);
-  const clockZone = useTerminal((s) => s.prefs.clockZone);
-  const toast = useTerminal((s) => s.toast);
   const compact = useTerminal((s) => s.compact);
   const overlay = useTerminal((s) => s.overlay);
-  const chart = useTerminal(activeChart);
+  const symbol = useTerminal((s) => activeChart(s).symbol);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [info, setInfo] = useState<SymbolInfo | null>(null);
@@ -113,14 +109,14 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
 
   useEffect(() => {
     let alive = true;
-    adapter.resolveSymbol(chart.symbol).then(
+    adapter.resolveSymbol(symbol).then(
       (i) => alive && setInfo(i),
       () => alive && setInfo(null),
     );
     return () => {
       alive = false;
     };
-  }, [adapter, chart.symbol]);
+  }, [adapter, symbol]);
 
   const toggleFullscreen = useCallback(() => {
     const el = rootRef.current;
@@ -269,8 +265,7 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
     return () => window.removeEventListener('keydown', onKey);
   }, [api, toggleFullscreen]);
 
-  const { rows, cols } = gridShape(layout.grid);
-  const displayZone = clockZone === 'local' ? Intl.DateTimeFormat().resolvedOptions().timeZone : resolveDisplayZone(clockZone, info);
+  const { rows, cols } = gridShape(grid);
 
   return (
     <div ref={rootRef} className={cn('nv-terminal flex h-full min-h-0 flex-col bg-bg text-fg', fullscreen && 'fixed inset-0 z-40')} data-testid="terminal">
@@ -283,9 +278,9 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
           style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
           aria-label="Charts"
         >
-          {layout.charts.map((c, i) => (
+          {charts.map((c, i) => (
             <ErrorBoundary key={c.id} name="This chart">
-              <ChartView slot={c} index={i} active={i === layout.active} showFrame={layout.charts.length > 1} adapter={adapter} theme={theme} attribution={attribution && i === 0} />
+              <ChartView slot={c} index={i} active={i === active} showFrame={charts.length > 1} adapter={adapter} theme={theme} attribution={attribution && i === 0} />
             </ErrorBoundary>
           ))}
         </main>
@@ -327,35 +322,17 @@ function Shell({ adapter, storage, brand, commands, attribution = true }: { adap
         </ErrorBoundary>
       </div>
       <ErrorBoundary name="The script editor">
-        <PapayaEditor />
+        <LazyEditor />
       </ErrorBoundary>
       <FavoritesBar />
-      <DrawingSettingsDialog />
-      <IndicatorsDialog />
-      <IndicatorSettingsDialog />
+      <LazyDialogs adapter={adapter} storage={storage} info={info} {...(commands ? { commands } : {})} />
       <AppDialogHost />
-      <ChartSettingsDialog />
-      <AlertsDialog />
       <AlertEngine adapter={adapter} />
       <BottomBar info={info} />
       {compact && <PhoneBar />}
-      <SymbolSearchDialog adapter={adapter} />
-      <CommandPalette adapter={adapter} storage={storage} {...(commands ? { extraCommands: commands } : {})} />
-      <ShortcutsDialog />
-      <GoToDateDialog displayZone={displayZone} />
       <OpenLayoutDialog storage={storage} />
       <IntervalTypeBox />
-      <div aria-live="polite" className={cn('pointer-events-none fixed right-4 z-[80] max-w-[calc(100vw-32px)]', compact ? 'bottom-28' : 'bottom-12')}>
-        {toast && (
-          <div
-            role="status"
-            data-testid="toast"
-            className={cn('rounded-md border bg-raised px-3 py-2 text-[15px] shadow-lg', toast.kind === 'error' ? 'border-down' : toast.kind === 'success' ? 'border-up' : 'border-line')}
-          >
-            {toast.text}
-          </div>
-        )}
-      </div>
+      <Toast />
     </div>
   );
 }

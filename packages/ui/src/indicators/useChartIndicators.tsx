@@ -1,38 +1,38 @@
 import type { Chart } from '@nova-charts/core';
-import { IndicatorManager, onIndicatorsChange, registerBuiltInIndicators, type IndicatorInstance, type IndicatorLegendRow } from '@nova-charts/indicators';
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { getIndicator } from '@nova-charts/indicators';
-import { IconChevronDown, IconChevronRight, IconEyeOff } from '../icons';
+import { getIndicator, IndicatorManager, onIndicatorsChange, registerBuiltInIndicators, type IndicatorInstance } from '@nova-charts/indicators';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { IconEyeOff } from '../icons';
 import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';
-import { LegendRow, type PaneControls } from './LegendRow';
+import { OverlayLegends, PaneLegends, type PaneActions } from './IndicatorLegends';
+import { legendState, reuseRows } from './legend-rows';
 import { managers } from './registry';
-import { ensureScriptIndicator } from './scripts';
+import { ensureScripts } from './script-loader';
 
 const NONE: IndicatorInstance[] = [];
 function sync(mgr: IndicatorManager, list: readonly IndicatorInstance[]): void {
-  for (const i of list) if (i.source !== undefined && i.type.startsWith('papaya:')) ensureScriptIndicator(i.type, i.source);
+  ensureScripts(list);
   mgr.set(list);
 }
 
 /**
  * Owns the chart's IndicatorManager: keeps it in step with `slot.indicators` and
  * renders legends (overlay rows for the chart header, one block per indicator pane).
+ * Legend values change with every crosshair move, so they live outside React state and
+ * only the legend components follow them.
  */
 export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slot: ChartSlot, index: number): { overlayLegend: JSX.Element | null; paneLegends: JSX.Element | null; maximized: boolean } {
   const api = useTerminalApi();
   const indexRef = useRef(index);
   indexRef.current = index;
   const mgrRef = useRef<IndicatorManager | null>(null);
-  const [rows, setRows] = useState<IndicatorLegendRow[]>([]);
-  const [tops, setTops] = useState<number[]>([]);
+  const [legends] = useState(legendState);
   const crossIndex = useRef<number | null>(null);
   const off = useTerminal((s) => !!s.indicatorsOff[slot.id]);
   const offRef = useRef(off);
   offRef.current = off;
   const listRef = useRef<readonly IndicatorInstance[]>(NONE);
   listRef.current = slot.indicators ?? NONE;
-  const raf = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
   const [maxId, setMaxId] = useState<string | null>(null);
 
@@ -43,17 +43,17 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
     const mgr = new IndicatorManager(chart);
     mgrRef.current = mgr;
     managers.set(slot.id, mgr);
+    let raf = 0;
     const refresh = (): void => {
-      cancelAnimationFrame(raf.current);
-      raf.current = requestAnimationFrame(() => {
-        setRows(mgr.legend(crossIndex.current));
-        const t: number[] = [];
-        for (let i = 0; i < chart.paneCount(); i++) t.push(chart.paneTop(i));
-        setTops((prev) => (prev.length === t.length && prev.every((v, i) => v === t[i]) ? prev : t));
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        legends.rows.set(reuseRows(legends.rows.get(), mgr.legend(crossIndex.current)));
+        legends.tops.set(paneTops(chart));
       });
     };
     const offs = [
       chart.on('crosshairMove', (e) => {
+        if (crossIndex.current === e.index) return;
         crossIndex.current = e.index;
         refresh();
       }),
@@ -70,12 +70,13 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       // A script was edited or a definition replaced: rebuild affected indicators.
       onIndicatorsChange(() => {
         sync(mgr, offRef.current ? NONE : listRef.current);
+        setMaxId(mgr.maximizedId());
         refresh();
       }),
     ];
     return () => {
       offs.forEach((f) => f());
-      cancelAnimationFrame(raf.current);
+      cancelAnimationFrame(raf);
       mgr.destroy();
       managers.delete(slot.id);
       mgrRef.current = null;
@@ -89,13 +90,10 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
     const chart = chartRef.current;
     if (!mgr || !chart) return;
     sync(mgr, off ? NONE : (list ?? NONE));
-    setRows(mgr.legend(crossIndex.current));
+    setMaxId(mgr.maximizedId());
+    legends.rows.set(reuseRows(legends.rows.get(), mgr.legend(crossIndex.current)));
     // Pane positions are only final after the chart lays out on its next frame.
-    const measure = (): void => {
-      const t: number[] = [];
-      for (let i = 0; i < chart.paneCount(); i++) t.push(chart.paneTop(i));
-      setTops((prev) => (prev.length === t.length && prev.every((v, i) => v === t[i]) ? prev : t));
-    };
+    const measure = (): void => legends.tops.set(paneTops(chart));
     measure();
     let r2 = 0;
     const r1 = requestAnimationFrame(() => {
@@ -106,10 +104,35 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       cancelAnimationFrame(r1);
       cancelAnimationFrame(r2);
     };
-  }, [list, chartRef, off]);
+  }, [list, chartRef, off, legends]);
 
-  const overlays = rows.filter((r) => r.overlay);
-  const panes = rows.filter((r) => !r.overlay);
+  const actions = useMemo<PaneActions>(
+    () => ({
+      move(id, dir) {
+        // Reorder the instance list: swap with the neighbouring pane indicator (overlays keep their place).
+        const cur = listRef.current;
+        const isPane = (i: IndicatorInstance): boolean => getIndicator(i.type)?.overlay === false;
+        const order = cur.filter(isPane).map((i) => i.id);
+        const at = order.indexOf(id);
+        const to = at + dir;
+        if (at < 0 || to < 0 || to >= order.length) return;
+        [order[at], order[to]] = [order[to]!, order[at]!];
+        let k = 0;
+        const next = cur.map((i) => {
+          if (!isPane(i)) return i;
+          const want = order[k++];
+          return cur.find((x) => x.id === want) ?? i;
+        });
+        api.getState().updateChart({ indicators: next }, indexRef.current);
+      },
+      toggleMaximize(id) {
+        mgrRef.current?.toggleMaximize(id);
+        setMaxId(mgrRef.current?.maximizedId() ?? null);
+      },
+    }),
+    [api],
+  );
+
   const total = list?.length ?? 0;
   if (off && total > 0) {
     return {
@@ -129,67 +152,18 @@ export function useChartIndicators(chartRef: MutableRefObject<Chart | null>, slo
       maximized: false,
     };
   }
+  if (total === 0) return { overlayLegend: null, paneLegends: null, maximized: false };
   // A maximized pane hides the others: show only its legend (the header is hidden by the caller).
-  const maximized = !!maxId && mgrRef.current?.maximizedId() === maxId && rows.some((r) => r.id === maxId);
-  const paneIds = rows.filter((r) => !r.overlay).sort((a, b) => a.paneIndex - b.paneIndex).map((r) => r.id);
-  const movePane = (id: string, dir: -1 | 1): void => {
-    // Reorder the instance list: swap with the neighbouring pane indicator (overlays keep their place).
-    const cur = list ?? NONE;
-    const isPane = (i: IndicatorInstance): boolean => getIndicator(i.type)?.overlay === false;
-    const order = cur.filter(isPane).map((i) => i.id);
-    const at = order.indexOf(id);
-    const to = at + dir;
-    if (at < 0 || to < 0 || to >= order.length) return;
-    [order[at], order[to]] = [order[to]!, order[at]!];
-    let k = 0;
-    const next = cur.map((i) => {
-      if (!isPane(i)) return i;
-      const want = order[k++];
-      return cur.find((x) => x.id === want) ?? i;
-    });
-    api.getState().updateChart({ indicators: next }, index);
-  };
-  const controls = (id: string): PaneControls => {
-    const at = paneIds.indexOf(id);
-    return {
-      canUp: at > 0,
-      canDown: at >= 0 && at < paneIds.length - 1,
-      maximized: mgrRef.current?.maximizedId() === id,
-      move: (dir) => movePane(id, dir),
-      maximize: () => {
-        mgrRef.current?.toggleMaximize(id);
-        setMaxId(mgrRef.current?.maximizedId() ?? null);
-        setRows(mgrRef.current?.legend(crossIndex.current) ?? []);
-      },
-    };
-  };
+  const maximized = !!maxId && !!list?.some((i) => i.id === maxId);
   return {
-    overlayLegend: overlays.length ? (
-      <div className="flex flex-col items-start">
-        {!collapsed && overlays.map((r) => <LegendRow key={r.id} row={r} chartId={slot.id} index={index} />)}
-        {overlays.length > 1 || collapsed ? (
-          <button
-            type="button"
-            className="pointer-events-auto mt-0.5 inline-flex h-7 items-center gap-1 rounded-sm px-1 text-[13px] text-muted hover:bg-hover hover:text-fg"
-            onClick={() => setCollapsed(!collapsed)}
-            aria-expanded={!collapsed}
-            data-testid="legend-collapse"
-          >
-            {collapsed ? <IconChevronRight size={16} /> : <IconChevronDown size={16} />}
-            {collapsed ? `${overlays.length} indicators` : 'Collapse'}
-          </button>
-        ) : null}
-      </div>
-    ) : null,
-    paneLegends: panes.length ? (
-      <>
-        {panes.filter((r) => !maximized || r.id === maxId).map((r) => (
-          <div key={r.id} className="nv-halo pointer-events-none absolute left-2 z-[1] max-w-[calc(100%-90px)] overflow-hidden" style={{ top: (tops[r.paneIndex] ?? 0) + 4 }}>
-            <LegendRow row={r} chartId={slot.id} index={index} pane={controls(r.id)} />
-          </div>
-        ))}
-      </>
-    ) : null,
+    overlayLegend: <OverlayLegends state={legends} chartId={slot.id} index={index} collapsed={collapsed} onCollapse={setCollapsed} />,
+    paneLegends: <PaneLegends state={legends} chartId={slot.id} index={index} maxId={maximized ? maxId : null} actions={actions} />,
     maximized,
   };
+}
+
+function paneTops(chart: Chart): number[] {
+  const t: number[] = [];
+  for (let i = 0; i < chart.paneCount(); i++) t.push(chart.paneTop(i));
+  return t;
 }
