@@ -213,3 +213,17 @@ Screens reviewed on desktop, tablet and phone in both themes, each with an axe-c
 | `BRAND.version` said 1.0.0 | Synced | `scripts/checks/version.test.ts` |
 
 Known and left alone: plot values in legends and the data window use the plot's own colour, which can fall below 4.5:1; the fly-out arrows on the drawing rail are 14 px wide.
+
+## Speed and new look (after 1.2.0)
+
+| Defect | Fix | Regression test |
+| --- | --- | --- |
+| Every live tick recomputed every indicator over all bars, hidden ones too | Tail updates for definitions marked `incremental` | `tail.test.ts` (equal to a full run) |
+| Some indicators read the store's spare capacity after an append | Inputs trimmed to the data | `tail.test.ts` |
+| Axis ticks showed from under the two-line price label | Labels are placed first, touching ticks are skipped | `axis-labels.test.ts` |
+| Date ranges were applied to the previous interval's bars | The range waits for its own bars | `e2e/loading.spec.ts` "a date range waits…" |
+| Live ticks used the previous chart style | Live handler reads the current style | `e2e/loading.spec.ts` "…Heikin Ashi" |
+| Compare overlays kept the old interval's bars | Reload with the main series | `e2e/loading.spec.ts` "compare overlays reload…" |
+| A slow layout load replaced a newer one; edits before a switch were lost | Request order check, save before switching | `store-races.test.ts` |
+
+Known and left alone: Papaya scripts, Ichimoku and ZigZag still recompute fully on a tick; stale-result guards in symbol and watchlist search have no test of their own.

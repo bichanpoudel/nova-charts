@@ -17,6 +17,24 @@ describe('lazy parts', () => {
     expect(n).toBe(2);
   });
 
+  it('an open that joins a failing background download gets its own attempt', async () => {
+    let n = 0;
+    const View = (): null => null;
+    const p = lazyPart(() => (n++ ? Promise.resolve(View) : Promise.reject(new Error('offline'))));
+    const background = p.load().catch(() => 'failed');
+    // What React does on first render of a lazy component.
+    const l = p.View as unknown as { _init(x: unknown): unknown; _payload: unknown };
+    let waiting: unknown;
+    try {
+      l._init(l._payload);
+    } catch (thenable) {
+      waiting = thenable;
+    }
+    expect(await background).toBe('failed');
+    expect(await (waiting as Promise<{ default: unknown }>)).toEqual({ default: View });
+    expect(n).toBe(2);
+  });
+
   it('keys pressed before a dialog arrives are text, edits or shortcuts', () => {
     const key = (k: string, mod = false, altGraph = false) => pendingKey({ key: k, ctrlKey: mod, metaKey: false, altGraph });
     expect(key('r')).toEqual({ kind: 'text', text: 'r' });

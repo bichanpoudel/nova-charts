@@ -39,7 +39,14 @@ export function lazyPart<P>(importer: () => Promise<ComponentType<P>>): LazyPart
       const now = loaded;
       // React resolves a thenable that calls back immediately without suspending.
       if (now) return { then: (done: (m: { default: ComponentType<P> }) => void) => done({ default: now }) } as unknown as Promise<{ default: ComponentType<P> }>;
-      return load().then((c) => ({ default: c }));
+      // Joined a background download that fails: this open still gets an attempt of its own.
+      const joined = pending !== null;
+      return load()
+        .catch((e: unknown) => {
+          if (joined) return load();
+          throw e;
+        })
+        .then((c) => ({ default: c }));
     }) as unknown as ComponentType<P>;
   let view = create();
   return {

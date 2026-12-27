@@ -28,10 +28,11 @@
 | Brushes and icons | done: sticky brushes, two-handle stroke editing, layered tool icons (outline / fill / tint) with redrawn position, forecasting, volume, arc and curve icons; consistent 1.5 px icon weight across both rails | `drawings.test.ts`, `e2e/drawings.spec.ts` |
 | Final UI pass | done: scripted tour of 86 screens in both themes reviewed; toolbar sizing that fits 768 px screens; right sidebar hide/show tabs; placeholder menu items replaced; Papaya editor caret and selection; design-token guard test | `scripts/checks/fast-refresh.test.ts`, `e2e/papaya.spec.ts`, `e2e/indicators.spec.ts` |
 | 1.2.0 release | done: phone layout, readable accents in every colour theme, consistent selection style, crash isolation, failed-save and failed-load handling, distinct overlay colours, keyboard and tool search fixes | `e2e/phone.spec.ts`, `contrast.test.ts`, `store.test.ts`, [AUDIT.md](AUDIT.md) |
+| Speed and new look (unreleased) | done: neutral look with thin icons and blue accent, grouped quick search, indicators dialog with short names, tail updates for live indicators, on-demand dialogs and panels, fewer React renders, date range fix | `tail.test.ts`, `axis-labels.test.ts`, `e2e/polish.spec.ts`, `e2e/loading.spec.ts`, [AUDIT.md](AUDIT.md) |
 | Next | indicator-based alerts, server-side alerts, order entry hooks, indicator-on-indicator | |
 | 5, 8–13 | pending | |
 
-Test counts: 158 unit, 67 browser; lint clean; all dependencies permissive; core 35.4 KB gzip.
+Test counts: 187 unit, 77 browser; lint clean; all dependencies permissive; core 36.2 KB gzip, demo initial JS 219 KB gzip.
 
 
 ## Phase 1 — core: done

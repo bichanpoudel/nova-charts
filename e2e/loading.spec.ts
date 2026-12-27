@@ -58,3 +58,39 @@ test('a chart switched to Heikin Ashi keeps Heikin Ashi bars on live ticks', asy
   });
   expect(open0).toBeCloseTo(want!, 4);
 });
+
+test('a date range waits for its own bars, and a second click returns to it', async ({ page }) => {
+  await page.goto('/?symbol=NYSX:ACME&interval=1h&live=0');
+  await page.waitForFunction(() => window.__nova?.ready === true, undefined, { timeout: 30_000 });
+  const days = (): Promise<number> =>
+    page.evaluate(() => {
+      const c = window.__nova!.chart;
+      const { from, to } = c.timeScale().visibleBars();
+      const t = c.mainSeries()!.store.time;
+      // The bar at the left edge is only partly in view and can be from the session before.
+      return (t[to]! - t[from + 1]!) / 86_400_000;
+    });
+  for (const [id, interval, span] of [['5D', '5m', 5], ['1D', '1m', 1], ['1M', '30m', 30]] as const) {
+    await page.getByTestId(`range-${id}`).click();
+    await expect.poll(() => page.evaluate(() => window.__nova!.api.getState().layout.charts[0]!.interval)).toBe(interval);
+    await expect.poll(days, { message: id }).toBeLessThanOrEqual(span + 0.01);
+    // Weekends and closed hours can shorten the first day, never most of the range.
+    await expect.poll(days, { message: id }).toBeGreaterThan(span * 0.2);
+  }
+  await page.evaluate(() => window.__nova!.chart.timeScale().fitContent());
+  await page.getByTestId('range-1M').click();
+  await expect.poll(days).toBeLessThanOrEqual(30.01);
+});
+
+test('compare overlays reload when the interval changes', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.__nova!.api.getState().updateChart({ compare: ['NOVX:ETHUSD'] }));
+  const step = (): Promise<number> =>
+    page.evaluate(() => {
+      const s = window.__nova!.chart.pane(0)!.series.find((x) => x.options.title === 'ETHUSD')?.store;
+      return s && s.length > 1 ? s.time[s.length - 1]! - s.time[s.length - 2]! : 0;
+    });
+  await expect.poll(step).toBe(60_000);
+  await page.evaluate(() => window.__nova!.api.getState().updateChart({ interval: '1h' }));
+  await expect.poll(step).toBe(3_600_000);
+});

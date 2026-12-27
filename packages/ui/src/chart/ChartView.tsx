@@ -97,7 +97,9 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
   const [styleNote, setStyleNote] = useState<string | null>(null);
   const [countOverride, setCountOverride] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const pendingRange = useRef<ReturnType<typeof rangeInfo>['id'] | null>(null);
+  const pendingRange = useRef<{ id: ReturnType<typeof rangeInfo>['id']; need: number } | null>(null);
+  /** What the bars on the chart were requested as: a range must wait until its own bars are here. */
+  const loaded = useRef({ symbol: '', interval: '', count: 0 });
   const pendingDate = useRef<number | null>(null);
   const [menuRegion, setMenuRegion] = useState<{ region: HitRegion; price: number | null; drawingId: string | null } | null>(null);
 
@@ -220,6 +222,7 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
         }
         rawRef.current = new BarStore();
         rawRef.current.setColumns(bars);
+        loaded.current = { symbol: slot.symbol, interval: slot.interval, count };
         setInfo(si);
         setLoad({ kind: 'ready' });
         const onBar = (b: Bar): void => {
@@ -308,8 +311,11 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
     volRef.current?.applyOptions({ visible: info.hasVolume && api.getState().prefs.chart.showVolume });
     chart.setBarShading(slot.extendedHours ? extendedHoursPredicate(info) : null);
     chart.applyOptions({ interval: slot.interval.endsWith('T') ? undefined : slot.interval, ariaLabel: `${info.name}, ${slot.interval} chart` });
-    if (pendingRange.current) {
-      applyRange(chart, pendingRange.current);
+    const want = pendingRange.current;
+    const got = loaded.current;
+    // This also runs when the interval changes, while the previous interval's bars are still loaded.
+    if (want && got.symbol === slot.symbol && got.interval === rangeInfo(want.id).interval && got.count >= want.need) {
+      applyRange(chart, want.id);
       pendingRange.current = null;
     }
     if (pendingDate.current !== null) {
@@ -318,7 +324,7 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
     }
     const st = mainRef.current?.store;
     if (st && st.length > 0) readout.set({ bar: st.last() ?? null, prev: st.length > 1 ? st.close[st.length - 2]! : null });
-  }, [load, info, renderStyled, slot.extendedHours, slot.interval, api, readout]);
+  }, [load, info, renderStyled, slot.symbol, slot.extendedHours, slot.interval, api, readout]);
 
   // The first chart is up (or cannot be): fetch the code of dialogs and panels in the background.
   useEffect(() => {
@@ -375,8 +381,8 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
     if (!rangeRequest || rangeRequest.chartId !== slot.id) return;
     const r = rangeInfo(rangeRequest.range);
     const need = barsForRange(r.id);
-    pendingRange.current = r.id;
-    if (r.interval !== slot.interval || need > rawRef.current.length) {
+    pendingRange.current = { id: r.id, need };
+    if (r.interval !== slot.interval || loaded.current.interval !== r.interval || need > loaded.current.count) {
       setCountOverride(need);
       if (r.interval !== slot.interval) api.getState().updateChart({ interval: r.interval }, index);
     } else if (chartRef.current) {
@@ -401,7 +407,11 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
   }, [dateRequest?.nonce]);
 
   // Reset the count override when symbol/interval change by the user.
-  useEffect(() => setCountOverride((c) => (pendingRange.current ? c : null)), [slot.symbol, slot.interval]);
+  useEffect(() => {
+    // A range still waiting for its bars is dropped when another interval is picked.
+    if (pendingRange.current && rangeInfo(pendingRange.current.id).interval !== slot.interval) pendingRange.current = null;
+    setCountOverride((c) => (pendingRange.current ? c : null));
+  }, [slot.symbol, slot.interval]);
 
   // ---- context menu ---------------------------------------------------------------------
   const onContextMenu = (e: React.MouseEvent): void => {
