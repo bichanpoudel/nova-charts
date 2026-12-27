@@ -1,7 +1,7 @@
 import type { DataAdapter, ExchangeInfo, SymbolSearchResult, SymbolType } from '@nova-charts/data';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { IconClose, IconHistory, IconSearch } from '../icons';
-import { Highlight, Kbd, Modal } from '../primitives';
+import { Highlight, KeyHints, Modal } from '../primitives';
 import { cn } from '../utils';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 
@@ -15,6 +15,12 @@ const TABS: ReadonlyArray<{ id: SymbolType | 'all'; label: string }> = [
   { id: 'index', label: 'Indices' },
   { id: 'bond', label: 'Bonds' },
   { id: 'economy', label: 'Economy' },
+];
+
+const HINTS = [
+  { keys: ['↑', '↓'], label: 'move' },
+  { keys: ['Enter'], label: 'select' },
+  { keys: ['Esc'], label: 'close' },
 ];
 
 const TYPE_LABEL: Record<SymbolType, string> = {
@@ -219,7 +225,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
               aria-selected={i === sel}
               onMouseEnter={() => setSel(i)}
               onClick={() => choose(r)}
-              className={cn('flex h-12 cursor-pointer items-center gap-3 rounded-md px-2', i === sel && 'bg-hover')}
+              className="nv-row h-12"
             >
               <SymbolAvatar ticker={r.ticker} recent={i < recentCount} />
               <span className="w-20 shrink-0 truncate font-semibold sm:w-28">
@@ -237,18 +243,7 @@ export function SymbolSearchDialog({ adapter }: { adapter: DataAdapter }): JSX.E
           </div>
         ))}
       </div>
-      <div className="hidden gap-4 border-t border-line px-4 py-2.5 text-[13px] text-muted sm:flex">
-        <span>
-          <Kbd>↑</Kbd> <Kbd>↓</Kbd> navigate
-        </span>
-        <span>
-          <Kbd>Enter</Kbd> select
-        </span>
-        <span>
-          <Kbd>Esc</Kbd> close
-        </span>
-        <span className="ml-auto">Simply start typing on the chart to search</span>
-      </div>
+      <KeyHints hints={HINTS}>Start typing on the chart to search</KeyHints>
     </Modal>
   );
 }

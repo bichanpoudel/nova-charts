@@ -54,7 +54,7 @@ export function AppDialogHost(): JSX.Element {
           />
         )}
         <div className="mt-1 flex justify-end gap-2">
-          <button type="button" className="h-10 rounded-md border border-line px-4 hover:bg-hover" onClick={() => close(req?.kind === 'confirm' ? false : null)}>
+          <button type="button" className="nv-btn" onClick={() => close(req?.kind === 'confirm' ? false : null)}>
             Cancel
           </button>
           <button

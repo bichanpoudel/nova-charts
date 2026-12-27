@@ -5,10 +5,15 @@ import type { SymbolInfo } from '@nova-charts/data';
 import { useEffect, useState } from 'react';
 import { RANGES } from './chart/ranges';
 import { chartRegistry } from './chart/registry';
+import { useSelectedRange } from './chart/use-selected-range';
 import { IconCalendar, IconChevronDown } from './icons';
 import { MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from './primitives';
 import { cn } from './utils';
 import { activeChart, useTerminal, useTerminalApi } from './state/store';
+
+const BAR_BUTTON = 'h-8 min-w-8 rounded-sm px-2 text-[14px] transition-colors disabled:opacity-40';
+const BAR_ON = 'bg-accent/15 text-accent';
+const BAR_OFF = 'text-muted hover:bg-hover hover:text-fg';
 
 function zoneLabel(zone: string, info: SymbolInfo | null): string {
   if (zone === 'exchange') return info ? `Exchange (${info.timezone})` : 'Exchange';
@@ -33,7 +38,7 @@ function Clock({ info }: { info: SymbolInfo | null }): JSX.Element {
     <Menu.Root>
       <Tip label="Time zone of the chart">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-9 items-center gap-1 rounded-sm px-2 text-[14px] tabular-nums hover:bg-hover" aria-label={`Clock ${text}, time zone ${tz}`} data-testid="clock">
+          <button type="button" className="inline-flex h-8 items-center gap-1 rounded-sm px-2 text-[14px] tabular-nums transition-colors hover:bg-hover" aria-label={`Clock ${text}, time zone ${tz}`} data-testid="clock">
             {text} <span className="text-muted">({off})</span>
             <IconChevronDown size={14} />
           </button>
@@ -65,7 +70,7 @@ function Toggle({ label, pressed, onClick, tip, disabled }: { label: string; pre
         aria-pressed={pressed}
         disabled={disabled}
         onClick={onClick}
-        className={cn('h-8 min-w-8 rounded-sm px-2 text-[14px] transition-colors disabled:opacity-40', pressed ? 'bg-accent/15 font-medium text-accent' : 'text-muted hover:bg-hover hover:text-fg')}
+        className={cn(BAR_BUTTON, pressed ? BAR_ON : BAR_OFF)}
       >
         {label}
       </button>
@@ -77,6 +82,7 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
   const api = useTerminalApi();
   const chart = useTerminal(activeChart);
   const compact = useTerminal((s) => s.compact);
+  const range = useSelectedRange(chart);
   const s = api.getState();
   const [auto, setAuto] = useState(true);
   useEffect(() => {
@@ -92,7 +98,7 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
 
   const hasExtended = !!info?.extendedSession;
   return (
-    <footer className="flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap border-t border-line bg-surface px-1.5 [&>*]:shrink-0" aria-label="Chart status bar" data-testid="bottombar">
+    <footer className={cn('flex shrink-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap border-t border-line bg-surface px-1.5 [&>*]:shrink-0', compact ? 'h-11 [&_button]:h-10 [&_button]:min-w-10' : 'h-10')} aria-label="Chart status bar" data-testid="bottombar">
       {/* On phones scripts live in the Panels tab. */}
       {!compact && (
         <>
@@ -100,24 +106,24 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
           <div className="mx-1 h-4 w-px bg-line" />
         </>
       )}
-      <div role="group" aria-label="Date range" className="flex items-center">
+      <div role="group" aria-label="Date range" className="flex items-center gap-0.5">
         {RANGES.map((r) => (
           <Tip key={r.id} label={`${r.label} (${r.interval} bars)`} side="top">
-            <button type="button" className="h-8 rounded-sm px-2 text-[14px] text-fg/85 hover:bg-hover hover:text-fg" onClick={() => s.requestRange(r.id)} data-testid={`range-${r.id}`}>
+            <button type="button" aria-pressed={range === r.id} className={cn(BAR_BUTTON, range === r.id ? BAR_ON : BAR_OFF)} onClick={() => s.requestRange(r.id)} data-testid={`range-${r.id}`}>
               {r.id}
             </button>
           </Tip>
         ))}
       </div>
       <Tip label="Go to date" shortcut="Alt+G" side="top">
-        <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-sm hover:bg-hover" aria-label="Go to date" onClick={() => s.setUi({ goToDateOpen: true })} data-testid="goto-date-button">
+        <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-fg" aria-label="Go to date" onClick={() => s.setUi({ goToDateOpen: true })} data-testid="goto-date-button">
           <IconCalendar size={20} />
         </button>
       </Tip>
       <div className="!shrink flex-1" />
       <Clock info={info} />
-      {/* Session hours only matter for symbols that have pre/post market. */}
       <div className="mx-1 h-4 w-px bg-line" />
+      {/* Session hours only matter for symbols that have pre/post market. */}
       <div role="radiogroup" aria-label="Session" className={cn('flex items-center gap-0.5', !hasExtended && 'hidden')}>
         {(['regular', 'extended'] as const).map((k) => (
           <Tip key={k} label={k === 'regular' ? 'Regular trading hours' : hasExtended ? 'Extended hours (pre and post market, shaded)' : 'No extended hours for this symbol'} side="top">
@@ -127,7 +133,7 @@ export function BottomBar({ info }: { info: SymbolInfo | null }): JSX.Element {
               aria-checked={(k === 'extended') === chart.extendedHours}
               disabled={k === 'extended' && !hasExtended}
               onClick={() => s.updateChart({ extendedHours: k === 'extended' })}
-              className={cn('h-8 rounded-sm px-2 text-[14px] transition-colors disabled:opacity-40', (k === 'extended') === chart.extendedHours ? 'bg-accent/15 font-medium text-accent' : 'text-muted hover:bg-hover hover:text-fg')}
+              className={cn(BAR_BUTTON, (k === 'extended') === chart.extendedHours ? BAR_ON : BAR_OFF)}
               data-testid={`session-${k}`}
             >
               {k === 'regular' ? 'RTH' : 'ETH'}
@@ -153,7 +159,7 @@ function PapayaTab(): JSX.Element {
     <Tip label="Write your own indicators (Pine Script–compatible syntax)" side="top">
       <button
         type="button"
-        className={cn('mr-1 h-9 rounded-sm px-2 text-[14px] font-semibold hover:bg-hover', open ? 'bg-hover text-accent' : 'text-fg')}
+        className={cn('h-8 rounded-sm px-2 text-[14px] font-medium transition-colors', open ? BAR_ON : 'text-fg hover:bg-hover')}
         onClick={() => api.getState().setUi({ editorOpen: !open })}
         aria-pressed={open}
         data-testid="papaya-tab"

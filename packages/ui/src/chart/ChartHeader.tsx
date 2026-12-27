@@ -118,7 +118,7 @@ export interface VolumeLegend {
 function VolumeRow({ v }: { v: VolumeLegend }): JSX.Element {
   const btn = 'inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg';
   return (
-    <div className="group pointer-events-auto flex items-center gap-1.5 self-start rounded-sm px-1 text-[14px] leading-6 hover:bg-surface/80" data-testid="volume-legend" data-hidden={!v.visible || undefined}>
+    <div className="nv-veil group pointer-events-auto flex items-center gap-1.5 self-start rounded-sm px-1 text-[14px] leading-6 hover:bg-surface" data-testid="volume-legend" data-hidden={!v.visible || undefined}>
       <span className={v.visible ? 'text-fg' : 'text-muted/70'}>Volume</span>
       {v.visible && v.value !== null && Number.isFinite(v.value) && <span className={cn('tabular-nums', v.up ? 'text-up' : 'text-down')}>{formatCompact(v.value)}</span>}
       <span className={cn('items-center', v.visible ? 'hidden group-focus-within:flex group-hover:flex' : 'flex')}>
@@ -166,7 +166,7 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
   const change = bar && prevClose !== null ? bar.close - prevClose : null;
   return (
     <div className="nv-halo pointer-events-none absolute left-2 top-1.5 z-[1] flex max-w-[calc(100%-90px)] flex-col gap-0.5 text-[15px] leading-6" data-testid="chart-header">
-      <div className="flex flex-wrap items-center gap-x-1.5">
+      <div className="nv-veil flex min-w-0 max-w-full items-center gap-x-1.5 self-start rounded-sm [&>*]:shrink-0">
         <button
           type="button"
           onClick={onSymbolClick}
@@ -177,7 +177,7 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
         </button>
         {!phone && (
           <>
-            <span className="truncate text-fg/80">{info.description}</span>
+            <span className="min-w-0 !shrink truncate text-fg/80">{info.description}</span>
             <span className="text-muted">·</span>
           </>
         )}
@@ -189,7 +189,7 @@ export function ChartHeader({ info, interval, bar, prevClose, compare, onSymbolC
       {bar && (
         <button
           type="button"
-          className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 self-start rounded-sm px-1 text-left text-[14px] tabular-nums hover:bg-hover/60"
+          className="nv-veil pointer-events-auto flex flex-wrap items-center gap-x-2.5 self-start rounded-sm px-1 text-left text-[14px] tabular-nums hover:bg-hover"
           onClick={() => setCompact(!compact)}
           aria-label={compact ? 'Show full price line' : 'Show compact price line'}
           data-testid="ohlc-line"

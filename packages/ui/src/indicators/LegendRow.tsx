@@ -17,7 +17,7 @@ export function LegendRow({ row, chartId, index, pane }: { row: IndicatorLegendR
   const s = api.getState();
   const btn = 'inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-fg';
   return (
-    <div className="nv-ind-row group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-sm px-1 text-[14px] leading-6 hover:bg-surface/80" data-testid="indicator-legend" data-indicator={row.id} data-hidden={row.hidden || undefined}>
+    <div className="nv-ind-row nv-veil group pointer-events-auto flex max-w-full items-center gap-1.5 self-start rounded-sm px-1 text-[14px] leading-6 hover:bg-surface" data-testid="indicator-legend" data-indicator={row.id} data-hidden={row.hidden || undefined}>
       <span className={cn('whitespace-nowrap', row.hidden ? 'text-muted/70' : 'text-fg')}>{row.title}</span>
       {!row.hidden &&
         row.values.map((v, i) =>

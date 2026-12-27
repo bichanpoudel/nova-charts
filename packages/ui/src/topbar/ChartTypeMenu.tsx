@@ -16,7 +16,7 @@ const GROUPS = [
   ['footprint', 'session-volume-profile', 'tpo'],
 ] as const;
 
-export function ChartTypeMenu(): JSX.Element {
+export function ChartTypeMenu({ labelled = false }: { labelled?: boolean }): JSX.Element {
   const api = useTerminalApi();
   const chart = useTerminal(activeChart);
   const favs = useTerminal((s) => s.prefs.favStyles);
@@ -26,8 +26,9 @@ export function ChartTypeMenu(): JSX.Element {
     <Menu.Root>
       <Tip label={`Chart type: ${info.label}`}>
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover" aria-label={`Chart type: ${info.label}`} data-testid="chart-type-menu">
-            <ChartTypeIcon type={chart.style} />
+          <button type="button" className={cn('inline-flex h-10 items-center justify-center gap-1.5 rounded-sm transition-colors hover:bg-hover data-[state=open]:bg-hover', labelled ? 'px-2' : 'w-10')} aria-label={`Chart type: ${info.label}`} data-testid="chart-type-menu">
+            <ChartTypeIcon type={chart.style} size={20} />
+            {labelled && <span className="max-w-[130px] truncate text-[15px] font-medium">{info.label}</span>}
           </button>
         </Menu.Trigger>
       </Tip>
