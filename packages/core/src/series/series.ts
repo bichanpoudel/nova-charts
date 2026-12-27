@@ -138,7 +138,11 @@ export class Series {
   readonly store: BarStore;
   /** main index -> series index, or null for identity (shared time axis). */
   map: Int32Array | null = null;
-  private mapKey = '';
+  /** What `map` was built from. */
+  private mapMain: BarStore | null = null;
+  private mapMainLen = 0;
+  private mapOwnLen = 0;
+  private mapVersions: [main: number, own: number] = [-1, -1];
   private readonly rmmLowHigh = new RangeMinMax();
   private readonly rmmClose = new RangeMinMax();
   private readonly rmmVolume = new RangeMinMax();
@@ -170,9 +174,10 @@ export class Series {
 
   private syncRanges(from: number): void {
     const st = this.store;
-    this.rmmLowHigh.sync(st.low, st.high, st.length, from);
-    this.rmmClose.sync(st.close, st.close, st.length, from);
-    this.rmmVolume.sync(st.volume, st.volume, st.length, from);
+    // Store events promise unchanged bars before `from`, even when the arrays were swapped.
+    this.rmmLowHigh.sync(st.low, st.high, st.length, from, true);
+    this.rmmClose.sync(st.close, st.close, st.length, from, true);
+    this.rmmVolume.sync(st.volume, st.volume, st.length, from, true);
   }
 
   /** Per-zoom-level min/max decimation cache (shared store data, created lazily). */
@@ -187,6 +192,14 @@ export class Series {
   setData(data: readonly Bar[] | BarColumns): void {
     if (Array.isArray(data)) this.store.setBars(data as readonly Bar[]);
     else this.store.setColumns(data as BarColumns);
+  }
+
+  /**
+   * Replace only the bars from `from` on. `cols` must hold the current bars before `from`
+   * (it may be the series' own arrays, extended in place). See BarStore.setTail.
+   */
+  setTail(cols: BarColumns, from: number): void {
+    this.store.setTail(cols, from);
   }
 
   update(bar: Bar): void {
@@ -238,16 +251,32 @@ export class Series {
       this.map = null;
       return;
     }
-    const key = `${main.version}:${this.store.version}`;
-    if (key === this.mapKey && this.map) return;
-    this.mapKey = key;
+    const st = this.store;
+    const [mv, sv] = this.mapVersions;
+    const known = this.map !== null && this.mapMain === main;
+    if (known && mv === main.version && sv === st.version) return;
     const n = main.length;
-    const map = this.map && this.map.length >= n ? this.map : new Int32Array(Math.max(n, 16));
     const a = main.time;
-    const b = this.store.time;
-    const m = this.store.length;
-    let j = 0;
-    for (let i = 0; i < n; i++) {
+    const b = st.time;
+    const m = st.length;
+    // When only the tails moved since the last alignment, everything before both old last bars stands.
+    let i0 = 0;
+    if (known && main.historyVersion <= mv && this.mapMainLen >= 1) {
+      const last = this.mapMainLen - 1;
+      if (sv === st.version) i0 = last;
+      else if (st.historyVersion <= sv && this.mapOwnLen >= 2) i0 = Math.min(last, main.lowerBound(b[this.mapOwnLen - 2]!));
+    }
+    this.mapMain = main;
+    this.mapVersions = [main.version, st.version];
+    this.mapMainLen = n;
+    this.mapOwnLen = m;
+    let map = this.map;
+    if (!map || map.length < n) {
+      map = new Int32Array(Math.max(n, 16, i0 > 0 ? Math.ceil(n * 1.1) : 0)).fill(-1);
+      if (i0 > 0) map.set(this.map!.subarray(0, i0));
+    } else map.fill(-1, n);
+    let j = i0 > 0 ? st.lowerBound(a[i0]!) : 0;
+    for (let i = i0; i < n; i++) {
       const t = a[i]!;
       while (j < m && b[j]! < t) j++;
       map[i] = j < m && b[j] === t ? j : -1;

@@ -59,7 +59,7 @@ export class Decimator {
 
   constructor(store: BarStore) {
     this.store = store;
-    store.onChange((from, kind) => this.invalidate(from, kind === 'reset'));
+    store.onChange((from, kind) => this.invalidate(from, kind === 'reset' && from === 0));
   }
 
   /** Invalidate buckets that contain index `from` or later (call on data change). */

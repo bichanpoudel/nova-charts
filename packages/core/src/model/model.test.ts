@@ -67,6 +67,56 @@ describe('BarStore', () => {
   });
 });
 
+describe('BarStore tail updates', () => {
+  const log = (s: BarStore) => {
+    const events: string[] = [];
+    s.onChange((from, kind) => events.push(`${kind}:${from}`));
+    return events;
+  };
+
+  it('setColumns reports how much history is unchanged', () => {
+    const s = new BarStore();
+    s.setBars([bar(1, 1), { ...bar(2, 2), volume: NaN }, bar(3, 3)]);
+    const events = log(s);
+    const c = s.toColumnsCopy();
+    c.high[2] = 50;
+    s.setColumns(c);
+    s.setColumns(s.toColumnsCopy()); // identical
+    expect(s.historyVersion).toBe(0);
+    const older = new BarStore();
+    older.setBars([bar(0, 0), ...s.toArray()]);
+    s.setColumns(older.toColumnsCopy());
+    expect(s.historyVersion).toBe(s.version);
+    // Edited in place: the old values are gone, so nothing can be claimed.
+    s.close[3] = 7;
+    s.setColumns({ time: s.time, open: s.open, high: s.high, low: s.low, close: s.close, volume: s.volume, length: s.length });
+    s.setColumns({ ...s.toColumnsCopy(), length: 2 }); // shorter
+    expect(events).toEqual(['reset:2', 'reset:3', 'reset:0', 'reset:0', 'reset:0']);
+  });
+
+  it('setTail replaces and appends, and falls back to a reset on bad input', () => {
+    const s = new BarStore();
+    s.setBars([bar(1, 1), bar(2, 2)]);
+    const events = log(s);
+    const next = (times: number[]) => {
+      const n = new BarStore();
+      n.setBars(times.map((t) => bar(t, t)));
+      return n.toColumnsCopy();
+    };
+    s.setTail(next([1, 2, 3]), 1);
+    s.setTail(next([1, 2, 3]), 2);
+    expect(s.historyVersion).toBe(0);
+    s.setTail(next([1, 2, 3]), 0); // reaches back
+    expect(s.historyVersion).toBe(s.version);
+    s.setTail(next([1, 2]), 1); // shorter: a reset
+    const bad = next([1, 2, 3]);
+    bad.time[2] = 2;
+    s.setTail(bad, 2); // not increasing: repaired
+    expect(s.length).toBe(2);
+    expect(events).toEqual(['append:1', 'replace:2', 'replace:0', 'reset:0', 'reset:1']);
+  });
+});
+
 describe('RangeMinMax', () => {
   it('matches brute force on random queries, including after appends', () => {
     let seed = 7;

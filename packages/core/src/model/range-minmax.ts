@@ -11,9 +11,12 @@ export class RangeMinMax {
   private maxCol: Float64Array = new Float64Array(0);
   private length = 0;
 
-  /** Point at the columns; invalidates blocks from `fromIndex`. */
-  sync(minCol: Float64Array, maxCol: Float64Array, length: number, fromIndex: number): void {
-    if (minCol !== this.minCol || maxCol !== this.maxCol) fromIndex = 0;
+  /**
+   * Point at the columns; invalidates blocks from `fromIndex`. New arrays invalidate everything
+   * unless `sameHistory` says their values before `fromIndex` equal the previous ones.
+   */
+  sync(minCol: Float64Array, maxCol: Float64Array, length: number, fromIndex: number, sameHistory = false): void {
+    if (!sameHistory && (minCol !== this.minCol || maxCol !== this.maxCol)) fromIndex = 0;
     this.minCol = minCol;
     this.maxCol = maxCol;
     this.length = length;

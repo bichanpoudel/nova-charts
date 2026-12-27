@@ -115,6 +115,36 @@ export function anchoredVwap(st: BarStore, from: number): { vwap: Float64Array; 
   return { vwap, sd };
 }
 
+type Vwap = ReturnType<typeof anchoredVwap>;
+const vwapCache = new WeakMap<BarStore, { version: number; byAnchor: Map<number, Vwap> }>();
+
+/** `anchoredVwap`, kept until the bars change: panning and hovering redraw the same values. */
+function cachedVwap(st: BarStore, from: number): Vwap {
+  let c = vwapCache.get(st);
+  if (!c || c.version !== st.version) vwapCache.set(st, (c = { version: st.version, byAnchor: new Map() }));
+  let v = c.byAnchor.get(from);
+  if (!v) {
+    // Dragging the anchor visits many bars: keep a handful.
+    if (c.byAnchor.size >= 16) c.byAnchor.clear();
+    c.byAnchor.set(from, (v = anchoredVwap(st, from)));
+  }
+  return v;
+}
+
+/** Bar indices to draw a line through: those in view plus one each side, at most about two per pixel. */
+function drawnIndices(c: ToolContext, from: number, last: number): number[] {
+  const i0 = Math.max(from, c.data.indexAtOrBefore(c.toAnchor({ x: c.pane.x, y: 0 }).time) - 1);
+  const i1 = Math.min(last, c.data.indexAtOrAfter(c.toAnchor({ x: c.pane.x + c.pane.w, y: 0 }).time) + 1);
+  // Steps sit on multiples of the stride, so panning does not change which bars are used.
+  const stride = Math.max(1, Math.floor((i1 - i0) / Math.max(1, c.pane.w * 2)));
+  const out: number[] = [];
+  for (let i = i0; i <= i1; i = Math.min(i1, (Math.floor(i / stride) + 1) * stride)) {
+    out.push(i);
+    if (i === i1) break;
+  }
+  return out;
+}
+
 // ---- positions ------------------------------------------------------------------------
 
 function avgRange(c: ToolContext, at: number): number {
@@ -454,9 +484,10 @@ export const FORECAST_TOOLS: ToolDefinition[] = [
       const st = c.data.store;
       if (!st || st.length === 0) return [];
       const from = c.data.indexAtOrAfter(c.d.points[0]!.time);
-      const { vwap, sd } = anchoredVwap(st, from);
+      const { vwap, sd } = cachedVwap(st, from);
+      const at = drawnIndices(c, from, st.length - 1);
       const k = Number(c.d.params['bands'] ?? 0);
-      const line = (off: number): P[] => Array.from(vwap, (v, j) => c.toScreen({ time: st.time[from + j]!, price: v + off * sd[j]! }));
+      const line = (off: number): P[] => at.map((i) => c.toScreen({ time: st.time[i]!, price: vwap[i - from]! + off * sd[i - from]! }));
       const out: Shape[] = [];
       const main = line(0);
       out.push({ k: 'path', cmds: main.map((p, i) => (i === 0 ? ['M', p.x, p.y] : ['L', p.x, p.y])), hit: main });

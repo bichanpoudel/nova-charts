@@ -16,28 +16,25 @@ function pane(
   compute: (b: IndicatorBars, p: Record<string, number | string | boolean>) => Arr[],
   lv?: LevelSpec[],
 ): IndicatorDefinition {
-  return { id, name, short, category, overlay: false, inputs, plots, compute, ...(lv ? { levels: lv } : {}) };
+  return { id, name, short, category, overlay: false, incremental: true, inputs, plots, compute, ...(lv ? { levels: lv } : {}) };
 }
 
-const H = (b: IndicatorBars): Arr => b.high.slice(0, b.length);
-const L = (b: IndicatorBars): Arr => b.low.slice(0, b.length);
-const Cl = (b: IndicatorBars): Arr => b.close.slice(0, b.length);
-const O = (b: IndicatorBars): Arr => b.open.slice(0, b.length);
-const V = (b: IndicatorBars): Arr => m.map(b.volume.slice(0, b.length), (v) => (fin(v) ? v : 0));
-const idx = (k: number): Arr => m.map(new Float64Array(k), (_, i) => i);
+const H = (b: IndicatorBars): Arr => m.source(b, 'high');
+const L = (b: IndicatorBars): Arr => m.source(b, 'low');
+const Cl = (b: IndicatorBars): Arr => m.source(b, 'close');
+const O = (b: IndicatorBars): Arr => m.source(b, 'open');
+const V = m.volume0;
+const idx = (k: number): Arr => m.each(k, (i) => i);
 const periodsPerYear = (b: IndicatorBars): number => YEAR_MS / Math.max(1, b.intervalMs);
 
 /** Recursive smoothing x[i] = x[i-1] + k * (v - x[i-1]) seeded at the first finite value. */
 function smooth(a: Arr, k: number): Arr {
-  const o = m.nan(a.length);
-  let x = NaN;
-  for (let i = 0; i < a.length; i++) {
+  return m.scan(a.length, 1, { x: NaN }, ([o], i, st) => {
     const v = a[i]!;
-    if (!fin(v)) continue;
-    x = fin(x) ? x + k * (v - x) : v;
-    o[i] = x;
-  }
-  return o;
+    if (!fin(v)) return;
+    st.x = fin(st.x) ? st.x + k * (v - st.x) : v;
+    o![i] = st.x;
+  })[0]!;
 }
 
 function macd(a: Arr, f: number, sl: number, sg: number): Arr[] {
@@ -47,15 +44,10 @@ function macd(a: Arr, f: number, sl: number, sg: number): Arr[] {
 }
 
 function dmi(b: IndicatorBars, p: number, ap: number): Arr[] {
-  const N = b.length;
-  const pdm = new Float64Array(N);
-  const ndm = new Float64Array(N);
-  for (let i = 1; i < N; i++) {
-    const up = b.high[i]! - b.high[i - 1]!;
-    const dn = b.low[i - 1]! - b.low[i]!;
-    pdm[i] = up > dn && up > 0 ? up : 0;
-    ndm[i] = dn > up && dn > 0 ? dn : 0;
-  }
+  const up = (i: number): number => (i > 0 ? b.high[i]! - b.high[i - 1]! : 0);
+  const dn = (i: number): number => (i > 0 ? b.low[i - 1]! - b.low[i]! : 0);
+  const pdm = m.each(b.length, (i) => (up(i) > dn(i) && up(i) > 0 ? up(i) : 0));
+  const ndm = m.each(b.length, (i) => (dn(i) > up(i) && dn(i) > 0 ? dn(i) : 0));
   const tr = m.rma(m.trueRange(b), p);
   const pdi = m.zip(m.rma(pdm, p), tr, (x, t) => (100 * x) / t);
   const ndi = m.zip(m.rma(ndm, p), tr, (x, t) => (100 * x) / t);
@@ -102,27 +94,22 @@ function moments(a: Arr, p: number, k: 3 | 4): Arr {
 const logRet = (b: IndicatorBars): Arr => m.map(Cl(b), (c, i) => (i > 0 ? Math.log(c / b.close[i - 1]!) : NaN));
 
 function streak(c: Arr): Arr {
-  const o = new Float64Array(c.length);
-  for (let i = 1; i < c.length; i++) {
-    const d = c[i]! - c[i - 1]!;
-    const prev = o[i - 1]!;
-    o[i] = d > 0 ? (prev > 0 ? prev + 1 : 1) : d < 0 ? (prev < 0 ? prev - 1 : -1) : 0;
-  }
-  return o;
+  return m.scan(c.length, 1, { run: 0 }, ([o], i, st) => {
+    const d = i > 0 ? c[i]! - c[i - 1]! : 0;
+    const prev = st.run;
+    o![i] = st.run = d > 0 ? (prev > 0 ? prev + 1 : 1) : d < 0 ? (prev < 0 ? prev - 1 : -1) : 0;
+  })[0]!;
 }
 
 function laguerre(a: Arr, g: number): Arr {
-  let l0 = 0;
-  let l1 = 0;
-  let l2 = 0;
-  let l3 = 0;
-  let first = true;
-  return m.map(a, (v) => {
-    if (!fin(v)) return NaN;
-    if (first) {
-      l0 = l1 = l2 = l3 = v;
-      first = false;
+  return m.scan(a.length, 1, { l0: 0, l1: 0, l2: 0, l3: 0, first: true }, ([o], i, st) => {
+    const v = a[i]!;
+    if (!fin(v)) return;
+    if (st.first) {
+      st.l0 = st.l1 = st.l2 = st.l3 = v;
+      st.first = false;
     }
+    let { l0, l1, l2, l3 } = st;
     const p0 = l0;
     const p1 = l1;
     const p2 = l2;
@@ -140,8 +127,12 @@ function laguerre(a: Arr, g: number): Arr {
       if (x >= y) cu += x - y;
       else cd += y - x;
     }
-    return cu + cd === 0 ? 50 : (100 * cu) / (cu + cd);
-  });
+    st.l0 = l0;
+    st.l1 = l1;
+    st.l2 = l2;
+    st.l3 = l3;
+    o![i] = cu + cd === 0 ? 50 : (100 * cu) / (cu + cd);
+  })[0]!;
 }
 
 function stc(a: Arr, f: number, sl: number, cyc: number): Arr {
@@ -156,18 +147,14 @@ function fisher(b: IndicatorBars, p: number): Arr[] {
   const hl = m.source(b, 'hl2');
   const hh = m.highest(hl, p);
   const ll = m.lowest(hl, p);
-  const N = b.length;
-  const f = m.nan(N);
-  let v = 0;
-  let fp = 0;
-  for (let i = 0; i < N; i++) {
-    if (!fin(hh[i]!)) continue;
+  const f = m.scan(b.length, 1, { v: 0, fp: 0 }, ([o], i, st) => {
+    if (!fin(hh[i]!)) return;
     const r = hh[i]! - ll[i]!;
-    v = 0.66 * (r === 0 ? 0 : (hl[i]! - ll[i]!) / r - 0.5) + 0.67 * v;
-    v = Math.max(-0.999, Math.min(0.999, v));
-    fp = 0.5 * Math.log((1 + v) / (1 - v)) + 0.5 * fp;
-    f[i] = fp;
-  }
+    const v = 0.66 * (r === 0 ? 0 : (hl[i]! - ll[i]!) / r - 0.5) + 0.67 * st.v;
+    st.v = Math.max(-0.999, Math.min(0.999, v));
+    st.fp = 0.5 * Math.log((1 + st.v) / (1 - st.v)) + 0.5 * st.fp;
+    o![i] = st.fp;
+  })[0]!;
   return [f, m.shift(f, 1)];
 }
 
@@ -180,17 +167,13 @@ function rvigor(b: IndicatorBars, p: number): Arr[] {
 }
 
 function nviPvi(b: IndicatorBars, negative: boolean): Arr {
-  const N = b.length;
-  const o = new Float64Array(N);
-  let x = 1000;
-  for (let i = 0; i < N; i++) {
+  return m.scan(b.length, 1, { x: 1000 }, ([o], i, st) => {
     if (i > 0) {
       const vc = b.volume[i]! - b.volume[i - 1]!;
-      if (negative ? vc < 0 : vc > 0) x *= b.close[i]! / b.close[i - 1]!;
+      if (negative ? vc < 0 : vc > 0) st.x *= b.close[i]! / b.close[i - 1]!;
     }
-    o[i] = x;
-  }
-  return o;
+    o![i] = st.x;
+  })[0]!;
 }
 
 function obv(b: IndicatorBars): Arr {
@@ -566,11 +549,11 @@ export const PANES: IndicatorDefinition[] = [
     return [m.map(Cl(b), (c) => (100 * (c - c0)) / c0)];
   }, levels(0)),
   pane('drawdown', 'Drawdown', 'DD', 'statistics', [], [MAIN('Drawdown %', C.red)], (b) => {
-    let peak = -Infinity;
-    return [m.map(Cl(b), (c) => {
-      peak = Math.max(peak, c);
-      return (100 * (c - peak)) / peak;
-    })];
+    const c = Cl(b);
+    return m.scan(c.length, 1, { peak: -Infinity }, ([o], i, st) => {
+      st.peak = Math.max(st.peak, c[i]!);
+      o![i] = (100 * (c[i]! - st.peak)) / st.peak;
+    });
   }, levels(0)),
   pane('rolling-sharpe', 'Rolling Sharpe ratio', 'Sharpe', 'statistics', [len(60)], [MAIN('Sharpe', C.green)], (b, p) => {
     const r = logRet(b);

@@ -113,7 +113,8 @@ export class TimeScale {
       n.set(this.weights.subarray(0, Math.min(this.weightsValid, this.weights.length)));
       this.weights = n;
     }
-    this.weightsValid = kind === 'reset' ? 0 : Math.min(this.weightsValid, fromIndex);
+    // Times before fromIndex are unchanged for every kind, so their weights stand.
+    this.weightsValid = Math.min(this.weightsValid, fromIndex);
     if (kind === 'append' && prevCount > 0) {
       const added = count - prevCount;
       // Keep the view anchored on history unless we were following the live edge.

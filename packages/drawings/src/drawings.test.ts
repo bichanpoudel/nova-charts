@@ -137,6 +137,41 @@ describe('volume profile and VWAP', () => {
   });
 });
 
+describe('anchored VWAP drawing', () => {
+  const rows = Array.from({ length: 50_000 }, (_, i): [number, number, number, number] => [100, 102 + (i % 7), 98 - (i % 5), 100]);
+  const tool = getTool('anchored-vwap')!;
+  const drawn = (st: BarStore, viewAt: number, anchor = 0): Array<{ hit: P[] }> => {
+    const d: Drawing = { ...drawingFor('anchored-vwap'), points: [{ time: anchor * 60_000, price: 100 }] };
+    const c = context(d, st);
+    // The 200-bar pane, scrolled so that bar `viewAt` is at its left edge.
+    c.toScreen = (a) => ({ x: a.time / 6000 - viewAt * 10, y: 1000 - a.price * 5 });
+    c.toAnchor = (p) => ({ time: (p.x + viewAt * 10) * 6000, price: (1000 - p.y) / 5 });
+    return tool.shapes(c).filter((s) => s.k === 'path') as unknown as Array<{ hit: P[] }>;
+  };
+
+  it('works on the bars in view only, with the values of the whole range', () => {
+    const st = bars(rows);
+    const { vwap } = anchoredVwap(st, 0);
+    const [main] = drawn(st, 30_000);
+    expect(main!.hit.length).toBeLessThan(210);
+    expect(main!.hit[0]!.x).toBeLessThanOrEqual(0);
+    expect(main!.hit[main!.hit.length - 1]!.x).toBeGreaterThanOrEqual(2000);
+    for (const p of main!.hit) expect(p.y).toBeCloseTo(1000 - vwap[Math.round(p.x / 10) + 30_000]! * 5, 6);
+  });
+
+  it('follows a live bar, starts at its anchor and draws nothing when it is right of the view', () => {
+    const st = bars(rows.slice(0, 100));
+    const end = (): P => drawn(st, 0)[0]!.hit.at(-1)!;
+    const before = end();
+    st.update({ time: 99 * 60_000, open: 100, high: 400, low: 98, close: 300, volume: 5000 });
+    expect(end().y).toBeLessThan(before.y);
+    st.update({ time: 100 * 60_000, open: 100, high: 101, low: 98, close: 100, volume: 1 });
+    expect(end().x).toBe(1000);
+    expect(drawn(st, 0, 40)[0]!.hit[0]!.x).toBe(400);
+    expect(drawn(bars(rows.slice(0, 1000)), 0, 900)[0]?.hit ?? []).toEqual([]);
+  });
+});
+
 describe('smart tools', () => {
   it('finds swing pivots', () => {
     const closes = [1, 2, 3, 4, 5, 4, 3, 2, 1, 2, 3];

@@ -102,6 +102,13 @@ export interface IndicatorDefinition {
   plots: PlotSpec[];
   levels?: LevelSpec[];
   fills?: FillSpec[];
+  /**
+   * Live ticks may continue the previous run instead of starting over. Set it only when `compute`
+   * calls the same `ta` functions in the same order on every run, does all per-bar work through
+   * them (`ta.each` and `ta.scan` for custom loops), returns their arrays, keeps no state in
+   * callbacks and never reads a later bar. The result must equal a full run exactly.
+   */
+  incremental?: boolean;
   /** One array per plot (same order), each `bars.length` long, NaN where undefined; or a rich IndicatorOutput. */
   compute(bars: IndicatorBars, inputs: Inputs): Float64Array[] | IndicatorOutput;
 }

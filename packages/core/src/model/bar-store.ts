@@ -1,5 +1,9 @@
 import type { Bar, BarColumns, UpdateResult } from './bar';
 
+/**
+ * `fromIndex` is the first index that may have changed: bars before it are the same as before the
+ * event, for every kind. (A reset that only re-delivers known history therefore has fromIndex > 0.)
+ */
 export type BarStoreListener = (fromIndex: number, kind: 'reset' | 'append' | 'replace') => void;
 
 /**
@@ -17,6 +21,8 @@ export class BarStore implements BarColumns {
   length = 0;
   /** Incremented on every mutation. */
   version = 0;
+  /** `version` of the last change that reached further back than the bar that was last at the time. */
+  historyVersion = 0;
   private listeners: BarStoreListener[] = [];
 
   constructor(capacity = 0) {
@@ -39,8 +45,9 @@ export class BarStore implements BarColumns {
     };
   }
 
-  private emit(from: number, kind: 'reset' | 'append' | 'replace'): void {
+  private emit(from: number, kind: 'reset' | 'append' | 'replace', prevLength: number): void {
     this.version++;
+    if (from < prevLength - 1 || this.length < prevLength) this.historyVersion = this.version;
     for (const l of this.listeners) l(from, kind);
   }
 
@@ -62,6 +69,7 @@ export class BarStore implements BarColumns {
 
   /** Replace all data. Bars must be sorted by time; duplicate times keep the last bar. */
   setBars(bars: readonly Bar[]): void {
+    const prev = this.length;
     this.length = 0;
     this.ensureCapacity(bars.length);
     let n = 0;
@@ -80,7 +88,7 @@ export class BarStore implements BarColumns {
       n++;
     }
     this.length = n;
-    this.emit(0, 'reset');
+    this.emit(0, 'reset', prev);
   }
 
   /**
@@ -89,6 +97,30 @@ export class BarStore implements BarColumns {
    */
   setColumns(cols: BarColumns): void {
     if (!isStrictlyIncreasing(cols.time, cols.length)) cols = repairColumns(cols);
+    const prev = this.length;
+    const same = this.commonPrefix(cols);
+    this.adopt(cols);
+    this.emit(same, 'reset', prev);
+  }
+
+  /**
+   * Replace the bars from `from` on, adopting the columns zero-copy. The caller guarantees that
+   * `cols` holds the current bars before `from` (it may be the same memory, extended in place).
+   * Emits 'append' when the store grew, else 'replace'. Anything else is handled as setColumns.
+   */
+  setTail(cols: BarColumns, from: number): void {
+    const prev = this.length;
+    let ok = prev > 0 && cols.length >= prev && from >= 0 && from <= prev && from < cols.length;
+    for (let i = Math.max(1, from); ok && i < cols.length; i++) ok = cols.time[i]! > cols.time[i - 1]!;
+    if (!ok) {
+      this.setColumns(cols);
+      return;
+    }
+    this.adopt(cols);
+    this.emit(from, cols.length > prev ? 'append' : 'replace', prev);
+  }
+
+  private adopt(cols: BarColumns): void {
     this.time = cols.time;
     this.open = cols.open;
     this.high = cols.high;
@@ -96,7 +128,23 @@ export class BarStore implements BarColumns {
     this.close = cols.close;
     this.volume = cols.volume;
     this.length = cols.length;
-    this.emit(0, 'reset');
+  }
+
+  /** How many leading bars of `cols` equal the current ones (0 when that cannot be known or is of no use). */
+  private commonPrefix(cols: BarColumns): number {
+    let n = this.length;
+    if (n === 0 || cols.length < n) return 0;
+    for (const k of COLUMNS) {
+      const a = this[k];
+      const b = cols[k];
+      // Shared memory may have been edited in place, so comparing it proves nothing.
+      if (a.buffer === b.buffer) return 0;
+      let i = 0;
+      while (i < n && (a[i] === b[i] || (a[i] !== a[i] && b[i] !== b[i]))) i++;
+      n = i;
+      if (n === 0) return 0;
+    }
+    return n;
   }
 
   /** Append a new bar or replace the last one when the time matches. */
@@ -106,7 +154,7 @@ export class BarStore implements BarColumns {
       const lastTime = this.time[n - 1]!;
       if (bar.time === lastTime) {
         this.write(n - 1, bar);
-        this.emit(n - 1, 'replace');
+        this.emit(n - 1, 'replace', n);
         return 'replace';
       }
       if (bar.time < lastTime) return 'ignored';
@@ -114,7 +162,7 @@ export class BarStore implements BarColumns {
     this.ensureCapacity(n + 1);
     this.write(n, bar);
     this.length = n + 1;
-    this.emit(n, 'append');
+    this.emit(n, 'append', n);
     return 'append';
   }
 
@@ -194,6 +242,8 @@ export class BarStore implements BarColumns {
     return out;
   }
 }
+
+const COLUMNS = ['time', 'close', 'open', 'high', 'low', 'volume'] as const;
 
 function isStrictlyIncreasing(t: Float64Array, n: number): boolean {
   for (let i = 1; i < n; i++) if (!(t[i]! > t[i - 1]!)) return false;

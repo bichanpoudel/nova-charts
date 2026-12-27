@@ -17,6 +17,7 @@ import { InteractionController, type ChartInputHandler, type HitRegion, type Int
 
 /** Renders into the drawings layer (between series and crosshair). */
 export type LayerRenderer = (ctx: DrawContext, chart: Chart) => void;
+import { hidesTick, layoutAxisLabels } from './axis-labels';
 import { Pane, type PaneOptions } from './pane';
 
 export type CrosshairMode = 'magnet' | 'free' | 'hidden';
@@ -119,7 +120,8 @@ export interface ChartEvents {
   click: ChartClickEvent;
   visibleRangeChange: LogicalRange;
   resize: { width: number; height: number };
-  dataChange: { series: Series; kind: 'reset' | 'append' | 'replace' };
+  /** Bars before index `from` are unchanged by this event (0 for a reset to different data). */
+  dataChange: { series: Series; kind: 'reset' | 'append' | 'replace'; from: number };
   /** Pane positions or sizes changed (after layout). */
   layout: { panes: Array<{ top: number; height: number }> };
   /** Double-click on a pane's plot area (not on an axis or a drawing). */
@@ -751,7 +753,7 @@ export class Chart implements InteractionHost {
     if (series === this.main) this.syncMainTimes(kind, from);
     if (this.crossInput.source !== 'none') this.resolveCrosshair();
     this.invalidate(INV_MAIN | INV_OVERLAY);
-    this.emitter.emit('dataChange', { series, kind });
+    this.emitter.emit('dataChange', { series, kind, from });
   }
 
   private syncMainTimes(kind: 'reset' | 'append' | 'replace', from: number): void {
@@ -1066,21 +1068,8 @@ export class Chart implements InteractionHost {
         ctx.clip(ax, pane.top, axisW, pane.height);
         const textX = side === 'left' ? ax + axisW - 8 : ax + 8;
         const align = side === 'left' ? 'right' : 'left';
-        // Last-value labels win over tick labels they would overlap.
-        const taken: number[] = [];
-        for (const s of pane.series) {
-          if (!s.options.visible || !s.options.lastValueVisible || s.options.priceScaleId !== side) continue;
-          const lv = s.lastValue();
-          if (lv) taken.push(pane.top + scale.priceToY(lv.value));
-        }
-        for (const t of scale.ticks()) {
-          const y = pane.top + t.y;
-          if (y < pane.top + 6 || y > pane.top + pane.height - 6) continue;
-          if (taken.some((ty) => Math.abs(ty - y) < LABEL_H / 2 + 6)) continue;
-          ctx.text(t.label, textX, y, { color: th.text, font, align, baseline: 'middle' });
-        }
-        // Collect labels, then spread overlapping ones apart (sorted by price, stacked downwards,
-        // shifted back inside the pane). The main series is drawn last so it stays on top.
+        // Place the last-value labels first: they win over the tick labels they would overlap.
+        // The main series is drawn last so it stays on top.
         const labels: Array<{ s: Series; lv: NonNullable<ReturnType<Series['lastValue']>>; y: number; h: number; countdown: string | null }> = [];
         for (const s of pane.series) {
           if (!s.options.visible || !s.options.lastValueVisible || s.options.priceScaleId !== side) continue;
@@ -1089,20 +1078,15 @@ export class Chart implements InteractionHost {
           const countdown = this.countdownText(s);
           labels.push({ s, lv, y: pane.top + scale.priceToY(lv.value), h: countdown ? LABEL_H + 14 : LABEL_H, countdown });
         }
-        labels.sort((p, q) => p.y - q.y);
-        for (let i = 1; i < labels.length; i++) {
-          const prev = labels[i - 1]!;
-          const minY = prev.y - LABEL_H / 2 + prev.h + LABEL_H / 2 + 1;
-          if (labels[i]!.y < minY) labels[i]!.y = minY;
-        }
-        const lastL = labels[labels.length - 1];
-        if (lastL) {
-          const over = lastL.y - LABEL_H / 2 + lastL.h - (pane.top + pane.height);
-          if (over > 0) for (const l of labels) l.y -= over;
+        layoutAxisLabels(labels, pane.top, pane.height, LABEL_H);
+        for (const t of scale.ticks()) {
+          const y = pane.top + t.y;
+          if (y < pane.top + 6 || y > pane.top + pane.height - 6) continue;
+          if (hidesTick(labels, y, LABEL_H, th.fontSize / 2)) continue;
+          ctx.text(t.label, textX, y, { color: th.text, font, align, baseline: 'middle' });
         }
         labels.sort((p, q) => (p.s === this.main ? 1 : 0) - (q.s === this.main ? 1 : 0));
-        for (const { s, lv, h, countdown, y: ly } of labels) {
-          const y = Math.min(pane.top + pane.height - h + LABEL_H / 2, Math.max(pane.top + LABEL_H / 2, ly));
+        for (const { s, lv, h, countdown, y } of labels) {
           const bg = this.valueColor(s, lv.up);
           ctx.roundRect(ax + 1, y - LABEL_H / 2, axisW - 2, h, th.radius, bg);
           ctx.text(scale.formatValue(lv.value), textX, y + 0.5, { color: th.labelText, font, align, baseline: 'middle' });
