@@ -19,7 +19,7 @@ import {
 } from '@nova-charts/core';
 import { extendedHoursPredicate, sliceColumns, type DataAdapter, type SymbolInfo } from '@nova-charts/data';
 import type { DrawingManager } from '@nova-charts/drawings';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Kbd } from '../primitives';
 import { accentFor } from '../color-themes';
 import { cn, shortcutLabel } from '../utils';
@@ -34,7 +34,9 @@ import { ReplayBar } from './ReplayBar';
 import { EventMarkers } from './events';
 import { useSymbolEvents } from './events-data';
 
-import { ChartHeader } from './ChartHeader';
+import { LiveChartHeader } from './LiveChartHeader';
+import { barReadout } from './bar-readout';
+import { preloadParts } from '../lazy/parts';
 import { COMPARE_COLORS } from './compare-colors';
 
 import { applyRange, barsForRange, rangeInfo } from './ranges';
@@ -66,9 +68,19 @@ const hexAlpha = (c: string, a: number): string => {
 
 type LoadState = { kind: 'loading' } | { kind: 'ready' } | { kind: 'error'; message: string } | { kind: 'empty' };
 
-export function ChartView({ slot, index, active, showFrame, adapter, theme, attribution = false }: ChartViewProps): JSX.Element {
+/** A compare overlay on the chart. */
+interface CompareSeries {
+  series: Series;
+  /** The main series load this overlay's data was fetched for. */
+  loadedFor: LoadState | null;
+}
+
+/** One chart of the grid. Memoised: it renders when its own slot or settings change, not with its neighbours. */
+export const ChartView = memo(function ChartView({ slot, index, active, showFrame, adapter, theme, attribution = false }: ChartViewProps): JSX.Element {
   const api = useTerminalApi();
-  const prefs = useTerminal((s) => s.prefs);
+  const zoomAnchor = useTerminal((s) => s.prefs.zoomAnchor);
+  const rightOffset = useTerminal((s) => s.prefs.rightOffset);
+  const clockZone = useTerminal((s) => s.prefs.clockZone);
   const rangeRequest = useTerminal((s) => s.rangeRequest);
   const dateRequest = useTerminal((s) => s.dateRequest);
   const host = useRef<HTMLDivElement | null>(null);
@@ -77,10 +89,11 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
   const volRef = useRef<Series | null>(null);
   const rawRef = useRef<BarStore>(new BarStore());
   const crossActive = useRef(false);
-  const compareRefs = useRef(new Map<string, Series>());
+  const compareRefs = useRef(new Map<string, CompareSeries>());
   const [info, setInfo] = useState<SymbolInfo | null>(null);
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
-  const [bar, setBar] = useState<{ bar: Bar | null; prev: number | null }>({ bar: null, prev: null });
+  // Changes with every crosshair move and tick: only the header follows it.
+  const [readout] = useState(barReadout);
   const [styleNote, setStyleNote] = useState<string | null>(null);
   const [countOverride, setCountOverride] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -94,8 +107,8 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
     const chart = createChart(host.current, {
       theme,
       legend: { visible: false },
-      zoom: { anchor: prefs.zoomAnchor },
-      timeScale: { rightOffset: prefs.rightOffset },
+      zoom: { anchor: zoomAnchor },
+      timeScale: { rightOffset },
       ariaLabel: 'Price chart',
     });
     const main = chart.addSeries('candles');
@@ -114,7 +127,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
         const j = e.index !== null ? main.indexFor(e.index) : st.length - 1;
         const b = st.at(j >= 0 ? j : st.length - 1) ?? null;
         const prev = j > 0 ? st.close[j - 1]! : null;
-        setBar({ bar: b, prev });
+        readout.set({ bar: b, prev });
       });
     });
     return () => {
@@ -149,13 +162,12 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
   const events = useSymbolEvents(adapter, look.showEvents ? info : null);
   const drawingsUi = useChartDrawings(chartRef, slot, active);
   const indicatorsUi = useChartIndicators(chartRef, slot, index);
-  useEffect(() => chartRef.current?.applyOptions({ zoom: { anchor: prefs.zoomAnchor }, timeScale: { rightOffset: prefs.rightOffset } }), [prefs.zoomAnchor, prefs.rightOffset]);
+  useEffect(() => chartRef.current?.applyOptions({ zoom: { anchor: zoomAnchor }, timeScale: { rightOffset } }), [zoomAnchor, rightOffset]);
   useEffect(() => {
     const c = chartRef.current;
     if (!c || !info) return;
-    const z = prefs.clockZone;
-    c.applyOptions({ timeZone: z === 'exchange' ? info.timezone : z });
-  }, [prefs.clockZone, info]);
+    c.applyOptions({ timeZone: clockZone === 'exchange' ? info.timezone : clockZone });
+  }, [clockZone, info]);
 
   // ---- styled rendering -------------------------------------------------------------
   const replay = useTerminal((s) => (s.replay?.chartId === slot.id ? s.replay : null));
@@ -185,6 +197,9 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
   }, [info, slot.style]);
 
   const isTransform = slot.style === 'heikin-ashi' || chartStyleInfo(slot.style).nonTimeBased === true;
+  // Live bars arrive long after the effect that subscribed: they must use the current style, not that render's.
+  const liveStyle = useRef({ renderStyled, isTransform });
+  liveStyle.current = { renderStyled, isTransform };
 
   // ---- data loading ---------------------------------------------------------------------
   useEffect(() => {
@@ -214,13 +229,13 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
           if (replayRef.current?.phase === 'on') return;
           cancelAnimationFrame(raf);
           raf = requestAnimationFrame(() => {
-            if (isTransform) renderStyled();
+            if (liveStyle.current.isTransform) liveStyle.current.renderStyled();
             if (!crossActive.current) {
               const st = main.store;
-              setBar({ bar: st.last() ?? null, prev: st.length > 1 ? st.close[st.length - 2]! : null });
+              readout.set({ bar: st.last() ?? null, prev: st.length > 1 ? st.close[st.length - 2]! : null });
             }
           });
-          if (!isTransform) main.update(b);
+          if (!liveStyle.current.isTransform) main.update(b);
         };
         sub = adapter.subscribe(si, slot.interval, onBar, { extendedHours: slot.extendedHours });
       } catch (e) {
@@ -232,9 +247,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
       cancelAnimationFrame(raf);
       if (sub) adapter.unsubscribe(sub);
     };
-    // renderStyled/isTransform are read through the closure for live bars only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapter, slot.symbol, slot.interval, slot.extendedHours, countOverride, attempt]);
+  }, [readout, adapter, slot.symbol, slot.interval, slot.extendedHours, countOverride, attempt]);
 
   // ---- bar replay --------------------------------------------------------------------
   useEffect(() => {
@@ -304,8 +317,13 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
       pendingDate.current = null;
     }
     const st = mainRef.current?.store;
-    if (st && st.length > 0) setBar({ bar: st.last() ?? null, prev: st.length > 1 ? st.close[st.length - 2]! : null });
-  }, [load, info, renderStyled, slot.extendedHours, slot.interval, api]);
+    if (st && st.length > 0) readout.set({ bar: st.last() ?? null, prev: st.length > 1 ? st.close[st.length - 2]! : null });
+  }, [load, info, renderStyled, slot.extendedHours, slot.interval, api, readout]);
+
+  // The first chart is up (or cannot be): fetch the code of dialogs and panels in the background.
+  useEffect(() => {
+    if (load.kind !== 'loading') preloadParts();
+  }, [load.kind]);
 
   // ---- scale settings ---------------------------------------------------------------------
   useEffect(() => {
@@ -322,26 +340,34 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
     const chart = chartRef.current;
     if (!chart || load.kind !== 'ready') return;
     const refs = compareRefs.current;
-    for (const [sym, s] of refs) {
+    for (const [sym, c] of refs) {
       if (!slot.compare.includes(sym)) {
-        chart.removeSeries(s);
+        chart.removeSeries(c.series);
         refs.delete(sym);
       }
     }
-    let cancelled = false;
     slot.compare.forEach((sym, i) => {
-      if (refs.has(sym)) return;
-      const s = chart.addSeries('line', { title: sym.split(':')[1] ?? sym, lineColor: COMPARE_COLORS[i % COMPARE_COLORS.length], lineWidth: 1.5, priceLineVisible: false, countdown: false });
-      refs.set(sym, s);
+      let c = refs.get(sym);
+      if (!c) {
+        c = { series: chart.addSeries('line', { title: sym.split(':')[1] ?? sym, lineColor: COMPARE_COLORS[i % COMPARE_COLORS.length], lineWidth: 1.5, priceLineVisible: false, countdown: false }), loadedFor: null };
+        refs.set(sym, c);
+      }
+      // Fetch once per load of the main series: a new interval or range needs new overlay bars too.
+      if (c.loadedFor === load) return;
+      c.loadedFor = load;
+      const entry = c;
       void (async () => {
-        const si = await adapter.resolveSymbol(sym);
-        const { bars } = await adapter.getBars(si, slot.interval, 0, Date.now(), { countBack: rawRef.current.length || defaultCount(slot.interval) });
-        if (!cancelled) s.setData(bars);
+        try {
+          const si = await adapter.resolveSymbol(sym);
+          const { bars } = await adapter.getBars(si, slot.interval, 0, Date.now(), { countBack: rawRef.current.length || defaultCount(slot.interval) });
+          // Removed, or asked again for another interval, while this was on its way.
+          if (refs.get(sym) === entry && entry.loadedFor === load) entry.series.setData(bars);
+        } catch (e) {
+          console.warn(`Could not load ${sym} to compare`, e);
+          if (entry.loadedFor === load) entry.loadedFor = null;
+        }
       })();
     });
-    return () => {
-      cancelled = true;
-    };
   }, [slot.compare, slot.interval, load, adapter]);
 
   // ---- range / go-to-date requests ----------------------------------------------------------------
@@ -513,14 +539,13 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
           </span>
         </a>
       )}
-      {!indicatorsUi.maximized && <ChartHeader
+      {!indicatorsUi.maximized && <LiveChartHeader
         extra={indicatorsUi.overlayLegend}
+        readout={readout}
         volume={
           info?.hasVolume
             ? {
                 visible: look.showVolume,
-                value: bar.bar?.volume ?? null,
-                up: bar.bar ? bar.bar.close >= bar.bar.open : true,
                 onToggle: () => api.getState().setPrefs({ chart: { ...api.getState().prefs.chart, showVolume: !look.showVolume } }),
                 onSettings: () => api.getState().setUi({ settingsOpen: true }),
               }
@@ -528,8 +553,6 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
         }
         info={info}
         interval={slot.interval}
-        bar={bar.bar}
-        prevClose={bar.prev}
         compare={slot.compare}
         onSymbolClick={() => {
           api.getState().setActive(index);
@@ -571,7 +594,7 @@ export function ChartView({ slot, index, active, showFrame, adapter, theme, attr
       )}
     </div>
   );
-}
+});
 
 function DrawingMenu({ id, chartId, mgr }: { id: string; chartId: string; mgr: DrawingManager }): JSX.Element {
   const api = useTerminalApi();

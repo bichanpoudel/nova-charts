@@ -192,6 +192,8 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
   let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   let noticeSeq = 0;
+  /** Counts layout switches, so a slow load cannot replace a layout opened after it. */
+  let openSeq = 0;
 
   return createStore<TerminalState>()((set, get) => {
     const commit = (next: LayoutDoc): void => {
@@ -202,7 +204,17 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
     const scheduleAutosave = (): void => {
       if (!get().prefs.autosave) return;
       if (autosaveTimer) clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(() => void get().save(), 1200);
+      autosaveTimer = setTimeout(() => {
+        autosaveTimer = null;
+        void get().save();
+      }, 1200);
+    };
+    /** Save edits still waiting for the autosave timer, before another layout takes their place. */
+    const flushAutosave = async (): Promise<void> => {
+      if (!autosaveTimer) return;
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+      await persist(get().layout);
     };
     const persist = async (doc: LayoutDoc): Promise<boolean> => {
       set({ saveStatus: 'saving' });
@@ -326,10 +338,15 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       },
       newLayout() {
         const active = get().layout.charts[get().layout.active];
+        openSeq++;
+        void flushAutosave();
         set({ layout: newLayoutDoc('Untitled layout', active ? { symbol: active.symbol, interval: active.interval } : undefined), past: [], future: [], saveStatus: 'unsaved' });
       },
       async openLayout(id) {
+        const seq = ++openSeq;
+        await flushAutosave();
         const raw = await storage.load(id);
+        if (seq !== openSeq) return;
         let doc: LayoutDoc | null;
         try {
           doc = raw ? sanitizeLayout(raw) : null;
@@ -350,6 +367,11 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
         get().setPrefs({ recentLayouts: recent });
       },
       async deleteLayout(id) {
+        // A waiting autosave would bring the deleted layout back.
+        if (get().layout.id === id && autosaveTimer) {
+          clearTimeout(autosaveTimer);
+          autosaveTimer = null;
+        }
         await storage.remove(id);
         get().setPrefs({ recentLayouts: get().prefs.recentLayouts.filter((x) => x !== id) });
         if (get().layout.id === id) get().newLayout();

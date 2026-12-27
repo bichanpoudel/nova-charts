@@ -1,6 +1,6 @@
 import { formatPrice } from '@nova-charts/core';
 import type { DataAdapter, SymbolInfo, SymbolSearchResult } from '@nova-charts/data';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { IconClose, IconPlus, IconSearch } from './icons';
 import { Tip } from './primitives';
 import { cn } from './utils';
@@ -31,7 +31,7 @@ function useQuote(adapter: DataAdapter, symbol: string): Quote | null {
         const last = m.length ? m.close[m.length - 1]! : d.length ? d.close[d.length - 1]! : NaN;
         const prevClose = d.length > 1 ? d.close[d.length - 2]! : d.length ? d.open[0]! : NaN;
         setQ({ info, last, prevClose });
-        sub = adapter.subscribe(info, '1m', (b) => setQ((p) => (p ? { ...p, last: b.close } : p)));
+        sub = adapter.subscribe(info, '1m', (b) => setQ((p) => (p && p.last !== b.close ? { ...p, last: b.close } : p)));
       } catch {
         /* unknown symbol: the row shows a dash */
       }
@@ -44,14 +44,14 @@ function useQuote(adapter: DataAdapter, symbol: string): Quote | null {
   return q;
 }
 
-const Row = memo(function Row({ adapter, symbol, active, onPick, onRemove }: { adapter: DataAdapter; symbol: string; active: boolean; onPick: () => void; onRemove: () => void }): JSX.Element {
+const Row = memo(function Row({ adapter, symbol, active, onPick, onRemove }: { adapter: DataAdapter; symbol: string; active: boolean; onPick: (symbol: string) => void; onRemove: (symbol: string) => void }): JSX.Element {
   const q = useQuote(adapter, symbol);
   const ch = q ? q.last - q.prevClose : NaN;
   const pct = q && q.prevClose ? (100 * ch) / q.prevClose : NaN;
   const up = ch >= 0;
   const prec = q?.info.pricePrecision ?? 2;
   return (
-    <li className={cn('group relative flex cursor-pointer items-center gap-2 px-3 py-2 hover:bg-hover', active && 'bg-accent/10')} onClick={onPick} data-testid="watch-row" data-symbol={symbol}>
+    <li className={cn('group relative flex cursor-pointer items-center gap-2 px-3 py-2 hover:bg-hover', active && 'bg-accent/10')} onClick={() => onPick(symbol)} data-testid="watch-row" data-symbol={symbol}>
       <span className={cn('absolute inset-y-1 left-0 w-0.5 rounded-full', active ? 'bg-accent' : 'bg-transparent')} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[15px] font-semibold">{symbol.split(':').pop()}</div>
@@ -69,7 +69,7 @@ const Row = memo(function Row({ adapter, symbol, active, onPick, onRemove }: { a
           className="absolute right-1 top-1 hidden h-7 w-7 items-center justify-center rounded-sm bg-raised text-muted hover:text-down group-hover:inline-flex"
           onClick={(e) => {
             e.stopPropagation();
-            onRemove();
+            onRemove(symbol);
           }}
           aria-label={`Remove ${symbol} from watchlist`}
         >
@@ -102,10 +102,17 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
 
   useEffect(() => {
     if (!adding) return;
-    const t = setTimeout(() => void adapter.searchSymbols(q, { limit: 8 }).then(setResults), 150);
-    return () => clearTimeout(t);
+    let live = true;
+    // A slow answer to an earlier query must not replace the current one.
+    const t = setTimeout(() => void adapter.searchSymbols(q, { limit: 8 }).then((r) => live && setResults(r)), 150);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, [q, adding, adapter]);
 
+  const pick = useCallback((symbol: string) => api.getState().updateChart({ symbol }), [api]);
+  const remove = useCallback((symbol: string) => api.getState().setPrefs({ watchlist: api.getState().prefs.watchlist.filter((x) => x !== symbol) }), [api]);
   const s = api.getState();
   const add = (sym: string): void => {
     if (!list.includes(sym)) s.setPrefs({ watchlist: [...list, sym].slice(0, 200) });
@@ -164,7 +171,7 @@ export function Watchlist({ adapter }: { adapter: DataAdapter }): JSX.Element | 
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto" role="list">
         {list.map((sym) => (
-          <Row key={sym} adapter={adapter} symbol={sym} active={sym === current} onPick={() => s.updateChart({ symbol: sym })} onRemove={() => s.setPrefs({ watchlist: api.getState().prefs.watchlist.filter((x) => x !== sym) })} />
+          <Row key={sym} adapter={adapter} symbol={sym} active={sym === current} onPick={pick} onRemove={remove} />
         ))}
         {list.length === 0 && <li className="px-3 py-8 text-center text-muted">Add symbols with +</li>}
       </ul>
