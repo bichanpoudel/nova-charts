@@ -40,7 +40,7 @@ export function newLayoutDoc(name = 'Untitled layout', chart?: Partial<ChartSlot
 
 export const DEFAULT_PREFS: Prefs = {
   theme: 'dark',
-  colorTheme: 'violet',
+  colorTheme: 'blue',
   favIntervals: [],
   favStyles: ['candles', 'line', 'area'],
   recentSymbols: [],

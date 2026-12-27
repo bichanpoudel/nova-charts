@@ -4,8 +4,9 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { SWATCHES } from '../drawings/swatches';
 
-import { IconSearch } from '../icons';
-import { Highlight, Modal } from '../primitives';
+import { IconPlus, IconSearch, IconStar } from '../icons';
+import { Highlight, KeyHints, Modal } from '../primitives';
+import { searchIndicators } from './indicator-search';
 import { cn } from '../utils';
 
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
@@ -13,6 +14,12 @@ import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 type Cat = IndicatorCategory | 'all' | 'favorites';
 const ORDER: IndicatorCategory[] = ['moving-averages', 'trend', 'bands', 'oscillators', 'momentum', 'volatility', 'volume', 'statistics', 'other', 'scripts'];
 const NO_INDICATORS: IndicatorInstance[] = [];
+const HINTS = [
+  { keys: ['↑', '↓'], label: 'move' },
+  { keys: ['Enter'], label: 'add to chart' },
+  { keys: ['Esc'], label: 'close' },
+];
+const catLabel = (c: Cat): string => (c === 'all' ? 'All' : c === 'favorites' ? 'Favourites' : CATEGORY_LABEL[c]);
 
 /** Indicators browser: search, categories, click to add to the active chart. */
 export function IndicatorsDialog(): JSX.Element {
@@ -40,8 +47,10 @@ export function IndicatorsDialog(): JSX.Element {
     const cur = st.prefs.favoriteIndicators;
     st.setPrefs({ favoriteIndicators: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   };
-  const query = q.trim().toLowerCase();
-  const list = all.filter((d) => (cat === 'all' || (cat === 'favorites' ? favs.includes(d.id) : d.category === cat)) && (!query || d.name.toLowerCase().includes(query) || d.short.toLowerCase().includes(query) || d.id.includes(query)));
+  const matches = useMemo(() => searchIndicators(all, q), [all, q]);
+  const favSet = useMemo(() => new Set(favs), [favs]);
+  const inCat = (d: (typeof all)[number], c: Cat): boolean => c === 'all' || (c === 'favorites' ? favSet.has(d.id) : d.category === c);
+  const list = matches.filter((d) => inCat(d, cat));
   const counts = new Map<string, number>();
   for (const i of onChart) counts.set(i.type, (counts.get(i.type) ?? 0) + 1);
   const add = (type: string): void => {
@@ -49,15 +58,20 @@ export function IndicatorsDialog(): JSX.Element {
     s.addIndicator(type);
     s.notify(`Added ${getIndicator(type)?.name ?? type}`, 'success');
   };
+  const pickCat = (c: Cat): void => {
+    setCat(c);
+    setSel(0);
+    listRef.current?.scrollTo({ top: 0 });
+  };
   return (
-    <Modal open={open} onOpenChange={(o) => api.getState().setUi({ indicatorsOpen: o })} title="Indicators" wide>
-      <div className="flex h-[min(560px,calc(100vh-140px))] flex-col" data-testid="indicators-dialog">
-        <div className="flex items-center gap-2 border-b border-line px-4 py-2">
-          <IconSearch size={20} />
+    <Modal open={open} onOpenChange={(o) => api.getState().setUi({ indicatorsOpen: o })} title="Indicators" wide className="h-[min(640px,76vh)]">
+      <div className="flex min-h-0 flex-1 flex-col" data-testid="indicators-dialog">
+        <div className="relative flex shrink-0 items-center border-b border-line pr-3">
+          <IconSearch size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input
             autoFocus
-            className="h-10 flex-1 bg-transparent outline-none"
-            placeholder={`Search ${all.length} indicators`}
+            className="nv-search min-w-0 flex-1"
+            placeholder={`Search ${all.length} indicators, by name or RSI, MACD…`}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -66,7 +80,7 @@ export function IndicatorsDialog(): JSX.Element {
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                setSel((v) => Math.min(list.length - 1, v + 1));
+                setSel((v) => Math.max(0, Math.min(list.length - 1, v + 1)));
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 setSel((v) => Math.max(0, v - 1));
@@ -78,57 +92,94 @@ export function IndicatorsDialog(): JSX.Element {
             aria-label="Search indicators"
             data-testid="indicator-search"
           />
-          <button
-            type="button"
-            className="h-9 shrink-0 rounded-sm border border-line px-2 text-[14px] hover:bg-hover"
-            onClick={() => api.getState().setUi({ indicatorsOpen: false, editorOpen: true, editorScriptId: null })}
-            data-testid="indicator-new-script"
-          >
-            New script
+          <button type="button" className="nv-btn h-9 shrink-0 px-3 text-[14px]" onClick={() => api.getState().setUi({ indicatorsOpen: false, editorOpen: true, editorScriptId: null })} data-testid="indicator-new-script">
+            <IconPlus size={16} className="text-muted" /> New script
           </button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-          <nav className="flex shrink-0 overflow-auto border-b border-line px-2 py-1 sm:block sm:w-48 sm:border-b-0 sm:border-r sm:px-0" aria-label="Indicator categories">
-            {(['all', ...(favs.length ? ['favorites'] : []), ...cats] as Cat[]).map((c) => (
-              <button key={c} type="button" aria-pressed={cat === c} className={cn('block shrink-0 whitespace-nowrap rounded-sm px-3 py-1.5 text-left hover:bg-hover sm:w-full sm:rounded-none sm:px-4', cat === c && 'bg-accent/15 text-accent hover:bg-accent/20')} onClick={() => { setCat(c); setSel(0); }}>
-                {c === 'all' ? 'All' : c === 'favorites' ? `★ Favourites (${favs.length})` : CATEGORY_LABEL[c]}
-              </button>
-            ))}
+          <nav className="flex shrink-0 gap-0.5 overflow-auto border-b border-line p-2 sm:block sm:w-52 sm:border-b-0 sm:border-r" aria-label="Indicator categories">
+            {(['all', 'favorites', ...cats] as Cat[]).map((c) => {
+              // While searching, the numbers show where the matches are.
+              const n = matches.reduce((k, d) => k + (inCat(d, c) ? 1 : 0), 0);
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={cat === c}
+                  aria-label={`${catLabel(c)} (${n})`}
+                  className={cn('flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 text-left sm:w-full', cat === c ? 'bg-accent/15 font-medium text-accent' : n === 0 ? 'text-muted hover:bg-hover' : 'text-fg hover:bg-hover')}
+                  onClick={() => pickCat(c)}
+                >
+                  <span className="flex-1">{catLabel(c)}</span>
+                  <span className={cn('text-[13px]', cat !== c && 'text-muted')}>{n}</span>
+                </button>
+              );
+            })}
           </nav>
-          <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto py-1" aria-label="Indicators">
-            {list.map((d, i) => (
-              <li key={d.id} className="group relative">
-                <button
-                  type="button"
-                  className={cn('absolute left-1.5 top-1/2 z-[1] h-7 w-7 -translate-y-1/2 text-[17px] leading-none', favs.includes(d.id) ? 'text-warn' : 'nv-reveal text-muted opacity-0 group-hover:opacity-100 focus:opacity-100')}
-                  onClick={() => toggleFav(d.id)}
-                  aria-label={favs.includes(d.id) ? `Remove ${d.name} from favourites` : `Add ${d.name} to favourites`}
-                  aria-pressed={favs.includes(d.id)}
-                  data-testid="indicator-fav"
-                >
-                  {favs.includes(d.id) ? '★' : '☆'}
-                </button>
-                <button
-                  type="button"
-                  className={cn('flex w-full items-center gap-3 py-2 pl-9 pr-4 text-left hover:bg-hover', i === sel && 'bg-hover')}
-                  onMouseEnter={() => setSel(i)}
-                  onClick={() => add(d.id)}
-                  title={d.description}
-                  data-testid="indicator-item"
-                  data-id={d.id}
-                >
-                  <span className="flex-1">
-                    <Highlight text={d.name} query={q} />
-                  </span>
-                  <span className="text-[13px] text-muted">{d.overlay ? 'on chart' : 'new pane'}</span>
-                  {counts.get(d.id) ? <span className="rounded-sm bg-accent px-1.5 text-[13px] text-accent-fg">{counts.get(d.id)}</span> : null}
-                </button>
+          <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="Indicators">
+            {list.map((d, i) => {
+              const fav = favSet.has(d.id);
+              const n = counts.get(d.id) ?? 0;
+              return (
+                <li key={d.id} className="nv-row nv-lazy-row p-0" data-selected={i === sel} onMouseMove={() => i === sel || setSel(i)}>
+                  <button
+                    type="button"
+                    className="flex min-h-10 min-w-0 flex-1 items-center gap-3 self-stretch rounded-md pl-3 text-left outline-offset-[-2px]"
+                    onClick={() => add(d.id)}
+                    title={d.description}
+                    data-testid="indicator-item"
+                    data-id={d.id}
+                  >
+                    <span className="w-[76px] shrink-0 truncate text-[13px] font-semibold text-fg sm:w-24">
+                      <Highlight text={d.short} query={q} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-fg/85">
+                      <Highlight text={d.name} query={q} />
+                    </span>
+                    {n > 0 && (
+                      <span className="shrink-0 rounded-sm bg-accent/15 px-1.5 text-[13px] leading-5 text-accent" data-testid="indicator-on-chart">
+                        {n > 1 ? `Added ×${n}` : 'Added'}
+                      </span>
+                    )}
+                    <span className={cn('shrink-0 text-[13px] text-muted sm:block sm:w-[84px]', n > 0 && 'hidden')} title={d.overlay ? 'Drawn over the candles' : 'Opens in its own pane under the chart'}>
+                      {d.overlay ? 'Over price' : 'Own pane'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={cn('mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md outline-offset-[-2px]', fav ? 'text-warn' : 'text-muted/70 hover:text-fg')}
+                    onClick={() => toggleFav(d.id)}
+                    aria-label={fav ? `Remove ${d.name} from favourites` : `Add ${d.name} to favourites`}
+                    aria-pressed={fav}
+                    data-testid="indicator-fav"
+                  >
+                    <IconStar size={17} fill={fav ? 'currentColor' : 'none'} />
+                  </button>
+                </li>
+              );
+            })}
+            {list.length === 0 && (
+              <li className="flex flex-col items-center gap-3 px-6 py-12 text-center text-muted" data-testid="indicator-empty">
+                {matches.length > 0 && q.trim() ? (
+                  <>
+                    No match for “{q.trim()}” in {catLabel(cat)}.
+                    <button type="button" className="nv-btn" onClick={() => pickCat('all')}>
+                      Show {matches.length} in all indicators
+                    </button>
+                  </>
+                ) : cat === 'favorites' && !q.trim() ? (
+                  'Select the star next to an indicator to keep it here.'
+                ) : (
+                  <>No indicator matches “{q.trim()}”. Try its short name, such as RSI, or write your own with New script.</>
+                )}
               </li>
-            ))}
-            {list.length === 0 && <li className="px-4 py-6 text-center text-muted">No indicators match “{q}”.</li>}
+            )}
           </ul>
         </div>
       </div>
+      <KeyHints hints={HINTS}>
+        <span data-testid="indicators-on-chart">{onChart.length === 0 ? 'None on this chart yet' : `${onChart.length} on this chart`}</span>
+      </KeyHints>
     </Modal>
   );
 }
@@ -234,7 +285,7 @@ export function IndicatorSettingsDialog(): JSX.Element {
                   return (
                     <SettingRow key={i.key} label={i.label} htmlFor={id}>
                       {i.kind === 'bool' ? (
-                        <input id={id} type="checkbox" className="h-5 w-5 accent-[var(--nv-accent)]" checked={!!inputs[i.key]} onChange={(e) => setInputs({ ...inputs, [i.key]: e.target.checked })} />
+                        <input id={id} type="checkbox" checked={!!inputs[i.key]} onChange={(e) => setInputs({ ...inputs, [i.key]: e.target.checked })} />
                       ) : i.kind === 'source' || i.kind === 'select' ? (
                         <select id={id} className="nv-input h-9 w-40" value={String(inputs[i.key])} onChange={(e) => setInputs({ ...inputs, [i.key]: e.target.value })}>
                           {(i.options ?? []).map((o) => (
@@ -268,7 +319,7 @@ export function IndicatorSettingsDialog(): JSX.Element {
                   const on = !plotHidden[p.key];
                   return (
                     <div key={p.key} className="flex min-h-11 items-center gap-3 py-1">
-                      <input type="checkbox" className="h-5 w-5 accent-[var(--nv-accent)]" checked={on} onChange={(e) => setPlotHidden({ ...plotHidden, [p.key]: !e.target.checked })} aria-label={`Show ${p.title}`} data-testid={`plot-visible-${p.key}`} />
+                      <input type="checkbox" checked={on} onChange={(e) => setPlotHidden({ ...plotHidden, [p.key]: !e.target.checked })} aria-label={`Show ${p.title}`} data-testid={`plot-visible-${p.key}`} />
                       <span className={cn('flex-1', !on && 'text-muted')}>{p.title}</span>
                       <PlotStylePicker
                         label={p.title}
@@ -287,7 +338,7 @@ export function IndicatorSettingsDialog(): JSX.Element {
           <div className="flex items-center justify-between gap-2 border-t border-line px-5 py-3">
             <button
               type="button"
-              className="h-10 rounded-sm px-3 text-muted hover:bg-hover hover:text-fg"
+              className="h-10 rounded-md px-3 text-muted hover:bg-hover hover:text-fg"
               onClick={() => {
                 setInputs(resolveInputs(def, {}));
                 setColors({});
@@ -299,10 +350,10 @@ export function IndicatorSettingsDialog(): JSX.Element {
               Reset to defaults
             </button>
             <span className="flex gap-2">
-              <button type="button" className="h-10 rounded-sm border border-line px-4 hover:bg-hover" onClick={close}>
+              <button type="button" className="nv-btn" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="h-10 min-w-20 rounded-sm bg-accent px-4 font-medium text-accent-fg hover:bg-accent-hover" data-testid="indicator-settings-ok">
+              <button type="submit" className="nv-btn-primary min-w-20" data-testid="indicator-settings-ok">
                 Apply
               </button>
             </span>

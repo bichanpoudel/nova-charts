@@ -5,6 +5,7 @@ import {
   IconAlert,
   IconCommand,
   IconExitFullscreen,
+  IconFolder,
   IconFullscreen,
   IconHelp,
   IconIndicators,
@@ -13,6 +14,7 @@ import {
   IconPlus,
   IconRedo,
   IconReplay,
+  IconSave,
   IconSearch,
   IconSettings,
   IconSun,
@@ -149,38 +151,38 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
   const ticker = chart.symbol.split(':')[1] ?? chart.symbol;
 
   return (
-    <header ref={ref} role="toolbar" aria-label="Chart toolbar" className="flex h-11 shrink-0 items-center gap-0.5 border-b border-line bg-surface px-1.5" data-tier={tier} data-testid="topbar">
+    <header ref={ref} role="toolbar" aria-label="Chart toolbar" className="nv-topbar flex h-10 shrink-0 items-center gap-0.5 border-line bg-surface px-1.5" data-tier={tier} data-testid="topbar">
       {brand !== undefined && brand !== null && show('narrow') && <div className="mr-1 flex shrink-0 items-center">{brand}</div>}
       <Tip label="Symbol search" shortcut="/">
         <button
           type="button"
           onClick={() => s.openSearch('symbol')}
-          className="inline-flex h-10 min-w-[96px] items-center gap-2 rounded-sm border border-line bg-bg px-2 text-left hover:border-accent"
+          className="inline-flex h-8 min-w-[96px] items-center gap-2 rounded-md border border-line bg-bg px-2.5 text-left transition-colors hover:border-muted"
           aria-label={`Symbol search, current symbol ${ticker}`}
           data-testid="symbol-button"
         >
           <IconSearch size={20} className="text-muted" />
-          <span className="font-semibold">{ticker}</span>
+          <span className="text-[16px] font-semibold">{ticker}</span>
         </button>
       </Tip>
-      <BarButton label="Compare or add symbol" onClick={() => s.openSearch('compare')}>
+      <BarButton quiet label="Compare or add symbol" onClick={() => s.openSearch('compare')}>
         <IconPlus />
       </BarButton>
       <Divider />
       <IntervalMenu compact={!show('mid')} />
       <Divider />
-      <ChartTypeMenu />
+      <ChartTypeMenu labelled={show('wide')} />
       {show('mid') && (
         <>
           <Divider />
           <BarButton label="Indicators" shortcut="Ctrl+I" iconOnly={false} onClick={() => s.setUi({ indicatorsOpen: true })} data-testid="indicators-button">
-            <IconIndicators /> {show('wide') && <span className="text-[15px]">Indicators</span>}
+            <IconIndicators size={20} /> {show('wide') && <span className="text-[15px] font-medium">Indicators</span>}
           </BarButton>
           <TemplatesMenu />
-          <BarButton label="Alerts" shortcut="Alt+A" onClick={() => s.setUi({ alertDialog: {} })} data-testid="alert-button">
+          <BarButton quiet label="Alerts" shortcut="Alt+A" onClick={() => s.setUi({ alertDialog: {} })} data-testid="alert-button">
             <IconAlert />
           </BarButton>
-          <BarButton label="Bar replay" active={!!replayOn} onClick={() => (replayOn ? s.setReplay(null) : s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false }))} data-testid="replay-button">
+          <BarButton quiet label="Bar replay" active={!!replayOn} onClick={() => (replayOn ? s.setReplay(null) : s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false }))} data-testid="replay-button">
             <IconReplay />
           </BarButton>
         </>
@@ -188,10 +190,10 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
       {show('narrow') && (
         <>
           <Divider />
-          <BarButton label="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={() => s.undo()} data-testid="undo">
+          <BarButton quiet label="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={() => s.undo()} data-testid="undo">
             <IconUndo />
           </BarButton>
-          <BarButton label="Redo" shortcut="Ctrl+Y" disabled={!canRedo} onClick={() => s.redo()} data-testid="redo">
+          <BarButton quiet label="Redo" shortcut="Ctrl+Y" disabled={!canRedo} onClick={() => s.redo()} data-testid="redo">
             <IconRedo />
           </BarButton>
         </>
@@ -202,34 +204,34 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
       {show('narrow') && <LayoutGridMenu />}
       {show('narrow') && <LayoutNameMenu storage={storage} />}
       {show('narrow') && (
-        <BarButton label="Quick search" shortcut="Ctrl+K" onClick={() => s.setUi({ paletteOpen: true })} data-testid="palette-button">
+        <BarButton quiet label="Quick search" shortcut="Ctrl+K" onClick={() => s.setUi({ paletteOpen: true })} data-testid="palette-button">
           <IconCommand />
         </BarButton>
       )}
       {show('mid') && (
-        <BarButton label="Chart settings" onClick={() => s.setUi({ settingsOpen: true })} data-testid="settings-button">
+        <BarButton quiet label="Chart settings" onClick={() => s.setUi({ settingsOpen: true })} data-testid="settings-button">
           <IconSettings />
         </BarButton>
       )}
       {show('narrow') && (
-        <BarButton label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} shortcut="Shift+F" onClick={onToggleFullscreen} active={fullscreen}>
+        <BarButton quiet label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} shortcut="Shift+F" onClick={onToggleFullscreen} active={fullscreen}>
           {fullscreen ? <IconExitFullscreen /> : <IconFullscreen />}
         </BarButton>
       )}
       {show('mid') && <SnapshotMenu />}
       {show('mid') && <NotificationsMenu />}
       {show('narrow') && (
-        <BarButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => s.setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })} data-testid="theme-toggle">
+        <BarButton quiet label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => s.setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' })} data-testid="theme-toggle">
           {theme === 'dark' ? <IconSun /> : <IconMoon />}
         </BarButton>
       )}
       {show('mid') && !sidebarOpen && (
-        <BarButton label="Keyboard shortcuts and help" shortcut="?" onClick={() => s.setUi({ shortcutsOpen: true })}>
+        <BarButton quiet label="Keyboard shortcuts and help" shortcut="?" onClick={() => s.setUi({ shortcutsOpen: true })}>
           <IconHelp />
         </BarButton>
       )}
 
-      {!show('wide') && (
+      {!show('mid') && (
         <Menu.Root>
           <Tip label="More">
             <Menu.Trigger asChild>
@@ -244,8 +246,8 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
                 <MenuItem icon={<IconUndo size={20} />} shortcut="Ctrl+Z" disabled={!canUndo} onSelect={() => s.undo()}>Undo</MenuItem>
                 <MenuItem icon={<IconRedo size={20} />} shortcut="Ctrl+Y" disabled={!canRedo} onSelect={() => s.redo()}>Redo</MenuItem>
                 <MenuItem icon={<IconCommand size={20} />} shortcut="Ctrl+K" onSelect={() => s.setUi({ paletteOpen: true })}>Quick search</MenuItem>
-                <MenuItem shortcut="." onSelect={() => s.setUi({ layoutsOpen: true })}>Open layout…</MenuItem>
-                <MenuItem shortcut="Ctrl+S" onSelect={() => void s.save().then((ok) => ok && s.notify('Layout saved', 'success'))}>Save layout</MenuItem>
+                <MenuItem icon={<IconFolder size={20} />} shortcut="." onSelect={() => s.setUi({ layoutsOpen: true })}>Open layout…</MenuItem>
+                <MenuItem icon={<IconSave size={20} />} shortcut="Ctrl+S" onSelect={() => void s.save().then((ok) => ok && s.notify('Layout saved', 'success'))}>Save layout</MenuItem>
                 <MenuItem icon={fullscreen ? <IconExitFullscreen size={20} /> : <IconFullscreen size={20} />} shortcut="Shift+F" onSelect={onToggleFullscreen}>
                   {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                 </MenuItem>
@@ -259,7 +261,7 @@ export function TopBar({ brand, storage, fullscreen, onToggleFullscreen }: TopBa
             <MenuItem icon={<IconAlert size={20} />} onSelect={() => s.setUi({ alertDialog: {} })}>Alerts</MenuItem>
             <MenuItem icon={<IconReplay size={20} />} onSelect={() => s.setReplay({ chartId: activeChart(s).id, phase: 'pick', playing: false })}>Bar replay</MenuItem>
             <MenuItem icon={<IconHelp size={20} />} shortcut="?" onSelect={() => s.setUi({ shortcutsOpen: true })}>Keyboard shortcuts</MenuItem>
-            {!show('mid') && <MenuItem icon={<IconSettings size={20} />} onSelect={() => s.setUi({ settingsOpen: true })}>Chart settings</MenuItem>}
+            <MenuItem icon={<IconSettings size={20} />} onSelect={() => s.setUi({ settingsOpen: true })}>Chart settings</MenuItem>
           </MenuContent>
         </Menu.Root>
       )}

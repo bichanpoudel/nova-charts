@@ -34,7 +34,7 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
                 type="button"
                 onClick={() => set(iv)}
                 aria-pressed={chart.interval === iv}
-                className={cn('h-9 min-w-9 rounded-sm px-1.5 text-[15px] hover:bg-hover', chart.interval === iv ? 'font-semibold text-fg' : 'text-fg/75')}
+                className={cn('h-9 min-w-9 rounded-sm px-1.5 text-[15px] hover:bg-hover', chart.interval === iv ? 'bg-accent/15 font-semibold text-accent' : 'text-muted hover:text-fg')}
               >
                 {intervalShortLabel(iv)}
               </button>
@@ -133,10 +133,10 @@ export function IntervalMenu({ compact }: { compact?: boolean }): JSX.Element {
           </label>
           <div className="text-[14px] text-muted">{customValid ? `Adds “${intervalLongName(customValid)}”` : 'Enter a number followed by T, s, m, h, D, W or M'}</div>
           <div className="flex justify-end gap-2">
-            <button type="button" className="h-10 rounded-md border border-line px-4 hover:bg-hover" onClick={() => setCustomOpen(false)}>
+            <button type="button" className="nv-btn" onClick={() => setCustomOpen(false)}>
               Cancel
             </button>
-            <button type="submit" disabled={!customValid} className="h-10 rounded-md bg-accent px-5 font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-40">
+            <button type="submit" disabled={!customValid} className="nv-btn-primary">
               Add
             </button>
           </div>

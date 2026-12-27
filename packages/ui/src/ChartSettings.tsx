@@ -1,5 +1,7 @@
+import { designTokens } from '@nova-charts/core';
 import { useState, type ReactNode } from 'react';
 import { Modal } from './primitives';
+import { Switch } from './sidebar/Switch';
 import { cn } from './utils';
 
 import { DEFAULT_PREFS, useTerminal, useTerminalApi } from './state/store';
@@ -28,18 +30,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 }
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }): JSX.Element {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange(!on)}
-      className={cn('relative h-7 w-11 rounded-full transition-colors', on ? 'bg-accent' : 'bg-hover border border-line')}
-    >
-      <span className={cn('absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left]', on ? 'left-[22px]' : 'left-0.5')} />
-    </button>
-  );
+  return <Switch large checked={on} onChange={onChange} label={label} />;
 }
 
 function ColorField({ value, fallback, onChange, label }: { value: string | null; fallback: string; onChange: (v: string | null) => void; label: string }): JSX.Element {
@@ -59,7 +50,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-line p-0.5">
       {options.map(([v, l]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cn('h-9 rounded px-3 text-[14px]', value === v ? 'bg-accent text-accent-fg' : 'hover:bg-hover')}>
+        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cn('h-9 rounded-sm px-3 text-[14px] transition-colors', value === v ? 'bg-accent text-accent-fg' : 'hover:bg-hover')}>
           {l}
         </button>
       ))}
@@ -76,13 +67,14 @@ export function ChartSettingsDialog(): JSX.Element {
   const colorTheme = useTerminal((s) => s.prefs.colorTheme);
   const [tab, setTab] = useState<Tab>('theme');
   const set = (patch: Partial<ChartAppearance>): void => api.getState().setPrefs({ chart: { ...look, ...patch } });
-  const dark = theme === 'dark';
+  // What the chart uses while no colour is picked, so the wells show the real default.
+  const base = designTokens.themes[theme];
   return (
-    <Modal open={open} onOpenChange={(o) => api.getState().setUi({ settingsOpen: o })} title="Chart settings" wide>
-      <div className="flex h-[min(520px,calc(100vh-160px))] flex-col sm:flex-row" data-testid="chart-settings">
+    <Modal open={open} onOpenChange={(o) => api.getState().setUi({ settingsOpen: o })} title="Chart settings" wide className="h-[min(620px,76vh)]">
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row" data-testid="chart-settings">
         <nav className="flex shrink-0 overflow-x-auto border-b border-line p-2 sm:block sm:w-56 sm:border-b-0 sm:border-r" aria-label="Settings sections">
           {TABS.map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setTab(id)} className={cn('block shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-left text-[15px] sm:mb-0.5 sm:w-full sm:py-2.5', tab === id ? 'bg-accent/15 text-accent' : 'hover:bg-hover')} data-testid={`settings-tab-${id}`}>
+            <button key={id} type="button" aria-current={tab === id || undefined} onClick={() => setTab(id)} className={cn('block shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-left text-[15px] sm:mb-0.5 sm:w-full sm:py-2.5', tab === id ? 'bg-accent/15 font-medium text-accent' : 'hover:bg-hover')} data-testid={`settings-tab-${id}`}>
               {label}
             </button>
           ))}
@@ -106,8 +98,8 @@ export function ChartSettingsDialog(): JSX.Element {
                 <div className="mb-3 text-[13px] text-muted">Sets the accent used for buttons, selection and the line and area series.</div>
                 <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Colour theme">
                   {COLOR_THEMES.map((t) => {
-                    const on = (colorTheme ?? 'violet') === t.id;
-                    const sw = accentFor(theme, t.id) ?? (dark ? '#8B7CFF' : '#6A55F0');
+                    const on = (colorTheme ?? 'blue') === t.id;
+                    const sw = accentFor(theme, t.id) ?? base.ui.accent;
                     return (
                       <button key={t.id} type="button" role="radio" aria-checked={on} onClick={() => api.getState().setPrefs({ colorTheme: t.id })} className={cn('flex flex-col items-center gap-2 rounded-lg border px-2 py-3 text-[13px]', on ? 'border-accent bg-accent/10' : 'border-line hover:bg-hover')} data-testid={`color-theme-${t.id}`}>
                         <span className="h-8 w-8 rounded-full border border-black/20" style={{ background: sw }} />
@@ -122,10 +114,10 @@ export function ChartSettingsDialog(): JSX.Element {
           {tab === 'symbol' && (
             <>
               <Row label="Up candles" hint="Bodies, wicks and up volume">
-                <ColorField label="Up colour" value={look.upColor} fallback="#22ab94" onChange={(v) => set({ upColor: v })} />
+                <ColorField label="Up colour" value={look.upColor} fallback={base.chart.up} onChange={(v) => set({ upColor: v })} />
               </Row>
               <Row label="Down candles" hint="Bodies, wicks and down volume">
-                <ColorField label="Down colour" value={look.downColor} fallback="#f23645" onChange={(v) => set({ downColor: v })} />
+                <ColorField label="Down colour" value={look.downColor} fallback={base.chart.down} onChange={(v) => set({ downColor: v })} />
               </Row>
               <Row label="Volume" hint="Volume columns at the bottom of the price pane">
                 <Toggle label="Show volume" on={look.showVolume} onChange={(v) => set({ showVolume: v })} />
@@ -138,7 +130,7 @@ export function ChartSettingsDialog(): JSX.Element {
           {tab === 'canvas' && (
             <>
               <Row label="Background">
-                <ColorField label="Background colour" value={look.background} fallback={dark ? '#0f1117' : '#ffffff'} onChange={(v) => set({ background: v })} />
+                <ColorField label="Background colour" value={look.background} fallback={base.chart.background} onChange={(v) => set({ background: v })} />
               </Row>
               <Row label="Vertical grid lines">
                 <Toggle label="Vertical grid lines" on={look.gridVertical} onChange={(v) => set({ gridVertical: v })} />
@@ -191,11 +183,11 @@ export function ChartSettingsDialog(): JSX.Element {
           )}
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-line px-5 py-3">
-        <button type="button" className="h-10 rounded-md px-3 text-muted hover:bg-hover" onClick={() => api.getState().setPrefs({ chart: DEFAULT_PREFS.chart })} data-testid="settings-reset">
+      <div className="flex shrink-0 items-center justify-between border-t border-line px-4 py-3">
+        <button type="button" className="h-10 rounded-md px-3 text-muted hover:bg-hover hover:text-fg" onClick={() => api.getState().setPrefs({ chart: DEFAULT_PREFS.chart })} data-testid="settings-reset">
           Reset to defaults
         </button>
-        <button type="button" className="h-10 rounded-md bg-accent px-6 font-medium text-accent-fg hover:bg-accent-hover" onClick={() => api.getState().setUi({ settingsOpen: false })}>
+        <button type="button" className="nv-btn-primary min-w-20" onClick={() => api.getState().setUi({ settingsOpen: false })}>
           Done
         </button>
       </div>

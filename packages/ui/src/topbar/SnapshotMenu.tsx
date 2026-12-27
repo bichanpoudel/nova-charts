@@ -1,7 +1,7 @@
 import { snapshotCanvas } from './snapshot';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { chartRegistry } from '../chart/registry';
-import { IconBell, IconCamera, IconCopy, IconDownload, IconExternal } from '../icons';
+import { IconBell, IconCamera, IconCheck, IconCopy, IconDownload, IconExternal } from '../icons';
 import { MenuContent, MenuItem, MenuLabel, MenuSep, Tip } from '../primitives';
 import { cn } from '../utils';
 
@@ -26,7 +26,7 @@ export function SnapshotMenu(): JSX.Element {
     <Menu.Root>
       <Tip label="Snapshot" shortcut="Alt+S">
         <Menu.Trigger asChild>
-          <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover" aria-label="Snapshot" data-testid="snapshot-menu">
+          <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-fg data-[state=open]:bg-hover data-[state=open]:text-fg" aria-label="Snapshot" data-testid="snapshot-menu">
             <IconCamera />
           </button>
         </Menu.Trigger>
@@ -94,7 +94,7 @@ export function SnapshotMenu(): JSX.Element {
         <MenuSep />
         <MenuLabel>Options</MenuLabel>
         <Menu.CheckboxItem className="nv-item" checked={includeDrawings} onCheckedChange={(v) => s.setPrefs({ snapshotIncludeDrawings: v === true })}>
-          <span className="w-7 text-center text-accent">{includeDrawings ? '✓' : ''}</span>
+          <span className="nv-item-icon">{includeDrawings && <IconCheck size={18} className="text-accent" />}</span>
           Include drawings
         </Menu.CheckboxItem>
       </MenuContent>
@@ -110,7 +110,7 @@ export function NotificationsMenu(): JSX.Element {
     <Menu.Root onOpenChange={(o) => !o && api.getState().markNoticesRead()}>
       <Tip label={unread ? `Notifications (${unread} new)` : 'Notifications'}>
         <Menu.Trigger asChild>
-          <button type="button" className="relative inline-flex h-10 w-10 items-center justify-center rounded-sm hover:bg-hover" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
+          <button type="button" className="relative inline-flex h-10 w-10 items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-fg data-[state=open]:bg-hover data-[state=open]:text-fg" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
             <IconBell />
             {unread > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" aria-hidden="true" />}
           </button>
@@ -118,7 +118,7 @@ export function NotificationsMenu(): JSX.Element {
       </Tip>
       <MenuContent align="end" className="w-80">
         <MenuLabel>Notifications</MenuLabel>
-        {notices.length === 0 && <div className="px-3 py-6 text-center text-muted">You’re all caught up.</div>}
+        {notices.length === 0 && <div className="px-3 py-6 text-center text-muted">Alerts and save messages appear here.</div>}
         {notices.slice(0, 20).map((n) => (
           <div key={n.id} className="flex gap-2 rounded-sm px-2 py-1.5">
             <span className={cn('mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', n.kind === 'error' ? 'bg-down' : n.kind === 'success' ? 'bg-up' : 'bg-accent', n.read && 'opacity-30')} />
