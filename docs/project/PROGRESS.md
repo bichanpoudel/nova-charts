@@ -32,7 +32,7 @@
 | Next | indicator-based alerts, server-side alerts, order entry hooks, indicator-on-indicator | |
 | 5, 8–13 | pending | |
 
-Test counts: 187 unit, 77 browser; lint clean; all dependencies permissive; core 36.2 KB gzip, demo initial JS 219 KB gzip.
+Test counts: 189 unit, 79 browser; lint clean; all dependencies permissive; core 36.2 KB gzip, demo initial JS 219 KB gzip.
 
 
 ## Phase 1 — core: done

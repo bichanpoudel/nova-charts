@@ -329,6 +329,7 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       },
       async saveAs(name, thumbnail) {
         const doc: LayoutDoc = { ...get().layout, id: newId('l'), name, favorite: false, updatedAt: Date.now(), ...(thumbnail ? { thumbnail } : {}) };
+        openSeq++;
         set({ layout: doc, past: [], future: [] });
         if (await persist(doc)) get().notify(`Saved as “${name}”`, 'success');
       },
@@ -388,6 +389,8 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
         try {
           if (json.length > 20_000_000) throw new Error('The file is too large (20 MB maximum).');
           const doc = sanitizeLayout(JSON.parse(json));
+          openSeq++;
+          void flushAutosave();
           set({ layout: { ...doc, id: newId('l'), updatedAt: Date.now() }, past: [], future: [], saveStatus: 'unsaved' });
           get().notify(`Imported “${doc.name}”`, 'success');
           scheduleAutosave();

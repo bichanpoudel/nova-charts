@@ -227,3 +227,13 @@ Known and left alone: plot values in legends and the data window use the plot's 
 | A slow layout load replaced a newer one; edits before a switch were lost | Request order check, save before switching | `store-races.test.ts` |
 
 Known and left alone: Papaya scripts, Ichimoku and ZigZag still recompute fully on a tick; stale-result guards in symbol and watchlist search have no test of their own.
+
+## Review before merging the speed and new look work
+
+| Defect | Fix | Regression test |
+| --- | --- | --- |
+| A date range picked while a new symbol was loading zoomed the old symbol's bars | The range waits for the new symbol too | `e2e/loading.spec.ts` "…while a new symbol loads…" |
+| Importing a layout dropped edits waiting for autosave; a slow open could replace an imported or "Save as" layout | Save waiting edits before importing; both count as a layout switch | `store-races.test.ts` |
+| A compare overlay that failed to reload kept the previous interval's bars | Clear it and say so | `e2e/loading.spec.ts` "…fails to reload…" |
+
+Known and left alone: a date range button can stay marked after the view moves away from it; quick search can show "Nothing matches" before symbol results arrive; a dialog closed before its download fails shows the error on reopening until "Try again".

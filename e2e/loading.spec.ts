@@ -94,3 +94,50 @@ test('compare overlays reload when the interval changes', async ({ page }) => {
   await page.evaluate(() => window.__nova!.api.getState().updateChart({ interval: '1h' }));
   await expect.poll(step).toBe(3_600_000);
 });
+
+test('a date range picked while a new symbol loads is applied to that symbol', async ({ page }) => {
+  await open(page);
+  // The chart already holds enough 1m bars for 1D: only the symbol tells them apart. A day of a stock is
+  // far fewer bars than a day of crypto, so a view set on the old bars shows several sessions.
+  await page.getByTestId('range-1D').click();
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const a = window.__nova!.adapter;
+    const get = a.getBars.bind(a);
+    a.getBars = async (s, ...rest) => {
+      if (s.ticker.includes('ACME')) await new Promise((r) => setTimeout(r, 1500));
+      return get(s, ...rest);
+    };
+    window.__nova!.api.getState().updateChart({ symbol: 'NYSX:ACME' });
+  });
+  await page.getByTestId('range-1D').click();
+  await page.waitForFunction(() => window.__nova!.ready);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const c = window.__nova!.chart;
+        const { from, to } = c.timeScale().visibleBars();
+        const t = c.mainSeries()!.store.time;
+        return (t[to]! - t[from + 1]!) / 86_400_000;
+      }),
+    )
+    .toBeLessThanOrEqual(1.01);
+});
+
+test('a compare overlay that fails to reload does not keep the old interval’s bars', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.__nova!.api.getState().updateChart({ compare: ['NOVX:ETHUSD'] }));
+  const bars = (): Promise<number> => page.evaluate(() => window.__nova!.chart.pane(0)!.series.find((x) => x.options.title === 'ETHUSD')?.store.length ?? 0);
+  await expect.poll(bars).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    const a = window.__nova!.adapter;
+    const get = a.getBars.bind(a);
+    a.getBars = async (s, ...rest) => {
+      if (s.ticker.includes('ETH')) throw new Error('offline');
+      return get(s, ...rest);
+    };
+    window.__nova!.api.getState().updateChart({ interval: '1h' });
+  });
+  await expect.poll(bars).toBe(0);
+  await expect(page.getByTestId('toast')).toContainText('Could not load NOVX:ETHUSD');
+});

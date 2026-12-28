@@ -370,11 +370,15 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
           if (refs.get(sym) === entry && entry.loadedFor === load) entry.series.setData(bars);
         } catch (e) {
           console.warn(`Could not load ${sym} to compare`, e);
-          if (entry.loadedFor === load) entry.loadedFor = null;
+          if (refs.get(sym) !== entry || entry.loadedFor !== load) return;
+          // The bars still plotted are from before this load: better none than wrong ones.
+          entry.series.setData([]);
+          entry.loadedFor = null;
+          api.getState().notify(`Could not load ${sym} to compare`, 'error');
         }
       })();
     });
-  }, [slot.compare, slot.interval, load, adapter]);
+  }, [slot.compare, slot.interval, load, adapter, api]);
 
   // ---- range / go-to-date requests ----------------------------------------------------------------
   useEffect(() => {
@@ -382,7 +386,9 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
     const r = rangeInfo(rangeRequest.range);
     const need = barsForRange(r.id);
     pendingRange.current = { id: r.id, need };
-    if (r.interval !== slot.interval || loaded.current.interval !== r.interval || need > loaded.current.count) {
+    // While another symbol or interval is still loading, the bars on screen are not the ones to zoom.
+    const stale = loaded.current.symbol !== slot.symbol || loaded.current.interval !== r.interval;
+    if (r.interval !== slot.interval || stale || need > loaded.current.count) {
       setCountOverride(need);
       if (r.interval !== slot.interval) api.getState().updateChart({ interval: r.interval }, index);
     } else if (chartRef.current) {
