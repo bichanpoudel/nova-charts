@@ -15,7 +15,7 @@ How Nova Charts handles untrusted input, and what you need to do when you put it
 | **Preferences** | Stored preferences are parsed defensively. Corrupt or tampered data falls back to defaults. |
 | **Papaya Script** | Scripts are compiled to closures by our own interpreter. There is no `eval`, `new Function` or access to `window`, the DOM, the network or storage. A run stops after 5 s (`timeLimitMs`), a loop after 100,000 iterations on one bar, and recursion after a depth of 64. Errors are reported with line numbers and never break the chart. |
 | **Alerts** | Alert messages are plain text (max 200 characters). Desktop notifications are opt-in and use the browser's permission prompt. |
-| **Dependencies** | The core engine has no runtime dependencies. All packages are permissive (`pnpm licenses` fails on anything else). |
+| **Dependencies** | The core engine has no runtime dependencies. All packages are permissive (`pnpm run licenses` fails on anything else). |
 | **Demo build** | The production build sets a strict Content-Security-Policy (`script-src 'self'`, `object-src 'none'`, no remote images) and `strict-origin-when-cross-origin` referrers. |
 
 ## What you must do as the integrator

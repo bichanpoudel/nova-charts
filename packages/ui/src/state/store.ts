@@ -184,6 +184,8 @@ export interface TerminalState {
   removeIndicator(id: string, index?: number): void;
   requestRange(range: RangeId): void;
   requestDate(time: number): void;
+  /** The chart was moved away from its date range: stop marking it. */
+  leaveRange(chartId: string): void;
 }
 
 const HISTORY_LIMIT = 100;
@@ -503,6 +505,9 @@ export function createTerminalStore(storage: LayoutStorage, initial?: Partial<Ch
       requestRange(range) {
         const c = get().layout.charts[get().layout.active];
         if (c) set({ rangeRequest: { chartId: c.id, range, nonce: Date.now() } });
+      },
+      leaveRange(chartId) {
+        if (get().rangeRequest?.chartId === chartId) set({ rangeRequest: null });
       },
       requestDate(time) {
         const c = get().layout.charts[get().layout.active];

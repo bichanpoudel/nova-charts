@@ -39,3 +39,30 @@ test('the chosen date range stays marked until the chart is zoomed', async ({ pa
   await page.mouse.wheel(0, 300);
   await expect(page.getByTestId('range-1M')).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('the date range mark goes once the view moves away, and does not come back', async ({ page }) => {
+  await open(page);
+  const mark = page.getByTestId('range-1M');
+  const pick = async (): Promise<void> => {
+    await mark.click();
+    await expect(mark).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForFunction(() => window.__nova?.ready === true);
+  };
+  await pick();
+  await page.getByTestId('action-zoom-out').click();
+  await expect(mark).toHaveAttribute('aria-pressed', 'false');
+
+  await pick();
+  await page.keyboard.press('Control+k');
+  await page.getByTestId('palette-input').fill('fit all');
+  await page.keyboard.press('Enter');
+  await expect(mark).toHaveAttribute('aria-pressed', 'false');
+
+  await pick();
+  const setInterval_ = (interval: string): Promise<void> => page.evaluate((i) => window.__nova!.api.getState().updateChart({ interval: i }), interval);
+  await setInterval_('1h');
+  await expect(mark).toHaveAttribute('aria-pressed', 'false');
+  await setInterval_('30m');
+  await page.waitForFunction(() => window.__nova?.ready === true);
+  await expect(mark).toHaveAttribute('aria-pressed', 'false');
+});

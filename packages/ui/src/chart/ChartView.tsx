@@ -477,10 +477,16 @@ export const ChartView = memo(function ChartView({ slot, index, active, showFram
             ) : region === 'time-axis' ? (
               <>
                 <ContextMenu.Label className="nv-label">Time scale</ContextMenu.Label>
-                <ContextMenu.Item className="nv-item" onSelect={() => chartRef.current?.timeScale().reset()}>
+                <ContextMenu.Item className="nv-item" onSelect={() => {
+                  api.getState().leaveRange(slot.id);
+                  chartRef.current?.timeScale().reset();
+                }}>
                   Reset time scale
                 </ContextMenu.Item>
-                <ContextMenu.Item className="nv-item" onSelect={() => chartRef.current?.timeScale().fitContent()}>
+                <ContextMenu.Item className="nv-item" onSelect={() => {
+                  api.getState().leaveRange(slot.id);
+                  chartRef.current?.timeScale().fitContent();
+                }}>
                   Fit all data
                 </ContextMenu.Item>
                 <ContextMenu.Item className="nv-item" onSelect={() => s.setUi({ goToDateOpen: true })}>

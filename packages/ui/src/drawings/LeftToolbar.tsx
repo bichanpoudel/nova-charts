@@ -406,7 +406,11 @@ export function LeftToolbar(): JSX.Element {
       <RailButton label="Zoom in (drag a box)" active={armed === 'zoom'} onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
         <ZoomIn size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
-      <RailButton label="Zoom out" onClick={() => chartRegistry.get(activeChart(api.getState()).id)?.timeScale().zoomAnchored(0.67, 'center')} testId="action-zoom-out">
+      <RailButton label="Zoom out" onClick={() => {
+        const { id } = activeChart(api.getState());
+        api.getState().leaveRange(id);
+        chartRegistry.get(id)?.timeScale().zoomAnchored(0.67, 'center');
+      }} testId="action-zoom-out">
         <ZoomOut size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
       <Divider />

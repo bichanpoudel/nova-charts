@@ -25,8 +25,8 @@ class PartBoundary extends Component<BoundaryProps, { error: Error | null }> {
   }
 
   override componentDidUpdate(prev: BoundaryProps): void {
-    // Dismissed: opening it again is a fresh attempt.
-    if (prev.open && !this.props.open && this.state.error) this.retry();
+    // Dismissed or opened again: a fresh attempt. The download may also fail after the dialog was closed.
+    if (prev.open !== this.props.open && this.state.error) this.retry();
   }
 
   private readonly retry = (): void => {

@@ -195,7 +195,7 @@ pnpm lint           # ESLint, zero warnings
 pnpm test           # unit tests (Vitest)
 pnpm e2e            # browser tests and the 60 fps performance gate (Playwright, installed Chrome)
 pnpm size           # core bundle gzip budget
-pnpm licenses       # fails on any non-permissive dependency
+pnpm run licenses   # fails on any non-permissive dependency
 pnpm docs:gen       # regenerate docs/reference from the code
 ```
 
