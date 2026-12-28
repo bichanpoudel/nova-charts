@@ -4,7 +4,7 @@ import * as Popover from '@radix-ui/react-popover';
 import { allTools, CATEGORIES, getTool, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { chartRegistry, drawingRegistry } from '../chart/registry';
-import { IconChevronRight, IconSearch, IconStar } from '../icons';
+import { IconCheck, IconChevronRight, IconSearch, IconStar } from '../icons';
 import { Tip } from '../primitives';
 import { cn, moveMenuFocus, shortcutLabel } from '../utils';
 
@@ -22,7 +22,7 @@ const NO_DRAWINGS: readonly never[] = [];
 export function ToolIcon({ path, size = 24, fluid }: { path: string; size?: number; fluid?: boolean }): JSX.Element {
   const [outline, fill, tint] = path.split('|');
   return (
-    <svg width={size} height={size} className={fluid ? 'h-[var(--ri)] w-[var(--ri)]' : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.35} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} className={fluid ? 'h-[var(--ri)] w-[var(--ri)]' : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.05} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {tint && <path d={tint} fill="currentColor" stroke="none" opacity={0.22} />}
       {outline && <path d={outline} />}
       {fill && <path d={fill} fill="currentColor" stroke="none" />}
@@ -287,7 +287,7 @@ function FlyItem({ children, onClick, checked, disabled, testId }: { children: R
   return (
     <Popover.Close asChild>
       <button type="button" className="nv-item w-full text-left" onClick={onClick} disabled={disabled} data-disabled={disabled || undefined} data-testid={testId}>
-        <span className="w-4 text-accent">{checked ? '✓' : ''}</span>
+        <span className="flex w-4 shrink-0 justify-center text-accent">{checked && <IconCheck size={16} />}</span>
         <span className="flex-1">{children}</span>
       </button>
     </Popover.Close>
@@ -320,7 +320,7 @@ function ToolSearch(): JSX.Element {
       <Tip label="Search tools" side="right">
         <Popover.Trigger asChild>
           <button type="button" aria-label="Search tools" className={cn('inline-flex h-[var(--rb,44px)] w-[calc(var(--rb,44px)+4px)] items-center justify-center rounded-md text-fg hover:bg-hover', open && 'bg-hover')} data-testid="tool-search">
-            <Search size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
+            <Search size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
           </button>
         </Popover.Trigger>
       </Tip>
@@ -401,16 +401,16 @@ export function LeftToolbar(): JSX.Element {
       ))}
       <Divider />
       <RailButton label="Measure (or Shift-drag)" active={armed === 'measure'} onClick={() => mgr()?.startMeasure()} testId="action-measure">
-        <Ruler size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
+        <Ruler size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
       <RailButton label="Zoom in (drag a box)" active={armed === 'zoom'} onClick={() => mgr()?.startZoomBox()} testId="action-zoom">
-        <ZoomIn size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
+        <ZoomIn size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
       <RailButton label="Zoom out" onClick={() => chartRegistry.get(activeChart(api.getState()).id)?.timeScale().zoomAnchored(0.67, 'center')} testId="action-zoom-out">
-        <ZoomOut size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
+        <ZoomOut size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
       <Divider />
-      <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
+      <ActionFlyout label={`Magnet: ${prefs.magnet}`} icon={<Magnet size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.magnet !== 'off'} testId="action-magnet">
         <div className="nv-label">Magnet</div>
         {(['off', 'weak', 'strong'] as const).map((m) => (
           <FlyItem key={m} checked={prefs.magnet === m} onClick={() => s.setPrefs({ magnet: m })} testId={`magnet-${m}`}>
@@ -423,16 +423,16 @@ export function LeftToolbar(): JSX.Element {
           s.setPrefs({ stayInDrawingMode: !prefs.stayInDrawingMode });
           s.notify(prefs.stayInDrawingMode ? 'Tools now deselect after one drawing' : 'Stay in drawing mode: tools stay armed until you press Esc', 'info');
         }} testId="action-stay">
-        <PencilLine size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
+        <PencilLine size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
-      <ActionFlyout label="Lock" icon={prefs.lockDrawings ? <Lock size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden /> : <LockOpen size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.lockDrawings} testId="action-lock">
+      <ActionFlyout label="Lock" icon={prefs.lockDrawings ? <Lock size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden /> : <LockOpen size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.lockDrawings} testId="action-lock">
         <div className="nv-label">Lock</div>
         <FlyItem checked={prefs.lockDrawings} onClick={() => s.setPrefs({ lockDrawings: !prefs.lockDrawings })}>
           Lock all drawings
         </FlyItem>
         <div className="px-3 pb-2 text-[13px] text-muted">Locked drawings cannot be moved or edited; they can still be selected.</div>
       </ActionFlyout>
-      <ActionFlyout label="Hide" icon={prefs.hideDrawings ? <EyeOff size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden /> : <Eye size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.hideDrawings} testId="action-hide">
+      <ActionFlyout label="Hide" icon={prefs.hideDrawings ? <EyeOff size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden /> : <Eye size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} active={prefs.hideDrawings} testId="action-hide">
         <div className="nv-label">Hide</div>
         <FlyItem checked={prefs.hideDrawings} onClick={() => s.setPrefs({ hideDrawings: !prefs.hideDrawings })} testId="hide-drawings">
           Hide drawings
@@ -453,7 +453,7 @@ export function LeftToolbar(): JSX.Element {
         </FlyItem>
       </ActionFlyout>
       <Divider />
-      <ActionFlyout label="Remove" icon={<Trash2 size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} testId="action-remove">
+      <ActionFlyout label="Remove" icon={<Trash2 size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />} testId="action-remove">
         <div className="nv-label">Remove</div>
         <FlyItem onClick={remove} testId="remove-drawings">
           Remove {drawings.length} drawing{drawings.length === 1 ? '' : 's'}
@@ -471,7 +471,7 @@ export function LeftToolbar(): JSX.Element {
       </ActionFlyout>
       <Divider />
       <RailButton label="Favourites toolbar" active={prefs.favoritesBarVisible} onClick={() => s.setPrefs({ favoritesBarVisible: !prefs.favoritesBarVisible })} testId="action-favorites">
-        <Star size={28} strokeWidth={1.35} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
+        <Star size={28} strokeWidth={1.05} className="h-[var(--ri)] w-[var(--ri)]" aria-hidden />
       </RailButton>
     </nav>
   );

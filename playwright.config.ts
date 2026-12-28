@@ -6,6 +6,9 @@ import { defineConfig } from '@playwright/test';
  */
 const channel = process.env['PW_CHANNEL'] ?? 'chrome';
 
+/** Set PW_PORT to test several checkouts side by side. */
+const port = Number(process.env['PW_PORT'] ?? 4180);
+
 export default defineConfig({
   testDir: 'e2e',
   timeout: 90_000,
@@ -13,14 +16,14 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4180',
+    baseURL: `http://localhost:${port}`,
     ...(channel ? { channel } : {}),
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   },
   webServer: {
-    command: 'node node_modules/vite/bin/vite.js build apps/demo && node node_modules/vite/bin/vite.js preview apps/demo --port 4180 --strictPort',
-    url: 'http://localhost:4180',
+    command: `node node_modules/vite/bin/vite.js build apps/demo && node node_modules/vite/bin/vite.js preview apps/demo --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
     // Always build fresh: reusing a stale server silently tests old code.
     reuseExistingServer: false,
     timeout: 180_000,

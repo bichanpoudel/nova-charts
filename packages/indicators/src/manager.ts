@@ -1,5 +1,6 @@
-import type { BarColumns, Chart, DrawContext, Pane, Series, SeriesType } from '@nova-charts/core';
+import type { BarColumns, BarStore, Chart, DrawContext, Pane, Series, SeriesType } from '@nova-charts/core';
 import { getIndicator } from './registry';
+import { SharedColumns, Tail, TailMismatch } from './tail';
 import type { FillSpec, IndicatorBars, IndicatorDefinition, IndicatorInstance, IndicatorMark, IndicatorOutput, Inputs, PlotKind } from './types';
 
 const SERIES_FOR: Record<PlotKind, SeriesType> = { line: 'line', step: 'step-line', area: 'area', histogram: 'histogram', columns: 'columns' };
@@ -13,6 +14,16 @@ interface Entry {
   levels: Series[];
   values: Float64Array[];
   extra: Omit<IndicatorOutput, 'plots'>;
+  /** Not recomputed since the data changed, because it is hidden. */
+  stale: boolean;
+  /** Bars and interval of the last computation, and the first bar changed since. */
+  length: number;
+  intervalMs: number;
+  dirtyFrom: number;
+  /** Largest absolute value before the last bar. */
+  settledMax: number;
+  levelValues: number[];
+  tail: Tail | null;
 }
 
 /** Normalise either compute() result shape. */
@@ -30,7 +41,7 @@ export interface IndicatorLegendRow {
 }
 
 export interface IndicatorManagerOptions {
-  /** Minimum ms between recomputes on live updates. Default 150. */
+  /** Minimum ms between recomputes on live updates. Default 150; slow sets wait longer (see schedule). */
   throttleMs?: number;
 }
 
@@ -52,13 +63,36 @@ export function indicatorTitle(def: IndicatorDefinition, inputs: Inputs): string
 export function computeIndicator(type: string, bars: BarColumns, inputs: Inputs = {}, intervalMs = 60_000): Record<string, Float64Array> {
   const def = getIndicator(type);
   if (!def) throw new Error(`Unknown indicator "${type}"`);
-  const out = toOutput(def.compute({ ...bars, intervalMs } as IndicatorBars, resolveInputs(def, inputs))).plots;
+  const out = toOutput(def.compute(barsView(bars, bars.length, intervalMs), resolveInputs(def, inputs))).plots;
   return Object.fromEntries(def.plots.map((p, i) => [p.key, out[i] ?? new Float64Array(bars.length).fill(NaN)]));
 }
 
-function precisionFor(values: Float64Array[]): number {
-  let mx = 0;
-  for (const a of values) for (let i = 0; i < a.length; i++) if (Number.isFinite(a[i]!)) mx = Math.max(mx, Math.abs(a[i]!));
+/** Columns cut to `n` bars without copying: a store's arrays may have spare room at the end. */
+function barsView(b: BarColumns, n: number, intervalMs: number): IndicatorBars {
+  const cut = (a: Float64Array): Float64Array => (a.length === n ? a : a.subarray(0, n));
+  return { time: cut(b.time), open: cut(b.open), high: cut(b.high), low: cut(b.low), close: cut(b.close), volume: cut(b.volume), length: n, intervalMs };
+}
+
+/** Largest finite absolute value in [from, to), at least `mx`. */
+function maxAbs(values: Float64Array[], from: number, to: number, mx: number): number {
+  for (const a of values) {
+    for (let i = from; i < to; i++) {
+      const v = Math.abs(a[i]!);
+      if (v > mx && v !== Infinity) mx = v;
+    }
+  }
+  return mx;
+}
+
+/** Leading values equal in both arrays, at most `limit`. 0 when they share memory (nothing to compare). */
+function samePrefix(a: Float64Array | undefined, b: Float64Array, limit: number): number {
+  if (!a || a.buffer === b.buffer || a.length < limit) return 0;
+  let i = 0;
+  while (i < limit && Object.is(a[i], b[i])) i++;
+  return i;
+}
+
+function precisionFor(mx: number): number {
   if (mx === 0) return 2;
   if (mx >= 100_000) return 0;
   if (mx >= 1_000) return 1;
@@ -73,6 +107,9 @@ export class IndicatorManager {
   private entries = new Map<string, Entry>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lastRun = 0;
+  private lastCost = 0;
+  private store: BarStore | null = null;
+  private shared = new SharedColumns();
   private readonly throttleMs: number;
   private readonly off: () => void;
   private readonly offLayer: () => void;
@@ -84,8 +121,19 @@ export class IndicatorManager {
     this.throttleMs = options.throttleMs ?? 150;
     this.off = chart.on('dataChange', (e) => {
       if (e.series !== chart.mainSeries()) return;
-      if (e.kind === 'reset') this.recompute();
-      else this.schedule();
+      this.touch(e.from);
+      if (e.kind !== 'reset') this.schedule();
+      else if (![...this.entries.values()].every((x) => x.stale || (x.length > 0 && e.from >= x.length - 1))) this.run();
+      else {
+        // Known history delivered again with a new tail (Heikin Ashi on a tick): cheap for incremental
+        // entries, while the others wait for the throttle as on any tick.
+        let slow = false;
+        for (const x of this.entries.values()) {
+          if (x.def.incremental) this.refresh(x);
+          else slow ||= !x.inst.hidden;
+        }
+        if (slow) this.schedule();
+      }
     });
     this.offLayer = chart.addLayerRenderer((ctx) => this.paint(ctx));
   }
@@ -105,6 +153,7 @@ export class IndicatorManager {
       const cur = this.entries.get(inst.id);
       if (cur && cur.key === key && cur.def === def) {
         cur.inst = inst;
+        if (cur.stale && !inst.hidden) this.computeEntry(cur);
         this.applyVisibility(cur);
         continue;
       }
@@ -144,11 +193,19 @@ export class IndicatorManager {
     }
   }
 
+  /** Recompute every indicator from scratch (hidden ones when they are shown again). */
   recompute(): void {
+    this.touch(0);
+    this.run();
+  }
+
+  private run(): void {
+    const t0 = performance.now();
     this.lastRun = Date.now();
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    for (const e of this.entries.values()) this.computeEntry(e);
+    for (const e of this.entries.values()) this.refresh(e);
+    this.lastCost = performance.now() - t0;
   }
 
   paneIndexOf(id: string): number {
@@ -171,7 +228,7 @@ export class IndicatorManager {
         overlay: e.def.overlay,
         paneIndex: this.paneIndexOf(e.inst.id),
         values: e.def.plots.map((p, i) => {
-          const v = e.values[i]?.[at];
+          const v = e.stale ? undefined : e.values[i]?.[at];
           return { title: p.title, color: e.inst.colors?.[p.key] ?? p.color, text: v !== undefined && Number.isFinite(v) ? v.toFixed(prec) : '—', ...(e.inst.plotHidden?.[p.key] ? { hidden: true } : {}) };
         }),
       });
@@ -190,13 +247,14 @@ export class IndicatorManager {
 
   private schedule(): void {
     if (this.timer) return;
-    const wait = Math.max(0, this.throttleMs - (Date.now() - this.lastRun));
-    this.timer = setTimeout(() => this.recompute(), wait);
+    // Slow sets (long scripts, repainting indicators) get at most about a fifth of the time.
+    const gap = Math.max(this.throttleMs, Math.min(1000, this.lastCost * 4));
+    this.timer = setTimeout(() => this.run(), Math.max(0, gap - (Date.now() - this.lastRun)));
   }
 
   private createEntry(inst: IndicatorInstance, def: IndicatorDefinition, key: string): void {
     const pane = def.overlay ? null : this.chart.addPane({ stretch: 0.3, minHeight: 48 });
-    const entry: Entry = { inst, def, key, pane, plots: [], levels: [], values: [], extra: {} };
+    const entry: Entry = { inst, def, key, pane, plots: [], levels: [], values: [], extra: {}, stale: false, length: 0, intervalMs: 0, dirtyFrom: 0, settledMax: 0, levelValues: [], tail: null };
     this.entries.set(inst.id, entry);
     const paneIndex = this.paneIndexOf(inst.id);
     for (const p of def.plots) {
@@ -227,7 +285,7 @@ export class IndicatorManager {
         this.chart.addSeries('line', { title: '', lineColor: l.color ?? 'rgba(120,123,134,0.45)', lineWidth: 1, priceLineVisible: false, countdown: false, legendVisible: false, lastValueVisible: false, prevCloseLineVisible: false }, { paneIndex }),
       );
     }
-    this.computeEntry(entry);
+    this.refresh(entry);
     this.applyVisibility(entry);
   }
 
@@ -251,30 +309,55 @@ export class IndicatorManager {
     for (const s of e.levels) if (s.options.visible !== vis) s.applyOptions({ visible: vis });
   }
 
+  /** Bring an entry up to date with the main series, or mark it stale while nobody can see it. */
+  private refresh(e: Entry): void {
+    if (e.inst.hidden) e.stale = true;
+    else this.computeEntry(e);
+  }
+
   private computeEntry(e: Entry): void {
     const main = this.chart.mainSeries();
     const st = main?.store;
+    e.stale = false;
     if (!main || !st || st.length === 0) {
       e.values = [];
+      e.length = 0;
       return;
     }
+    this.useStore(st);
     const n = st.length;
-    const bars = { time: st.time, open: st.open, high: st.high, low: st.low, close: st.close, volume: st.volume, length: n, intervalMs: this.chart.timeScale().intervalMs } as IndicatorBars;
+    const intervalMs = this.chart.timeScale().intervalMs;
+    // Bars before `settled` are the ones this entry was last computed on.
+    const settled = e.length > 0 && n >= e.length && e.dirtyFrom >= e.length - 1 && e.intervalMs === intervalMs ? e.length - 1 : 0;
+    const prev = e.values;
     let res: IndicatorOutput;
+    let incremental = false;
+    let failed = false;
     try {
-      res = toOutput(e.def.compute(bars, resolveInputs(e.def, e.inst.inputs)));
+      const bars = barsView(st, n, intervalMs);
+      const compute = (): IndicatorOutput => toOutput(e.def.compute(bars, resolveInputs(e.def, e.inst.inputs)));
+      const out = e.def.incremental ? this.runTail(e, bars, st.version, settled > 0, compute) : null;
+      incremental = out !== null;
+      res = out ?? compute();
     } catch (err) {
       // Surface script/indicator failures to developers without breaking the chart.
       console.warn(`[indicators] ${e.def.name} failed:`, err);
       res = { plots: [] };
+      e.tail = null;
+      failed = true;
     }
-    const out = res.plots;
     e.extra = res;
-    e.values = e.def.plots.map((_, i) => out[i] ?? new Float64Array(n).fill(NaN));
-    const time = st.time.slice(0, n);
-    const none = new Float64Array(n).fill(NaN);
-    const prec = e.def.overlay ? main.precision : precisionFor(e.values);
+    e.values = e.def.plots.map((_, i) => res.plots[i] ?? new Float64Array(n).fill(NaN));
+    const time = this.shared.get('time', n, st.version, (o, from) => o.set(st.time.subarray(from, n), from));
+    const none = this.shared.get('none', n, st.version, (o, from) => o.fill(NaN, from));
     const cols = (v: Float64Array): BarColumns => ({ time, open: v, high: v, low: v, close: v, volume: none, length: n });
+
+    // Largest settled value, kept so that a tick only looks at the new ones.
+    const from = incremental ? settled : 0;
+    if (from === 0) e.settledMax = 0;
+    e.settledMax = maxAbs(e.values, from, n - 1, e.settledMax);
+    const prec = e.def.overlay ? main.precision : precisionFor(maxAbs(e.values, n - 1, n, e.settledMax));
+
     e.plots.forEach((s, i) => {
       if (s.options.precision !== prec) s.applyOptions({ precision: prec });
       // Plots with per-bar colours are painted by the layer; the series keeps scaling and the axis label.
@@ -284,14 +367,55 @@ export class IndicatorManager {
       const width = perBar && (spec.kind === 'line' || spec.kind === 'step') ? 0 : (e.inst.widths?.[spec.key] ?? spec.width ?? 1.5);
       const hide = perBar && spec.kind !== 'line' && spec.kind !== 'step' ? 'rgba(0,0,0,0)' : null;
       if (s.options.lineColor !== base || s.options.lineWidth !== width || hide) s.applyOptions({ lineColor: base, lineWidth: width, upColor: hide ?? base, downColor: hide ?? spec.color2 ?? base });
-      s.setData(cols(e.values[i]!));
+      const v = e.values[i]!;
+      // Repainting indicators and scripts may change any bar: send the series only what did change.
+      const same = incremental ? settled : samePrefix(prev[i], v, settled);
+      if (same > 0) s.setTail(cols(v), same);
+      else s.setData(cols(v));
     });
     (e.def.levels ?? []).forEach((l, i) => {
       const s = e.levels[i];
       const v = res.levels?.[i] ?? l.value;
-      if (s) s.setData(cols(new Float64Array(n).fill(v)));
+      if (!s) return;
+      const known = settled > 0 && Object.is(e.levelValues[i], v);
+      const c = cols(this.shared.get(`level:${v}`, n, st.version, (o, k) => o.fill(v, k)));
+      if (known) s.setTail(c, settled);
+      else s.setData(c);
+      e.levelValues[i] = v;
     });
+    e.length = failed ? 0 : n; // after a failure the next run starts over
+    e.intervalMs = intervalMs;
+    e.dirtyFrom = Infinity;
     this.chart.requestRedraw('drawings');
+  }
+
+  /** Run an incremental definition, continuing the previous run if allowed. Null: run it the plain way. */
+  private runTail(e: Entry, bars: IndicatorBars, version: number, resume: boolean, compute: () => IndicatorOutput): IndicatorOutput | null {
+    for (const again of resume && e.tail ? [true, false] : [false]) {
+      if (!again) e.tail = new Tail(this.shared);
+      try {
+        return e.tail!.run(bars, version, again, compute);
+      } catch (err) {
+        // Not a fixed sequence of calls after all: start over.
+        if (!(err instanceof TailMismatch)) throw err;
+      }
+    }
+    e.tail = null;
+    return null;
+  }
+
+  /** Forget everything derived from another store (the main series was replaced). */
+  private useStore(st: BarStore): void {
+    if (st === this.store) return;
+    this.store = st;
+    this.shared = new SharedColumns();
+    for (const e of this.entries.values()) e.dirtyFrom = 0;
+  }
+
+  /** Bars from `from` on have changed. */
+  private touch(from: number): void {
+    this.shared.invalidate(from);
+    for (const e of this.entries.values()) e.dirtyFrom = Math.min(e.dirtyFrom, from);
   }
 
   // ------------------------------------------------------------------

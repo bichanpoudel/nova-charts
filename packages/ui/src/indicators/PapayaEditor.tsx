@@ -64,7 +64,12 @@ export function PapayaEditor(): JSX.Element | null {
   const open = useTerminal((s) => s.editorOpen);
   const scriptId = useTerminal((s) => s.editorScriptId);
   const scripts = useTerminal((s) => s.prefs.scripts);
-  const height = useTerminal((s) => s.prefs.editorHeight);
+  const savedHeight = useTerminal((s) => s.prefs.editorHeight);
+  // Height while the edge is dragged; saved to the preferences once, on release.
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
+  const height = dragHeight ?? savedHeight;
+  const endResize = useRef<(() => void) | null>(null);
+  useEffect(() => () => endResize.current?.(), []);
   const [draft, setDraft] = useState<{ id: string | null; name: string; source: string; saved: string }>(() => ({ id: null, name: 'My indicator', source: PAPAYA_EXAMPLES[0]!.source, saved: '' }));
   const [checked, setChecked] = useState<Check>(() => check(PAPAYA_EXAMPLES[0]!.source));
   const [caret, setCaret] = useState(0);
@@ -228,13 +233,33 @@ export function PapayaEditor(): JSX.Element | null {
   const startResize = (e: React.PointerEvent): void => {
     const y0 = e.clientY;
     const h0 = height;
-    const move = (ev: PointerEvent): void => api.getState().setPrefs({ editorHeight: Math.max(160, Math.min(window.innerHeight - 200, h0 - (ev.clientY - y0))) });
-    const up = (): void => {
+    let next = h0;
+    let raf = 0;
+    endResize.current?.();
+    // The charts above resize with every step: at most once a frame.
+    const move = (ev: PointerEvent): void => {
+      next = Math.max(160, Math.min(window.innerHeight - 200, h0 - (ev.clientY - y0)));
+      raf ||= requestAnimationFrame(() => {
+        raf = 0;
+        setDragHeight(next);
+      });
+    };
+    const stop = (): void => {
+      cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      endResize.current = null;
     };
+    const up = (): void => {
+      stop();
+      setDragHeight(null);
+      if (next !== h0) api.getState().setPrefs({ editorHeight: next });
+    };
+    endResize.current = stop;
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   };
 
   if (!open) return null;

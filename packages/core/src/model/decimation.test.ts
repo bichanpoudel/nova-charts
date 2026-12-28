@@ -74,6 +74,23 @@ describe('Decimator', () => {
     expect(Array.from(b.high.subarray(0, b.n))).toEqual(snapshot);
   });
 
+  it('keeps settled buckets when the same history arrives with a new tail', () => {
+    const st = makeStore(1000);
+    const d = decimatorFor(st);
+    d.get(100, 999);
+    const cols = st.toColumnsCopy();
+    cols.high[999] = 1e6;
+    st.setColumns(cols);
+    const fresh = makeStore(1000);
+    fresh.setColumns(st.toColumnsCopy());
+    expect([...d.get(100, 999).high.subarray(0, 10)]).toEqual([...decimatorFor(fresh).get(100, 999).high.subarray(0, 10)]);
+    expect(d.get(100, 999).high[9]).toBe(1e6);
+    const other = st.toColumnsCopy();
+    other.high[150] = 2e6;
+    st.setColumns(other);
+    expect(d.get(100, 999).high[1]).toBe(2e6);
+  });
+
   it('resets on setBars', () => {
     const st = makeStore(100);
     const d = decimatorFor(st);

@@ -201,6 +201,6 @@ test('colour themes change the accent and persist in preferences', async ({ page
   await page.getByTestId('color-theme-mono').click();
   await expect.poll(accent).not.toBe(before);
   expect(await page.evaluate(() => window.__nova!.api.getState().prefs.colorTheme)).toBe('mono');
-  await page.getByTestId('color-theme-violet').click();
+  await page.getByTestId('color-theme-blue').click();
   await expect.poll(accent).toBe(before);
 });

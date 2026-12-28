@@ -1,3 +1,4 @@
+import { Pause, Play, SkipBack, StepForward } from 'lucide-react';
 import { IconClose } from '../icons';
 import { Tip } from '../primitives';
 import { useTerminal, useTerminalApi } from '../state/store';
@@ -26,17 +27,17 @@ export function ReplayBar({ chartId, total }: { chartId: string; total: number }
     <div className="absolute bottom-4 left-1/2 z-[3] flex -translate-x-1/2 items-center gap-1 rounded-lg border border-line bg-raised p-1.5 shadow-xl" role="toolbar" aria-label="Bar replay" data-testid="replay-bar">
       <Tip label="Pick another start bar">
         <button type="button" className={btn} onClick={() => s.setReplay({ phase: 'pick', playing: false })}>
-          ⇤ Start
+          <SkipBack size={17} aria-hidden /> Start
         </button>
       </Tip>
       <Tip label={r.playing ? 'Pause' : 'Play'} shortcut="Space">
         <button type="button" className="inline-flex h-10 w-12 items-center justify-center rounded-md bg-accent text-[15px] text-accent-fg hover:bg-accent-hover disabled:opacity-40" disabled={atEnd} onClick={() => s.setReplay({ playing: !r.playing })} data-testid="replay-play" aria-label={r.playing ? 'Pause' : 'Play'}>
-          {r.playing ? '❚❚' : '▶'}
+          {r.playing ? <Pause size={18} fill="currentColor" aria-hidden /> : <Play size={18} fill="currentColor" aria-hidden />}
         </button>
       </Tip>
       <Tip label="Next bar" shortcut="Shift+→">
         <button type="button" className={btn} disabled={atEnd} onClick={() => s.setReplay({ index: r.index + 1, playing: false })} data-testid="replay-step" aria-label="Next bar">
-          ▶|
+          <StepForward size={18} aria-hidden />
         </button>
       </Tip>
       <label className="flex items-center gap-1.5 px-2 text-[14px] text-muted">
@@ -49,7 +50,7 @@ export function ReplayBar({ chartId, total }: { chartId: string; total: number }
           ))}
         </select>
       </label>
-      <span className="px-2 font-mono text-[14px] text-muted" data-testid="replay-pos">
+      <span className="px-2 text-[14px] tabular-nums text-muted" data-testid="replay-pos">
         {r.index + 1} / {total}
       </span>
       <Tip label="Exit replay and return to live data">

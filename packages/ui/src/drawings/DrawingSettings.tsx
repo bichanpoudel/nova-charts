@@ -76,7 +76,7 @@ export function DrawingSettingsDialog(): JSX.Element {
           <Tabs.Root defaultValue="style" className="flex min-h-0 flex-col">
             <Tabs.List className="flex gap-1 border-b border-line px-3" aria-label="Settings sections">
               {['style', ...(def?.textEditable ? ['text'] : []), ...(st.levels.length ? ['levels'] : []), ...(def?.paramSpecs?.length ? ['params'] : []), 'coordinates', 'visibility'].map((t) => (
-                <Tabs.Trigger key={t} value={t} className="h-10 border-b-2 border-transparent px-2 capitalize text-muted data-[state=active]:border-accent data-[state=active]:text-fg">
+                <Tabs.Trigger key={t} value={t} className="-mb-px h-11 border-b-2 border-transparent px-2 font-medium capitalize text-muted hover:text-fg data-[state=active]:border-accent data-[state=active]:text-fg">
                   {t === 'params' ? 'Inputs' : t}
                 </Tabs.Trigger>
               ))}
@@ -248,10 +248,10 @@ export function DrawingSettingsDialog(): JSX.Element {
             </div>
           </Tabs.Root>
           <div className="flex justify-end gap-2 border-t border-line px-4 py-3">
-            <button type="button" className="h-10 rounded-sm px-3 hover:bg-hover" onClick={close}>
+            <button type="button" className="nv-btn" onClick={close}>
               Cancel
             </button>
-            <button type="submit" className="h-10 rounded-sm bg-accent px-4 text-accent-fg" data-testid="drawing-settings-ok">
+            <button type="submit" className="nv-btn-primary min-w-20" data-testid="drawing-settings-ok">
               OK
             </button>
           </div>

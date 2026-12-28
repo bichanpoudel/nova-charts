@@ -153,3 +153,9 @@ Architecture and product decisions, newest last. Each entry states what was deci
 **D-U19. Accent text is a derived colour.** `--nv-accent-ink` is the accent moved towards black or white until it reaches 4.5:1 on panels and on its own tint. Tailwind's `text-accent` uses it, while fills and borders keep the pure accent, so a new colour theme cannot produce unreadable text.
 
 **D-U20. Phone layout follows the terminal's width, not the window's.** Below 640 px the store's `compact` flag is set, the rails unmount, and `overlay` (`tools` or `panels`) opens one over the chart. Both are transient, so using a phone-sized window never changes the saved desktop sidebar preferences.
+
+**D-E1. Incremental indicators are opt-in and proven equal.** A definition sets `incremental: true` only if a tail update gives exactly the full result; `tail.test.ts` checks every one. Anything that rewrites earlier bars stays a full recompute.
+
+**D-U21. Parts of the terminal load on demand.** Dialogs and panels are listed in `packages/ui/src/lazy/parts.ts` and preloaded when idle. Importing one statically from startup code puts it back in the first download, so `pnpm size` gates the demo's initial JS (run `pnpm build` first).
+
+**D-U22. Familiar, not copied.** The look follows the conventions traders know (neutral surfaces, thin outline icons, blue accent). Icons are our own or lucide's; no other product's assets, names or marks are used.

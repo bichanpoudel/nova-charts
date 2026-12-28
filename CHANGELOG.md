@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: faster and cleaner
+
+### Terminal (`@nova-charts/ui`)
+- New look: neutral dark and light themes, a slimmer top bar, thin outline icons, flat compact menus, and blue as the default accent. Violet is still a colour theme, and a saved accent is kept.
+- Quick search: groups, icons, recent commands first, better ranking, highlighted matches, and indicators can be added directly.
+- Indicators dialog: short names (RSI, MACD), counts per category, where each one is drawn, a visible favourite star, and how many are already on the chart. Common abbreviations work.
+- The chosen date range stays marked until you move the chart.
+- Dialogs, panels and the script editor load on demand and are fetched in the background after the first chart: the demo's first download is about 40 KB (gzip) smaller. A part that fails to download can be retried.
+- Moving the crosshair, panning and live ticks render far fewer React components.
+- Fixed: date ranges (1D, 5D and so on) could show the wrong span. Live bars were drawn as plain candles after switching to Heikin Ashi. Compare overlays kept the old interval's bars. A slow layout load or symbol search could replace a newer one. Edits made just before switching layouts could be lost.
+
+### Engine (`@nova-charts/core`, `@nova-charts/indicators`)
+- Live ticks update only the end of most indicators instead of recomputing all bars; hidden indicators are not computed. New: `Series.setTail`, `BarStore.setTail`, `from` on `dataChange`, and `incremental` on indicator definitions.
+- Axis ticks no longer show from under the last-price label and its countdown.
+- Fixed: the latest value of some indicators (Donchian, Keltner) could be read from beyond the data after a new bar.
+
 ## 1.2.0: phones, readability and resilience
 
 ### Terminal (`@nova-charts/ui`)

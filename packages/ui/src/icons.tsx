@@ -3,20 +3,23 @@ import type { ComponentType, ReactNode, SVGProps } from 'react';
 import type { ChartStyle } from '@nova-charts/core';
 
 /**
- * Original icon set: 24px grid, 1.5px stroke, round caps and joins.
+ * Original icon set: 24px grid, one hairline stroke at every size, round caps and joins.
  * Every glyph here was drawn for this project.
  */
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
+/** Line weight of every icon in screen pixels, whatever its size. */
+const LINE = 1.25;
+
 function make(paths: ReactNode, displayName: string): (p: IconProps) => JSX.Element {
-  const C = ({ size = 18, ...rest }: IconProps): JSX.Element => (
+  const C = ({ size = 21, ...rest }: IconProps): JSX.Element => (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.5}
+      strokeWidth={(LINE * 24) / size}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -30,9 +33,9 @@ function make(paths: ReactNode, displayName: string): (p: IconProps) => JSX.Elem
   return C;
 }
 
-/** Wrap a Lucide icon with our defaults (18px, 1.75 stroke, decorative). */
+/** Wrap a Lucide icon with our defaults (21px, hairline stroke, decorative). */
 function lucide(Icon: ComponentType<L.LucideProps>, displayName: string): (p: IconProps) => JSX.Element {
-  const C = ({ size = 18, ...rest }: IconProps): JSX.Element => <Icon size={size} strokeWidth={1.75} aria-hidden="true" focusable="false" {...(rest as L.LucideProps)} />;
+  const C = ({ size = 21, ...rest }: IconProps): JSX.Element => <Icon size={size} absoluteStrokeWidth strokeWidth={LINE} aria-hidden="true" focusable="false" {...(rest as L.LucideProps)} />;
   C.displayName = displayName;
   return C;
 }
@@ -85,6 +88,13 @@ export const IconEye = lucide(L.Eye, 'IconEye');
 export const IconEyeOff = lucide(L.EyeOff, 'IconEyeOff');
 export const IconWatchlist = lucide(L.List, 'IconWatchlist');
 export const IconSidebar = lucide(L.PanelRight, 'IconSidebar');
+export const IconMagnet = lucide(L.Magnet, 'IconMagnet');
+export const IconCode = lucide(L.SquareCode, 'IconCode');
+export const IconReset = lucide(L.RotateCcw, 'IconReset');
+export const IconScale = lucide(L.Percent, 'IconScale');
+export const IconInvert = lucide(L.ArrowUpDown, 'IconInvert');
+export const IconTheme = lucide(L.SunMoon, 'IconTheme');
+export const IconZoom = lucide(L.ZoomIn, 'IconZoom');
 
 // ---- chart type icons -----------------------------------------------------------
 

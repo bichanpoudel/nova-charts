@@ -20,17 +20,14 @@ function vidya(a: Arr, p: number, cmoLen = 9): Arr {
   const ch = m.change(a);
   const up = m.sum(m.map(ch, (d) => (d > 0 ? d : 0)), cmoLen);
   const dn = m.sum(m.map(ch, (d) => (d < 0 ? -d : 0)), cmoLen);
-  const o = m.nan(a.length);
   const k = 2 / (p + 1);
-  let v = NaN;
-  for (let i = 0; i < a.length; i++) {
+  return m.scan(a.length, 1, { v: NaN }, ([o], i, st) => {
     const tot = up[i]! + dn[i]!;
-    if (!fin(tot)) continue;
+    if (!fin(tot)) return;
     const cmo = tot === 0 ? 0 : Math.abs((up[i]! - dn[i]!) / tot);
-    v = fin(v) ? v + k * cmo * (a[i]! - v) : a[i]!;
-    o[i] = v;
-  }
-  return o;
+    st.v = fin(st.v) ? st.v + k * cmo * (a[i]! - st.v) : a[i]!;
+    o![i] = st.v;
+  })[0]!;
 }
 
 function sineWma(a: Arr, p: number): Arr {
@@ -55,53 +52,40 @@ function periodKey(b: IndicatorBars, i: number): number {
 
 /** Previous period high/low/close, held for every bar of the current period. */
 function prevPeriod(b: IndicatorBars): { h: Arr; l: Arr; c: Arr; o: Arr } {
-  const N = b.length;
-  const h = m.nan(N);
-  const l = m.nan(N);
-  const c = m.nan(N);
-  const o = m.nan(N);
-  let key = NaN;
-  let ph = NaN;
-  let pl = NaN;
-  let pc = NaN;
-  let ch = -Infinity;
-  let cl = Infinity;
-  let cc = NaN;
-  let co = NaN;
-  for (let i = 0; i < N; i++) {
+  // key: current period; p*: previous period; c*: current period so far
+  const init = { key: NaN, ph: NaN, pl: NaN, pc: NaN, ch: -Infinity, cl: Infinity, cc: NaN, co: NaN };
+  const [h, l, c, o] = m.scan(b.length, 4, init, (out, i, st) => {
     const k = periodKey(b, i);
-    if (k !== key) {
-      if (fin(key)) {
-        ph = ch;
-        pl = cl;
-        pc = cc;
+    if (k !== st.key) {
+      if (fin(st.key)) {
+        st.ph = st.ch;
+        st.pl = st.cl;
+        st.pc = st.cc;
       }
-      key = k;
-      ch = -Infinity;
-      cl = Infinity;
-      co = b.open[i]!;
+      st.key = k;
+      st.ch = -Infinity;
+      st.cl = Infinity;
+      st.co = b.open[i]!;
     }
-    ch = Math.max(ch, b.high[i]!);
-    cl = Math.min(cl, b.low[i]!);
-    cc = b.close[i]!;
-    h[i] = ph;
-    l[i] = pl;
-    c[i] = pc;
-    o[i] = co;
-  }
+    st.ch = Math.max(st.ch, b.high[i]!);
+    st.cl = Math.min(st.cl, b.low[i]!);
+    st.cc = b.close[i]!;
+    out[0]![i] = st.ph;
+    out[1]![i] = st.pl;
+    out[2]![i] = st.pc;
+    out[3]![i] = st.co;
+  }) as [Arr, Arr, Arr, Arr];
   return { h, l, c, o };
 }
 
 function pivots(kind: 'standard' | 'fibonacci' | 'camarilla' | 'woodie'): (b: IndicatorBars) => Arr[] {
   return (b) => {
     const { h, l, c, o } = prevPeriod(b);
-    const N = b.length;
-    const out = Array.from({ length: 7 }, () => m.nan(N));
-    for (let i = 0; i < N; i++) {
+    return m.scan(b.length, 7, {}, (out, i) => {
       const H = h[i]!;
       const L = l[i]!;
       const Cl = c[i]!;
-      if (!fin(H)) continue;
+      if (!fin(H)) return;
       const r = H - L;
       let P = (H + L + Cl) / 3;
       let lv: number[];
@@ -111,23 +95,21 @@ function pivots(kind: 'standard' | 'fibonacci' | 'camarilla' | 'woodie'): (b: In
       else lv = [2 * P - L, P + r, H + 2 * (P - L), 2 * P - H, P - r, L - 2 * (H - P)];
       out[0]![i] = P;
       for (let k = 0; k < 6; k++) out[k + 1]![i] = lv[k]!;
-    }
-    return out;
+    });
   };
 }
 
 const pivotPlots = [line('p', 'P', C.orange), line('r1', 'R1', C.red, 1), line('r2', 'R2', C.red, 1), line('r3', 'R3', C.red, 1), line('s1', 'S1', C.green, 1), line('s2', 'S2', C.green, 1), line('s3', 'S3', C.green, 1)];
 
 function sar(b: IndicatorBars, start: number, inc: number, max: number): [Arr, Arr] {
-  const N = b.length;
-  const up = m.nan(N);
-  const dn = m.nan(N);
-  if (N < 2) return [up, dn];
-  let long = b.close[1]! >= b.close[0]!;
-  let af = start;
-  let ep = long ? b.high[0]! : b.low[0]!;
-  let v = long ? b.low[0]! : b.high[0]!;
-  for (let i = 1; i < N; i++) {
+  return m.scan(b.length, 2, { long: true, af: start, ep: NaN, v: NaN }, (o, i, st) => {
+    if (i === 0) return;
+    let { long, af, ep, v } = st;
+    if (i === 1) {
+      long = b.close[1]! >= b.close[0]!;
+      ep = long ? b.high[0]! : b.low[0]!;
+      v = long ? b.low[0]! : b.high[0]!;
+    }
     v += af * (ep - v);
     if (long) {
       v = Math.min(v, b.low[i - 1]!, b.low[Math.max(0, i - 2)]!);
@@ -152,21 +134,19 @@ function sar(b: IndicatorBars, start: number, inc: number, max: number): [Arr, A
         af = Math.min(max, af + inc);
       }
     }
-    (long ? up : dn)[i] = v;
-  }
-  return [up, dn];
+    o[long ? 0 : 1]![i] = v;
+    st.long = long;
+    st.af = af;
+    st.ep = ep;
+    st.v = v;
+  }) as [Arr, Arr];
 }
 
 function supertrend(b: IndicatorBars, p: number, mult: number): [Arr, Arr] {
-  const N = b.length;
   const a = m.atr(b, p);
-  const up = m.nan(N);
-  const dn = m.nan(N);
-  let fu = NaN;
-  let fl = NaN;
-  let trend = 1;
-  for (let i = 0; i < N; i++) {
-    if (!fin(a[i]!)) continue;
+  return m.scan(b.length, 2, { fu: NaN, fl: NaN, trend: 1 }, (o, i, st) => {
+    if (!fin(a[i]!)) return;
+    let { fu, fl, trend } = st;
     const mid = (b.high[i]! + b.low[i]!) / 2;
     const bu = mid + mult * a[i]!;
     const bl = mid - mult * a[i]!;
@@ -175,22 +155,19 @@ function supertrend(b: IndicatorBars, p: number, mult: number): [Arr, Arr] {
     fl = !fin(fl) || bl > fl || pc < fl ? bl : fl;
     if (trend === 1 && b.close[i]! < fl) trend = -1;
     else if (trend === -1 && b.close[i]! > fu) trend = 1;
-    (trend === 1 ? up : dn)[i] = trend === 1 ? fl : fu;
-  }
-  return [up, dn];
+    o[trend === 1 ? 0 : 1]![i] = trend === 1 ? fl : fu;
+    st.fu = fu;
+    st.fl = fl;
+    st.trend = trend;
+  }) as [Arr, Arr];
 }
 
 function volStop(b: IndicatorBars, p: number, mult: number): [Arr, Arr] {
-  const N = b.length;
   const a = m.atr(b, p);
-  const up = m.nan(N);
-  const dn = m.nan(N);
-  let long = true;
-  let stop = NaN;
-  let ext = NaN;
-  for (let i = 0; i < N; i++) {
+  return m.scan(b.length, 2, { long: true, stop: NaN, ext: NaN }, (o, i, st) => {
     const c = b.close[i]!;
-    if (!fin(a[i]!)) continue;
+    if (!fin(a[i]!)) return;
+    let { long, stop, ext } = st;
     if (!fin(stop)) {
       stop = c - mult * a[i]!;
       ext = c;
@@ -207,9 +184,11 @@ function volStop(b: IndicatorBars, p: number, mult: number): [Arr, Arr] {
       ext = c;
       stop = c - mult * a[i]!;
     }
-    (long ? up : dn)[i] = stop;
-  }
-  return [up, dn];
+    o[long ? 0 : 1]![i] = stop;
+    st.long = long;
+    st.stop = stop;
+    st.ext = ext;
+  }) as [Arr, Arr];
 }
 
 function zigzag(b: IndicatorBars, devPct: number): Arr {
@@ -249,42 +228,28 @@ function zigzag(b: IndicatorBars, devPct: number): Arr {
 }
 
 function sessionVwap(b: IndicatorBars, srcName: string, k: number): Arr[] {
-  const N = b.length;
   const price = m.source(b, srcName);
-  const v = m.nan(N);
-  const up = m.nan(N);
-  const lo = m.nan(N);
-  let key = NaN;
-  let pv = 0;
-  let vv = 0;
-  let p2v = 0;
-  for (let i = 0; i < N; i++) {
+  return m.scan(b.length, 3, { key: NaN, pv: 0, vv: 0, p2v: 0 }, (o, i, st) => {
     const day = m.dayKey(b.time[i]!);
-    if (day !== key) {
-      key = day;
-      pv = vv = p2v = 0;
+    if (day !== st.key) {
+      st.key = day;
+      st.pv = st.vv = st.p2v = 0;
     }
     const vol = fin(b.volume[i]!) ? b.volume[i]! : 0;
-    pv += price[i]! * vol;
-    p2v += price[i]! * price[i]! * vol;
-    vv += vol;
-    if (vv <= 0) continue;
-    const w = pv / vv;
-    const sd = Math.sqrt(Math.max(0, p2v / vv - w * w));
-    v[i] = w;
-    up[i] = w + k * sd;
-    lo[i] = w - k * sd;
-  }
-  return [v, up, lo];
+    st.pv += price[i]! * vol;
+    st.p2v += price[i]! * price[i]! * vol;
+    st.vv += vol;
+    if (st.vv <= 0) return;
+    const w = st.pv / st.vv;
+    const sd = Math.sqrt(Math.max(0, st.p2v / st.vv - w * w));
+    o[0]![i] = w;
+    o[1]![i] = w + k * sd;
+    o[2]![i] = w - k * sd;
+  });
 }
 
 function swings(b: IndicatorBars, lr: number): [Arr, Arr] {
-  const N = b.length;
-  const hs = m.nan(N);
-  const ls = m.nan(N);
-  let lh = NaN;
-  let ll = NaN;
-  for (let i = 0; i < N; i++) {
+  return m.scan(b.length, 2, { lh: NaN, ll: NaN }, (o, i, st) => {
     const c = i - lr;
     if (c >= lr) {
       let isH = true;
@@ -295,13 +260,12 @@ function swings(b: IndicatorBars, lr: number): [Arr, Arr] {
         if (j < c ? b.high[j]! >= b.high[c]! : b.high[j]! > b.high[c]!) isH = false;
         if (j < c ? b.low[j]! <= b.low[c]! : b.low[j]! < b.low[c]!) isL = false;
       }
-      if (isH) lh = b.high[c]!;
-      if (isL) ll = b.low[c]!;
+      if (isH) st.lh = b.high[c]!;
+      if (isL) st.ll = b.low[c]!;
     }
-    hs[i] = lh;
-    ls[i] = ll;
-  }
-  return [hs, ls];
+    o[0]![i] = st.lh;
+    o[1]![i] = st.ll;
+  }) as [Arr, Arr];
 }
 
 const bands = (id: string, name: string, short: string, inputs: IndicatorDefinition['inputs'], f: (b: IndicatorBars, p: Record<string, number | string | boolean>) => Arr[], color = C.blue): IndicatorDefinition =>
@@ -340,7 +304,7 @@ export const OVERLAYS: IndicatorDefinition[] = [
   def({
     id: 'vwma', name: 'Volume-weighted moving average', short: 'VWMA', category: 'moving-averages', overlay: true,
     inputs: [len(20), src()], plots: [line('ma', 'VWMA', C.navy)],
-    compute: (b, p) => [m.vwma(sourceOf(b, p), b.volume.slice(0, b.length), n(p, 'length'))],
+    compute: (b, p) => [m.vwma(sourceOf(b, p), m.source(b, 'volume'), n(p, 'length'))],
   }),
   def({
     id: 't3', name: 'Tillson T3', short: 'T3', category: 'moving-averages', overlay: true,
@@ -447,14 +411,9 @@ export const OVERLAYS: IndicatorDefinition[] = [
   }, C.red),
   bands('acceleration-bands', 'Acceleration bands', 'ABANDS', [len(20), num('factor', 'Factor', 4, 0.5)], (b, p) => {
     const f = n(p, 'factor');
-    const N = b.length;
-    const hi = new Float64Array(N);
-    const lo = new Float64Array(N);
-    for (let i = 0; i < N; i++) {
-      const w = (b.high[i]! - b.low[i]!) / (b.high[i]! + b.low[i]!);
-      hi[i] = b.high[i]! * (1 + f * w);
-      lo[i] = b.low[i]! * (1 - f * w);
-    }
+    const w = (i: number): number => (b.high[i]! - b.low[i]!) / (b.high[i]! + b.low[i]!);
+    const hi = m.each(b.length, (i) => b.high[i]! * (1 + f * w(i)));
+    const lo = m.each(b.length, (i) => b.low[i]! * (1 - f * w(i)));
     return [m.sma(b.close, n(p, 'length')), m.sma(hi, n(p, 'length')), m.sma(lo, n(p, 'length'))];
   }, C.purple),
   bands('vwap-bands', 'VWAP with bands', 'VWAP Bands', [src('hlc3'), num('mult', 'StdDev', 1, 0.5)], (b, p) => sessionVwap(b, s(p), n(p, 'mult')), C.teal),
@@ -466,10 +425,10 @@ export const OVERLAYS: IndicatorDefinition[] = [
   def({
     id: 'rolling-vwap', name: 'Rolling VWAP', short: 'RVWAP', category: 'volume', overlay: true, inputs: [len(20), src('hlc3')],
     plots: [line('v', 'RVWAP', C.purple, 2)],
-    compute: (b, p) => [m.div(m.sum(m.zip(sourceOf(b, p), b.volume, (x, v) => x * v), n(p, 'length')), m.sum(b.volume.slice(0, b.length), n(p, 'length')))],
+    compute: (b, p) => [m.div(m.sum(m.zip(sourceOf(b, p), b.volume, (x, v) => x * v), n(p, 'length')), m.sum(m.source(b, 'volume'), n(p, 'length')))],
   }),
   def({
-    id: 'ichimoku', name: 'Ichimoku cloud', short: 'Ichimoku', category: 'trend', overlay: true,
+    id: 'ichimoku', name: 'Ichimoku cloud', short: 'Ichimoku', category: 'trend', overlay: true, incremental: false, // the lagging span reads later bars
     description: 'Leading spans are shifted forward by the displacement; values beyond the last bar are not drawn.',
     inputs: [len(9, 'conv', 'Conversion'), len(26, 'base', 'Base'), len(52, 'spanB', 'Span B'), len(26, 'disp', 'Displacement')],
     plots: [line('conv', 'Conversion', C.blue, 1), line('base', 'Base', C.red, 1), line('lag', 'Lagging span', C.green, 1), line('a', 'Leading span A', '#A5D6A7', 1), line('b', 'Leading span B', '#EF9A9A', 1)],
@@ -530,7 +489,7 @@ export const OVERLAYS: IndicatorDefinition[] = [
     },
   }),
   def({
-    id: 'zigzag', name: 'Zig zag', short: 'ZigZag', category: 'trend', overlay: true,
+    id: 'zigzag', name: 'Zig zag', short: 'ZigZag', category: 'trend', overlay: true, incremental: false, // the last leg repaints
     inputs: [num('dev', 'Deviation %', 5, 0.5)], plots: [line('z', 'ZigZag', C.orange, 2)],
     compute: (b, p) => [zigzag(b, n(p, 'dev'))],
   }),

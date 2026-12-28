@@ -38,7 +38,8 @@ export const n = (p: Inputs, k: string): number => Number(p[k]);
 export const s = (p: Inputs, k = 'source'): string => String(p[k]);
 
 type Def = Omit<IndicatorDefinition, 'compute'> & { compute(b: Parameters<IndicatorDefinition['compute']>[0], p: Inputs): Arr[] };
-export const def = (d: Def): IndicatorDefinition => d;
+/** Library definitions are built from `ta` primitives, so they are incremental unless they say otherwise. */
+export const def = (d: Def): IndicatorDefinition => ({ incremental: true, ...d });
 
 /** Single-input single-line overlay average. */
 export function simpleMa(id: string, name: string, short: string, f: (a: Arr, p: number) => Arr, length = 20, color = C.blue): IndicatorDefinition {
@@ -48,6 +49,7 @@ export function simpleMa(id: string, name: string, short: string, f: (a: Arr, p:
     short,
     category: 'moving-averages',
     overlay: true,
+    incremental: true,
     inputs: [len(length), src()],
     plots: [line('ma', short, color)],
     compute: (b, p) => [f(sourceOf(b, p), n(p, 'length'))],

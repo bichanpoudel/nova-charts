@@ -213,3 +213,27 @@ Screens reviewed on desktop, tablet and phone in both themes, each with an axe-c
 | `BRAND.version` said 1.0.0 | Synced | `scripts/checks/version.test.ts` |
 
 Known and left alone: plot values in legends and the data window use the plot's own colour, which can fall below 4.5:1; the fly-out arrows on the drawing rail are 14 px wide.
+
+## Speed and new look (after 1.2.0)
+
+| Defect | Fix | Regression test |
+| --- | --- | --- |
+| Every live tick recomputed every indicator over all bars, hidden ones too | Tail updates for definitions marked `incremental` | `tail.test.ts` (equal to a full run) |
+| Some indicators read the store's spare capacity after an append | Inputs trimmed to the data | `tail.test.ts` |
+| Axis ticks showed from under the two-line price label | Labels are placed first, touching ticks are skipped | `axis-labels.test.ts` |
+| Date ranges were applied to the previous interval's bars | The range waits for its own bars | `e2e/loading.spec.ts` "a date range waits…" |
+| Live ticks used the previous chart style | Live handler reads the current style | `e2e/loading.spec.ts` "…Heikin Ashi" |
+| Compare overlays kept the old interval's bars | Reload with the main series | `e2e/loading.spec.ts` "compare overlays reload…" |
+| A slow layout load replaced a newer one; edits before a switch were lost | Request order check, save before switching | `store-races.test.ts` |
+
+Known and left alone: Papaya scripts, Ichimoku and ZigZag still recompute fully on a tick; stale-result guards in symbol and watchlist search have no test of their own.
+
+## Review before merging the speed and new look work
+
+| Defect | Fix | Regression test |
+| --- | --- | --- |
+| A date range picked while a new symbol was loading zoomed the old symbol's bars | The range waits for the new symbol too | `e2e/loading.spec.ts` "…while a new symbol loads…" |
+| Importing a layout dropped edits waiting for autosave; a slow open could replace an imported or "Save as" layout | Save waiting edits before importing; both count as a layout switch | `store-races.test.ts` |
+| A compare overlay that failed to reload kept the previous interval's bars | Clear it and say so | `e2e/loading.spec.ts` "…fails to reload…" |
+
+Known and left alone: a date range button can stay marked after the view moves away from it; quick search can show "Nothing matches" before symbol results arrive; a dialog closed before its download fails shows the error on reopening until "Try again".

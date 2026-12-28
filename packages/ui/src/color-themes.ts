@@ -13,9 +13,9 @@ export interface ColorTheme {
 
 /** Accent colour themes: the accent drives buttons, selection, focus rings and the line/area series. */
 export const COLOR_THEMES: readonly ColorTheme[] = [
-  { id: 'violet', label: 'Violet', dark: null, light: null },
+  { id: 'blue', label: 'Blue', dark: null, light: null },
   { id: 'mono', label: 'Black and white', dark: '#E6EAF2', light: '#131722' },
-  { id: 'blue', label: 'Blue', dark: '#4C8DFF', light: '#1F6FEB' },
+  { id: 'violet', label: 'Violet', dark: '#8B7CFF', light: '#6A55F0' },
   { id: 'teal', label: 'Teal', dark: '#19C3B1', light: '#0E9F8F' },
   { id: 'green', label: 'Green', dark: '#3FCB6F', light: '#1A9E4B' },
   { id: 'amber', label: 'Amber', dark: '#F5A623', light: '#C77700' },

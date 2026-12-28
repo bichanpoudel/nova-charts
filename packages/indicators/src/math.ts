@@ -2,8 +2,13 @@
  * Array primitives. Every function takes and returns Float64Array of the input length,
  * with NaN where a value is not defined yet (warm-up) or an input is NaN.
  * Running sums skip leading NaNs so series that start late (e.g. EMA of RSI) work.
+ *
+ * Every primitive can continue its previous run (see tail.ts): `open` says from which bar to
+ * write, and values before it are already in place. Callbacks must therefore be pure functions
+ * of the bars up to `i`; use `scan` for anything that carries state from bar to bar.
  */
 import type { BarColumns } from '@nova-charts/core';
+import { barColumn, needsFullRun, open, openNaN } from './tail';
 
 export type Arr = Float64Array;
 export const nan = (n: number): Arr => new Float64Array(n).fill(NaN);
@@ -13,37 +18,60 @@ export type SourceName = 'open' | 'high' | 'low' | 'close' | 'hl2' | 'hlc3' | 'o
 export const SOURCES: readonly SourceName[] = ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'volume'];
 
 export function source(b: BarColumns, name: string): Arr {
-  const n = b.length;
   switch (name) {
     case 'open':
-      return b.open.slice(0, n);
     case 'high':
-      return b.high.slice(0, n);
     case 'low':
-      return b.low.slice(0, n);
     case 'volume':
-      return b.volume.slice(0, n);
-    case 'close':
-      return b.close.slice(0, n);
+    case 'close': {
+      const a = b[name];
+      return barColumn(name, b, (i) => a[i]!);
+    }
+    case 'hl2':
+      return barColumn(name, b, (i) => (b.high[i]! + b.low[i]!) / 2);
+    case 'hlc3':
+      return barColumn(name, b, (i) => (b.high[i]! + b.low[i]! + b.close[i]!) / 3);
+    case 'hlcc4':
+      return barColumn(name, b, (i) => (b.high[i]! + b.low[i]! + 2 * b.close[i]!) / 4);
+    default:
+      return barColumn('ohlc4', b, (i) => (b.open[i]! + b.high[i]! + b.low[i]! + b.close[i]!) / 4);
   }
-  const o = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    const h = b.high[i]!;
-    const l = b.low[i]!;
-    const c = b.close[i]!;
-    o[i] = name === 'hl2' ? (h + l) / 2 : name === 'hlc3' ? (h + l + c) / 3 : name === 'hlcc4' ? (h + l + 2 * c) / 4 : (b.open[i]! + h + l + c) / 4;
+}
+
+/** Volume with gaps (no volume reported) as 0. */
+export const volume0 = (b: BarColumns): Arr => barColumn('volume0', b, (i) => (fin(b.volume[i]!) ? b.volume[i]! : 0));
+
+/** One value per bar from its index. */
+export function each(n: number, f: (i: number) => number): Arr {
+  const { o, from } = open('each', n);
+  for (let i = from; i < n; i++) o[i] = f(i);
+  return o;
+}
+
+/**
+ * Bar-by-bar loop that carries state. `step` writes to `o[k][i]` (NaN if it does not) and
+ * keeps everything it needs from earlier bars in `s`, a flat object of numbers and booleans.
+ */
+export function scan<S extends object>(n: number, outputs: number, init: S, step: (o: Arr[], i: number, s: S) => void): Arr[] {
+  const w = Array.from({ length: outputs }, () => openNaN<S>('scan', n));
+  const o = w.map((x) => x.o);
+  const { from, state } = w[0]!;
+  const s = { ...(from > 0 && state ? state : init) };
+  for (let i = from; i < n; i++) {
+    if (i === n - 1) w[0]!.state = { ...s };
+    step(o, i, s);
   }
   return o;
 }
 
 export function map(a: Arr, f: (v: number, i: number) => number): Arr {
-  const o = new Float64Array(a.length);
-  for (let i = 0; i < a.length; i++) o[i] = f(a[i]!, i);
+  const { o, from } = open('map', a.length);
+  for (let i = from; i < a.length; i++) o[i] = f(a[i]!, i);
   return o;
 }
 export function zip(a: Arr, b: Arr, f: (x: number, y: number, i: number) => number): Arr {
-  const o = new Float64Array(a.length);
-  for (let i = 0; i < a.length; i++) o[i] = f(a[i]!, b[i]!, i);
+  const { o, from } = open('zip', a.length);
+  for (let i = from; i < a.length; i++) o[i] = f(a[i]!, b[i]!, i);
   return o;
 }
 export const sub = (a: Arr, b: Arr): Arr => zip(a, b, (x, y) => x - y);
@@ -61,10 +89,12 @@ function start(a: Arr): number {
 /** Apply a windowed reducer over the last `p` values (requires p finite values). */
 export function rolling(a: Arr, p: number, f: (a: Arr, from: number, to: number) => number): Arr {
   const n = a.length;
-  const o = nan(n);
+  const { o, from } = openNaN('rolling', n);
   p = Math.max(1, Math.round(p));
+  // Finite values just before `from` (more than p make no difference).
   let run = 0;
-  for (let i = 0; i < n; i++) {
+  while (run < p && run < from && fin(a[from - 1 - run]!)) run++;
+  for (let i = from; i < n; i++) {
     run = fin(a[i]!) ? run + 1 : 0;
     if (run >= p) o[i] = f(a, i - p + 1, i);
   }
@@ -73,11 +103,13 @@ export function rolling(a: Arr, p: number, f: (a: Arr, from: number, to: number)
 
 export function sma(a: Arr, p: number): Arr {
   const n = a.length;
-  const o = nan(n);
+  const w = openNaN<[sum: number, run: number]>('sma', n);
+  const o = w.o;
   p = Math.max(1, Math.round(p));
-  let sum = 0;
-  let run = 0;
-  for (let i = 0; i < n; i++) {
+  // The running sum carries rounding from every earlier bar, so it is saved, not rebuilt.
+  let [sum, run] = w.from > 0 && w.state ? w.state : [0, 0];
+  for (let i = w.from; i < n; i++) {
+    if (i === n - 1) w.state = [sum, run];
     const v = a[i]!;
     if (!fin(v)) {
       run = 0;
@@ -97,15 +129,18 @@ export const sum = (a: Arr, p: number): Arr => mul(sma(a, p), Math.max(1, Math.r
 /** Exponential average with smoothing alpha, seeded with the SMA of the first `p` values. */
 export function emaAlpha(a: Arr, p: number, alpha: number): Arr {
   const n = a.length;
-  const o = nan(n);
+  const { o, from } = openNaN('ema', n);
   p = Math.max(1, Math.round(p));
   const s = start(a);
   if (s + p > n) return o;
   let e = 0;
-  for (let i = s; i < s + p; i++) e += a[i]!;
-  e /= p;
-  o[s + p - 1] = e;
-  for (let i = s + p; i < n; i++) {
+  if (from >= s + p) e = o[from - 1]!;
+  else {
+    for (let i = s; i < s + p; i++) e += a[i]!;
+    e /= p;
+    o[s + p - 1] = e;
+  }
+  for (let i = Math.max(from, s + p); i < n; i++) {
     const v = a[i]!;
     if (fin(v)) e += alpha * (v - e);
     o[i] = e;
@@ -158,14 +193,14 @@ export function alma(a: Arr, p: number, offset = 0.85, sigma = 6): Arr {
 
 export function kama(a: Arr, p: number, fast = 2, slow = 30): Arr {
   const n = a.length;
-  const o = nan(n);
+  const { o, from } = openNaN('kama', n);
   const fs = 2 / (fast + 1);
   const ss = 2 / (slow + 1);
   const s = start(a);
   if (s + p >= n) return o;
-  let k = a[s + p]!;
-  o[s + p] = k;
-  for (let i = s + p + 1; i < n; i++) {
+  let k = from > s + p ? o[from - 1]! : a[s + p]!;
+  if (from <= s + p) o[s + p] = k;
+  for (let i = Math.max(from, s + p + 1); i < n; i++) {
     const ch = Math.abs(a[i]! - a[i - p]!);
     let vol = 0;
     for (let j = i - p + 1; j <= i; j++) vol += Math.abs(a[j]! - a[j - 1]!);
@@ -202,12 +237,12 @@ export function linreg(a: Arr, p: number, what: 'value' | 'slope' = 'value', off
 
 export function mcginley(a: Arr, p: number): Arr {
   const n = a.length;
-  const o = nan(n);
+  const { o, from } = openNaN('mcginley', n);
   const s = start(a);
   if (s >= n) return o;
-  let m = a[s]!;
-  o[s] = m;
-  for (let i = s + 1; i < n; i++) {
+  let m = from > s ? o[from - 1]! : a[s]!;
+  if (from <= s) o[s] = m;
+  for (let i = Math.max(from, s + 1); i < n; i++) {
     const v = a[i]!;
     if (fin(v) && m !== 0) m += (v - m) / (p * (v / m) ** 4);
     o[i] = m;
@@ -267,25 +302,20 @@ export const change = (a: Arr, p = 1): Arr => map(a, (v, i) => (i >= p ? v - a[i
 export const roc = (a: Arr, p: number): Arr => map(a, (v, i) => (i >= p && a[i - p] !== 0 ? (100 * (v - a[i - p]!)) / a[i - p]! : NaN));
 
 export function trueRange(b: BarColumns): Arr {
-  const n = b.length;
-  const o = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
+  return barColumn('trueRange', b, (i) => {
     const h = b.high[i]!;
     const l = b.low[i]!;
-    if (i === 0) o[i] = h - l;
-    else {
-      const pc = b.close[i - 1]!;
-      o[i] = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
-    }
-  }
-  return o;
+    if (i === 0) return h - l;
+    const pc = b.close[i - 1]!;
+    return Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+  });
 }
 export const atr = (b: BarColumns, p: number): Arr => rma(trueRange(b), p);
 
 export function cum(a: Arr): Arr {
-  const o = new Float64Array(a.length);
-  let s = 0;
-  for (let i = 0; i < a.length; i++) {
+  const { o, from } = open('cum', a.length);
+  let s = from > 0 ? o[from - 1]! : 0;
+  for (let i = from; i < a.length; i++) {
     if (fin(a[i]!)) s += a[i]!;
     o[i] = s;
   }
@@ -293,6 +323,7 @@ export function cum(a: Arr): Arr {
 }
 
 export function shift(a: Arr, k: number): Arr {
+  if (k < 0) needsFullRun();
   return map(a, (_, i) => (i - k >= 0 && i - k < a.length ? a[i - k]! : NaN));
 }
 
@@ -334,9 +365,9 @@ export function stochK(close: Arr, high: Arr, low: Arr, p: number): Arr {
 
 export function correlation(a: Arr, b: Arr, p: number): Arr {
   const n = a.length;
-  const o = nan(n);
+  const { o, from } = openNaN('correlation', n);
   p = Math.max(2, Math.round(p));
-  for (let i = p - 1; i < n; i++) {
+  for (let i = Math.max(from, p - 1); i < n; i++) {
     let sa = 0;
     let sb = 0;
     for (let j = i - p + 1; j <= i; j++) {

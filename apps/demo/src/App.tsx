@@ -13,6 +13,8 @@ declare global {
       readonly chart: Chart;
       readonly ready: boolean;
       api: TerminalApi;
+      /** The data source, so tests can make it slow or failing. */
+      adapter: DataAdapter;
       readonly indicators: IndicatorManager | undefined;
       runBenchmark: (mode?: BenchMode, durationMs?: number) => Promise<BenchResult>;
     };
@@ -61,6 +63,7 @@ export function App(): JSX.Element {
         return !!c && (c.mainSeries()?.store.length ?? 0) > 0 && !document.querySelector('[data-testid="chart-loading"]');
       },
       api,
+      adapter,
       get indicators() {
         return indicatorRegistry.get(activeChart(api.getState()).id);
       },
