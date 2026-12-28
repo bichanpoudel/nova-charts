@@ -1,20 +1,26 @@
 # Changelog
 
-## Unreleased: faster and cleaner
+## 1.3.0: faster and cleaner
 
 ### Terminal (`@nova-charts/ui`)
 - New look: neutral dark and light themes, a slimmer top bar, thin outline icons, flat compact menus, and blue as the default accent. Violet is still a colour theme, and a saved accent is kept.
 - Quick search: groups, icons, recent commands first, better ranking, highlighted matches, and indicators can be added directly.
 - Indicators dialog: short names (RSI, MACD), counts per category, where each one is drawn, a visible favourite star, and how many are already on the chart. Common abbreviations work.
 - The chosen date range stays marked until you move the chart.
-- Dialogs, panels and the script editor load on demand and are fetched in the background after the first chart: the demo's first download is about 40 KB (gzip) smaller. A part that fails to download can be retried.
+- Dialogs, panels and the script editor load on demand and are fetched in the background after the first chart: so they no longer weigh on the first download. A part that fails to download can be retried.
 - Moving the crosshair, panning and live ticks render far fewer React components.
 - Fixed: date ranges (1D, 5D and so on) could show the wrong span. Live bars were drawn as plain candles after switching to Heikin Ashi. Compare overlays kept the old interval's bars. A slow layout load or symbol search could replace a newer one. Edits made just before switching layouts could be lost.
+- Fixed: a date range picked while a new symbol was loading could show the wrong span, and its button could stay marked after the view moved. Importing a layout could lose unsaved edits, and a slow layout load could overwrite an imported or "Save as" layout. A compare overlay that failed to reload kept old bars. Quick search said "Nothing matches" before symbol results arrived. A dialog that failed to download showed the error again on reopening.
+- New store action `leaveRange(chartId)`.
 
 ### Engine (`@nova-charts/core`, `@nova-charts/indicators`)
 - Live ticks update only the end of most indicators instead of recomputing all bars; hidden indicators are not computed. New: `Series.setTail`, `BarStore.setTail`, `from` on `dataChange`, and `incremental` on indicator definitions.
 - Axis ticks no longer show from under the last-price label and its countdown.
 - Fixed: the latest value of some indicators (Donchian, Keltner) could be read from beyond the data after a new bar.
+
+### Toolchain
+- React 19 is supported (18.2 still is). The demo now uses it, and its first download is larger: 253 KB gzip.
+- Building needs Node 22.12 or newer (26 recommended) and pnpm 12. Vite 7, Vitest 5, TypeScript 6.0.
 
 ## 1.2.0: phones, readability and resilience
 
