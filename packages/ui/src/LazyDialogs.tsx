@@ -1,5 +1,5 @@
 import type { DataAdapter, SymbolInfo } from '@nova-charts/data';
-import { useState } from 'react';
+import { useState, type JSX } from 'react';
 import type { Command } from './commands';
 import { LazyDialog, LazyPanel } from './lazy/LazyView';
 import { parts } from './lazy/parts';

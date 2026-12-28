@@ -1,5 +1,5 @@
 import type { Drawing, DrawingManager } from '@nova-charts/drawings';
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useEffect, useRef, type MutableRefObject, type JSX } from 'react';
 import { useLiveValue } from '../chart/live-value';
 import { LazyPanel } from '../lazy/LazyView';
 import { parts } from '../lazy/parts';

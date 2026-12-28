@@ -1,6 +1,6 @@
 import type { DataAdapter } from '@nova-charts/data';
 import { AlarmClock, CalendarDays, ScanSearch, ChevronsRight, HelpCircle, ListOrdered, SquareCode, Table2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, JSX } from 'react';
 import { LazyPanel } from './lazy/LazyView';
 import { parts } from './lazy/parts';
 import { Tip } from './primitives';

@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { SWATCHES } from './swatches';
 import { cn } from '../utils';

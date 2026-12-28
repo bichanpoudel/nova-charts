@@ -2,7 +2,7 @@ import { toolShortcut } from './tool-shortcut';
 import { Eye, EyeOff, Search, Lock, LockOpen, Magnet, PencilLine, Ruler, Star, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { allTools, CATEGORIES, getTool, toolsIn, type ToolCategoryId, type ToolDefinition } from '@nova-charts/drawings';
-import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, useState, type ReactNode, type JSX } from 'react';
 import { chartRegistry, drawingRegistry } from '../chart/registry';
 import { IconCheck, IconChevronRight, IconSearch, IconStar } from '../icons';
 import { Tip } from '../primitives';

@@ -1,6 +1,6 @@
 import { formatPrice } from '@nova-charts/core';
 import type { DataAdapter, SymbolInfo, SymbolSearchResult } from '@nova-charts/data';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { IconClose, IconPlus, IconSearch } from './icons';
 import { Tip } from './primitives';
 import { cn } from './utils';

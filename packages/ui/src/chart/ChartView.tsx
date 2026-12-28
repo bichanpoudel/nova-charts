@@ -19,7 +19,7 @@ import {
 } from '@nova-charts/core';
 import { extendedHoursPredicate, sliceColumns, type DataAdapter, type SymbolInfo } from '@nova-charts/data';
 import type { DrawingManager } from '@nova-charts/drawings';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { Kbd } from '../primitives';
 import { accentFor } from '../color-themes';
 import { cn, shortcutLabel } from '../utils';

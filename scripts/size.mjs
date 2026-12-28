@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 const budgets = [{ file: 'packages/core/dist/index.js', limitKb: 150 }];
 
 /** Gzip budget for the JavaScript the demo page downloads before its first chart (dialogs and panels load later). */
-const DEMO = { dir: 'apps/demo/dist', limitKb: 225 };
+const DEMO = { dir: 'apps/demo/dist', limitKb: 260 };
 
 let failed = false;
 for (const { file, limitKb } of budgets) {

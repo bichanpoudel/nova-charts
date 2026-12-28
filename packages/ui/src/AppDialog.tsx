@@ -1,5 +1,5 @@
 import { connectDialogHost, nextDialogRequest, type Req } from './app-dialog-api';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react';
 import { Modal } from './primitives';
 import { cn } from './utils';
 

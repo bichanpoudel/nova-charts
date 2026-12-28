@@ -26,7 +26,7 @@ export class RectBatch {
 
   private grow(): void {
     const cap = this.x.length * 2;
-    const g = (a: Float32Array): Float32Array => {
+    const g = (a: Float32Array) => {
       const n = new Float32Array(cap);
       n.set(a);
       return n;

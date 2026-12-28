@@ -2,7 +2,7 @@ import { EVENT_STYLE, formatEventDate, safeEventUrl } from './events-data';
 import type { Chart } from '@nova-charts/core';
 import type { TimeEvent } from '@nova-charts/data';
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import { cn } from '../utils';
 
 function EventCard({ events }: { events: TimeEvent[] }): JSX.Element {

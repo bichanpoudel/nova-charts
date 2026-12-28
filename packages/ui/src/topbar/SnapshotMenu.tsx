@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { snapshotCanvas } from './snapshot';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { chartRegistry } from '../chart/registry';

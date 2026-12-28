@@ -1,7 +1,7 @@
 import { allIndicators, CATEGORY_LABEL, getIndicator, indicatorTitle, resolveInputs, type IndicatorCategory, type IndicatorInstance, type Inputs } from '@nova-charts/indicators';
 import * as Popover from '@radix-ui/react-popover';
 import * as Tabs from '@radix-ui/react-tabs';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type JSX } from 'react';
 import { SWATCHES } from '../drawings/swatches';
 
 import { IconPlus, IconSearch, IconStar } from '../icons';

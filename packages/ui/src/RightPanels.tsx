@@ -1,5 +1,5 @@
 import type { DataAdapter, SymbolInfo, TimeEventKind } from '@nova-charts/data';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import { CONDITION_LABEL } from './alerts-logic';
 import { chartRegistry } from './chart/registry';
 import { EVENT_STYLE, formatEventDate, safeEventUrl, useSymbolEvents } from './chart/events-data';

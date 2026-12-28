@@ -1,3 +1,7 @@
 packages:
   - "packages/*"
   - "apps/*"
+
+# pnpm runs no dependency build scripts unless listed here.
+allowBuilds:
+  esbuild: true

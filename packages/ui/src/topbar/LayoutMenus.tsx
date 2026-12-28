@@ -1,6 +1,6 @@
 import { layoutThumbnail } from './thumbnail';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { IconCheck, IconChevronDown, IconCopy, IconDownload, IconEdit, IconFolder, IconGrid, IconIndicators, IconPlus, IconSave, IconSearch, IconStar, IconTrash, IconUpload } from '../icons';
 import { MenuContent, MenuItem, MenuLabel, MenuSep, Modal, Tip } from '../primitives';
 import { cn } from '../utils';

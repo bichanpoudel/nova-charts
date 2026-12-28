@@ -1,5 +1,5 @@
 import { AlarmClock, PanelRight, PencilRuler } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, JSX } from 'react';
 import { IconIndicators, IconSettings } from './icons';
 import { useTerminal, useTerminalApi } from './state/store';
 import { cn } from './utils';

@@ -1,5 +1,5 @@
 import { CONDITION_LABEL, type AlertCondition, type PriceAlert } from './alerts-logic';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type JSX } from 'react';
 import { chartRegistry } from './chart/registry';
 import { IconTrash } from './icons';
 import { Modal } from './primitives';

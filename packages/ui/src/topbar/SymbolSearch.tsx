@@ -1,5 +1,5 @@
 import type { DataAdapter, ExchangeInfo, SymbolSearchResult, SymbolType } from '@nova-charts/data';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type JSX } from 'react';
 import { IconClose, IconHistory, IconSearch } from '../icons';
 import { Highlight, KeyHints, Modal } from '../primitives';
 import { cn } from '../utils';

@@ -3,7 +3,7 @@ import { cn, shortcutLabel } from './utils';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode, type JSX } from 'react';
 import { IconCheck, IconClose } from './icons';
 
 export function Kbd({ children }: { children: ReactNode }): JSX.Element {

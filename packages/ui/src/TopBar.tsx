@@ -1,6 +1,6 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { chartStyleInfo } from '@nova-charts/core';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type JSX } from 'react';
 import {
   IconAlert,
   IconCommand,

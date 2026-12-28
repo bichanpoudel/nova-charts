@@ -2,7 +2,7 @@ import type { Bar, Chart } from '@nova-charts/core';
 import { MockAdapter, type DataAdapter, type GetBarsOptions, type SubscribeOptions, type SymbolInfo } from '@nova-charts/data';
 import { activeChart, chartRegistry, indicatorRegistry, Terminal, type TerminalApi } from '@nova-charts/ui';
 import type { IndicatorManager } from '@nova-charts/indicators';
-import { useMemo } from 'react';
+import { useMemo, type JSX } from 'react';
 import { runBenchmark, type BenchMode, type BenchResult } from './bench';
 
 const params = new URLSearchParams(location.search);

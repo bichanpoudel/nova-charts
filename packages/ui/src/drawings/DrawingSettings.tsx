@@ -1,6 +1,6 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { getTool, type Drawing, type IntervalUnitKey, type LineDash } from '@nova-charts/drawings';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type JSX } from 'react';
 import { drawingRegistry } from '../chart/registry';
 import { IconPlus, IconTrash } from '../icons';
 import { Modal } from '../primitives';

@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useTerminal } from './state/store';
 import { cn } from './utils';
 

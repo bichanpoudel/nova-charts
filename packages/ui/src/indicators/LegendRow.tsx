@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { type IndicatorLegendRow } from '@nova-charts/indicators';
 import { IconChevronDown, IconClose, IconExitFullscreen, IconEye, IconEyeOff, IconFullscreen, IconSettings } from '../icons';
 import { Tip } from '../primitives';

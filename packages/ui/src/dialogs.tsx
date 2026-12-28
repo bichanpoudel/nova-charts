@@ -2,7 +2,7 @@ import { buildCommands, SHORTCUTS, type Command } from './commands';
 import { paletteGroups, recentCommands, rememberCommand, type PaletteRow } from './palette';
 import { TimeZoneResolver } from '@nova-charts/core';
 import type { DataAdapter, SymbolSearchResult } from '@nova-charts/data';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type JSX } from 'react';
 import { IconFolder, IconSearch } from './icons';
 import { Highlight, Kbd, KeyHints, Modal } from './primitives';
 import { cn, shortcutLabel } from './utils';

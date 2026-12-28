@@ -26,7 +26,7 @@ The packages are not on npm yet. Clone and build, then depend on them from your 
 ```sh
 git clone https://github.com/bichanpoudel/nova-charts.git
 cd nova-charts
-pnpm install        # Node 20+ and pnpm 9 (npx pnpm@9 works)
+pnpm install        # Node 26 (22.12+ works) and pnpm 12 (npx pnpm@12 works)
 pnpm build          # writes dist/ for every package
 cd packages/core && pnpm pack   # → nova-charts-core-1.2.0.tgz, install it in your app
 ```

@@ -1,5 +1,5 @@
 import { compile, PAPAYA_EXAMPLES, PAPAYA_FUNCTIONS, PAPAYA_VARIABLES, PapayaError, type ScriptMeta } from '@nova-charts/papaya';
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type JSX } from 'react';
 import { IconClose, IconPlus, IconSave, IconTrash } from '../icons';
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuSep, MenuTrigger, Tip } from '../primitives';
 import { cn } from '../utils';

@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type MutableRefObject, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type MutableRefObject, type ReactNode, type JSX } from 'react';
 import { PartLoadError, type LazyPart } from './part';
 import { deliverTyped, pendingKey } from './type-ahead';
 
