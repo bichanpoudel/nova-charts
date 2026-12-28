@@ -1,5 +1,5 @@
 import { designTokens } from '@nova-charts/core';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type JSX } from 'react';
 import { Modal } from './primitives';
 import { Switch } from './sidebar/Switch';
 import { cn } from './utils';

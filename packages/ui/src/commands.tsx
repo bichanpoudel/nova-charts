@@ -47,12 +47,19 @@ export function buildCommands(api: StoreApi<TerminalState>, extra: Command[] = [
   registerBuiltInTools();
   const s = (): TerminalState => api.getState();
   const chartId = (): string | undefined => activeChart(s()).id;
+  const leaveRange = (): void => s().leaveRange(activeChart(s()).id);
   const cmds: Command[] = [
     { id: 'symbol', label: 'Change symbol…', group: 'Chart', icon: <IconSearch size={20} />, shortcut: '/', run: () => s().openSearch('symbol') },
     { id: 'compare', label: 'Compare or add symbol…', group: 'Chart', icon: <IconPlus size={20} />, run: () => s().openSearch('compare') },
-    { id: 'reset', label: 'Reset chart view', group: 'Chart', icon: <IconReset size={20} />, shortcut: 'Alt+R', run: () => chartRegistry.get(chartId())?.resetScales() },
+    { id: 'reset', label: 'Reset chart view', group: 'Chart', icon: <IconReset size={20} />, shortcut: 'Alt+R', run: () => {
+      leaveRange();
+      chartRegistry.get(chartId())?.resetScales();
+    } },
     { id: 'live', label: 'Go to live', group: 'Chart', icon: <IconLive size={20} />, shortcut: 'End', run: () => chartRegistry.get(chartId())?.timeScale().scrollToRealtime() },
-    { id: 'fit', label: 'Fit all data', group: 'Chart', icon: <IconFit size={20} />, run: () => chartRegistry.get(chartId())?.timeScale().fitContent() },
+    { id: 'fit', label: 'Fit all data', group: 'Chart', icon: <IconFit size={20} />, run: () => {
+      leaveRange();
+      chartRegistry.get(chartId())?.timeScale().fitContent();
+    } },
     { id: 'indicators', label: 'Indicators…', group: 'Chart', icon: <IconIndicators size={20} />, shortcut: 'Ctrl+I', keywords: 'study studies rsi macd', run: () => s().setUi({ indicatorsOpen: true }) },
     { id: 'papaya', label: 'Papaya Script editor', group: 'Chart', icon: <IconCode size={20} />, keywords: 'pine script code custom indicator', run: () => s().setUi({ editorOpen: true }) },
     { id: 'goto', label: 'Go to date…', group: 'Chart', icon: <IconCalendar size={20} />, shortcut: 'Alt+G', run: () => s().setUi({ goToDateOpen: true }) },

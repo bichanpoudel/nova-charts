@@ -1,7 +1,7 @@
 import { INTERVAL_GROUPS, intervalLongName, intervalShortLabel, parseTypedInterval, sortIntervals } from './intervals';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
-import { useState } from 'react';
+import { useState, type JSX } from 'react';
 import { IconChevronDown, IconPlus, IconStar } from '../icons';
 import { MenuContent, MenuSep, Modal, Tip } from '../primitives';
 import { cn } from '../utils';

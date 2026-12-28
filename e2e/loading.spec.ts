@@ -141,3 +141,20 @@ test('a compare overlay that fails to reload does not keep the old interval’s 
   await expect.poll(bars).toBe(0);
   await expect(page.getByTestId('toast')).toContainText('Could not load NOVX:ETHUSD');
 });
+
+test('a dialog closed before its download failed tries again when reopened', async ({ page }) => {
+  let fail: () => void = () => {};
+  const failed = new Promise<void>((r) => (fail = r));
+  await page.route(/assets\/ChartSettings-.*\.js$/, async (r) => {
+    await failed;
+    await r.abort();
+  });
+  await open(page);
+  await page.getByTestId('settings-button').click();
+  await page.keyboard.press('Escape');
+  fail();
+  await page.waitForTimeout(500);
+  await page.unroute(/assets\/ChartSettings-.*\.js$/);
+  await page.getByTestId('settings-button').click();
+  await expect(page.getByTestId('chart-settings')).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import type { Chart } from '@nova-charts/core';
 import { getIndicator, IndicatorManager, onIndicatorsChange, registerBuiltInIndicators, type IndicatorInstance } from '@nova-charts/indicators';
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type JSX } from 'react';
 import { IconEyeOff } from '../icons';
 import { useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';

@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { ChartHeader, type ChartHeaderProps, type VolumeLegend } from './ChartHeader';
 import type { BarReadout } from './bar-readout';
 import { useLiveValue, type LiveValue } from './live-value';

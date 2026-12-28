@@ -2,7 +2,7 @@ import { formatCompact, formatPrice } from '@nova-charts/core';
 import type { IndicatorInstance } from '@nova-charts/indicators';
 import { PAPAYA_EXAMPLES, compile } from '@nova-charts/papaya';
 import { AlertCircle, Check, Code, Eraser, Eye, EyeOff, Plus, RefreshCw, SquareArrowOutUpRight } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode, type JSX } from 'react';
 import { chartRegistry } from '../chart/registry';
 import { IconTrash } from '../icons';
 import { ensureScriptIndicator, scriptType } from '../indicators/scripts';

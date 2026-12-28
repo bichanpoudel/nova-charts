@@ -1,5 +1,5 @@
 import type { DataAdapter, SymbolInfo, TimeEventKind } from '@nova-charts/data';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import { CONDITION_LABEL } from './alerts-logic';
 import { chartRegistry } from './chart/registry';
 import { EVENT_STYLE, formatEventDate, safeEventUrl, useSymbolEvents } from './chart/events-data';
@@ -91,8 +91,9 @@ export function EventsPanel({ adapter }: { adapter: DataAdapter }): JSX.Element 
     return events.filter((e) => keep(e.kind) && e.time <= now + 120 * 86_400_000).slice(-200).reverse();
   }, [events, filter]);
   const go = (t: number): void => {
-    const c = chartRegistry.get(activeChart(api.getState()).id);
-    c?.timeScale().scrollToTime(t);
+    const { id } = activeChart(api.getState());
+    api.getState().leaveRange(id);
+    chartRegistry.get(id)?.timeScale().scrollToTime(t);
   };
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label="News and events" data-testid="events-panel">

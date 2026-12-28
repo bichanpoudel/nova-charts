@@ -1,5 +1,5 @@
 import { COMPARE_COLORS } from './compare-colors';
-import type { ReactNode } from 'react';
+import type { ReactNode, JSX } from 'react';
 import { formatCompact, formatCountdown, formatPercent, formatPrice, TimeZoneResolver, type Bar } from '@nova-charts/core';
 import { marketStatus, type MarketStatus, type SymbolInfo } from '@nova-charts/data';
 import { useEffect, useState } from 'react';

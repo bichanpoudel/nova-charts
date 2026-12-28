@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { Pause, Play, SkipBack, StepForward } from 'lucide-react';
 import { IconClose } from '../icons';
 import { Tip } from '../primitives';

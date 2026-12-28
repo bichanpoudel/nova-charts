@@ -108,6 +108,8 @@ test('right sidebar: top-right button shows the rail, panels switch, events, vol
   await expect(page.getByTestId('left-toolbar')).toBeVisible();
   // Market status card.
   await page.getByTestId('market-status').hover();
+  // Right after another tooltip, Radix ignores the first pointer move; a real mouse sends many.
+  await page.getByTestId('market-status').hover({ position: { x: 8, y: 8 } });
   await expect(page.getByTestId('market-status-card')).toContainText(/Market|market/);
   expect(errors).toEqual([]);
 });

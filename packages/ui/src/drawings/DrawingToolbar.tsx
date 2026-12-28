@@ -1,5 +1,5 @@
 import { SWATCHES } from './swatches';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type JSX } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { ArrowDownUp } from 'lucide-react';

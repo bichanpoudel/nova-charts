@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { cn } from '../utils';
 
 /** On/off switch: small in the sidebar panels, larger in dialogs. */

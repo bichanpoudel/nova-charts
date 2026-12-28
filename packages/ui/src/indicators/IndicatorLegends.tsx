@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type JSX } from 'react';
 import { useLiveValue } from '../chart/live-value';
 import { IconChevronDown, IconChevronRight } from '../icons';
 import { LegendRow, type PaneControls } from './LegendRow';

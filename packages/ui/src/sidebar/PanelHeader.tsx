@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, JSX } from 'react';
 import { Tip } from '../primitives';
 import { useTerminalApi } from '../state/store';
 

@@ -236,4 +236,11 @@ Known and left alone: Papaya scripts, Ichimoku and ZigZag still recompute fully 
 | Importing a layout dropped edits waiting for autosave; a slow open could replace an imported or "Save as" layout | Save waiting edits before importing; both count as a layout switch | `store-races.test.ts` |
 | A compare overlay that failed to reload kept the previous interval's bars | Clear it and say so | `e2e/loading.spec.ts` "…fails to reload…" |
 
-Known and left alone: a date range button can stay marked after the view moves away from it; quick search can show "Nothing matches" before symbol results arrive; a dialog closed before its download fails shows the error on reopening until "Try again".
+Fixed after the merge:
+
+| Defect | Fix | Regression test |
+| --- | --- | --- |
+| A date range button stayed marked after the view moved away from it | Zoom out, fit, reset, a jump from News and an interval change end the mark | `e2e/polish.spec.ts` "the date range mark goes…" |
+| Quick search said "Nothing matches" before symbol results arrived | The message waits for them | `e2e/search.spec.ts` "…still coming" |
+| A dialog closed before its download failed showed the error on reopening | Reopening tries again | `e2e/loading.spec.ts` "a dialog closed before…" |
+| The stale-result guards in the three searches had no tests | Tests added | `e2e/search.spec.ts` |

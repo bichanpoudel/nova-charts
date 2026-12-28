@@ -16,7 +16,7 @@ The packages are not on npm yet. Use them in one of two ways:
 
 ## Run the demo
 
-Requires Node 20+ and pnpm 9 (`npx pnpm@9` works).
+Requires Node 22.12+ (26 recommended) and pnpm 12 (`npx pnpm@12` works).
 
 ```sh
 git clone https://github.com/bichanpoudel/nova-charts.git

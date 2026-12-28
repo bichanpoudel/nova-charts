@@ -1,6 +1,6 @@
 import { BRAND } from '@nova-charts/core';
 import type { DataAdapter, SymbolInfo } from '@nova-charts/data';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type JSX } from 'react';
 import type { StoreApi } from 'zustand';
 import { BottomBar } from './BottomBar';
 

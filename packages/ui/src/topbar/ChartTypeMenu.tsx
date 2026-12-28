@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { CHART_STYLES, chartStyleInfo } from '@nova-charts/core';
 import { ChartTypeIcon, IconStar } from '../icons';

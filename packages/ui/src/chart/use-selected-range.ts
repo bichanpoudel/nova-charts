@@ -20,6 +20,15 @@ export function useSelectedRange(slot: ChartSlot): RangeId | null {
     seen.current = { id: slot.id, symbol: slot.symbol };
   }, [slot.id, slot.symbol, nonce]);
 
+  // Once the range's interval was on screen, another one ends it: coming back shows the default view.
+  const reached = useRef(0);
+  const range = request?.range;
+  useEffect(() => {
+    if (!nonce || !range) return;
+    if (rangeInfo(range).interval === slot.interval) reached.current = nonce;
+    else if (reached.current === nonce) setLeft(nonce);
+  }, [nonce, range, slot.interval]);
+
   useEffect(() => {
     if (!nonce) return;
     let lastInput = -Infinity;

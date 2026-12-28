@@ -2,7 +2,7 @@ import { buildCommands, SHORTCUTS, type Command } from './commands';
 import { paletteGroups, recentCommands, rememberCommand, type PaletteRow } from './palette';
 import { TimeZoneResolver } from '@nova-charts/core';
 import type { DataAdapter, SymbolSearchResult } from '@nova-charts/data';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type JSX } from 'react';
 import { IconFolder, IconSearch } from './icons';
 import { Highlight, Kbd, KeyHints, Modal } from './primitives';
 import { cn, shortcutLabel } from './utils';
@@ -37,13 +37,21 @@ export function CommandPalette({ adapter, storage, extraCommands }: { adapter: D
     setRecent(recentCommands());
     void storage.list().then(setLayouts);
   }, [open, storage]);
+  /** The query the symbol results belong to. */
+  const [symbolsFor, setSymbolsFor] = useState('');
   useEffect(() => {
     if (!open || q.trim().length < 1) {
       setSymbols([]);
       return;
     }
     let live = true;
-    const t = setTimeout(() => void adapter.searchSymbols(q, { limit: 6 }).then((r) => live && setSymbols(r)), 80);
+    const done = (r: typeof symbols): void => {
+      if (!live) return;
+      setSymbols(r);
+      setSymbolsFor(q);
+    };
+    // A failed search counts as answered, with nothing.
+    const t = setTimeout(() => void adapter.searchSymbols(q, { limit: 6 }).then(done, () => done([])), 80);
     return () => {
       live = false;
       clearTimeout(t);
@@ -109,7 +117,7 @@ export function CommandPalette({ adapter, storage, extraCommands }: { adapter: D
           data-testid="palette-input"
         />
       </div>
-      {rows.length === 0 && (
+      {rows.length === 0 && (!q.trim() || symbolsFor === q) && (
         <div className="flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center" data-testid="palette-empty">
           <div role="status">
             <div className="font-medium">Nothing matches “{q.trim()}”</div>

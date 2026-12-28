@@ -1,6 +1,6 @@
 import type { Chart } from '@nova-charts/core';
 import { DrawingManager, getTool, registerBuiltInTools } from '@nova-charts/drawings';
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type JSX } from 'react';
 import { drawingRegistry } from '../chart/registry';
 import { activeChart, useTerminal, useTerminalApi } from '../state/store';
 import type { ChartSlot } from '../state/types';

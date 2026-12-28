@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { SMART_TOOLS, type Drawing } from '@nova-charts/drawings';
 import type { IndicatorInstance } from '@nova-charts/indicators';
 import { ToolIcon } from '../drawings/LeftToolbar';

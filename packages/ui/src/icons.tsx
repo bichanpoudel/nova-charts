@@ -1,5 +1,5 @@
 import * as L from 'lucide-react';
-import type { ComponentType, ReactNode, SVGProps } from 'react';
+import type { ComponentType, ReactNode, SVGProps, JSX } from 'react';
 import type { ChartStyle } from '@nova-charts/core';
 
 /**

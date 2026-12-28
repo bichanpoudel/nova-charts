@@ -9,7 +9,7 @@ pnpm install
 pnpm dev        # demo at http://localhost:5173
 ```
 
-Node 20+ and pnpm 9 (`npx pnpm@9` works without a global install).
+Node 26 (22.12+ works) and pnpm 12 (`npx pnpm@12` works without a global install).
 
 ## Before you open a pull request
 

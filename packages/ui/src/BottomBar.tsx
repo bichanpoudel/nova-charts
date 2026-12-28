@@ -2,7 +2,7 @@ import { resolveDisplayZone } from './time-zone';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { COMMON_TIME_ZONES, TimeZoneResolver } from '@nova-charts/core';
 import type { SymbolInfo } from '@nova-charts/data';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { RANGES } from './chart/ranges';
 import { chartRegistry } from './chart/registry';
 import { useSelectedRange } from './chart/use-selected-range';
