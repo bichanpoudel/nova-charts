@@ -28,7 +28,7 @@ git clone https://github.com/bichanpoudel/nova-charts.git
 cd nova-charts
 pnpm install        # Node 26 (22.12+ works) and pnpm 12 (npx pnpm@12 works)
 pnpm build          # writes dist/ for every package
-cd packages/core && pnpm pack   # → nova-charts-core-1.2.0.tgz, install it in your app
+cd packages/core && pnpm pack   # → nova-charts-core-1.3.0.tgz, install it in your app
 ```
 
 Inside this repository, add an app under `apps/` and use `"@nova-charts/core": "workspace:*"`. Details: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
